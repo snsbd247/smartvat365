@@ -20,6 +20,7 @@ Conventions: every table has `id` (bigint PK). `created_at`/`updated_at` timesta
 - `2026_12_14_000008_input_output_coefficients.php`
 - `2026_12_14_000009_sales_orders.php`
 - `2026_12_14_000010_contract_challans.php`
+- `2026_12_14_000011_disposals.php`
 
 ## account_groups
 
@@ -130,6 +131,50 @@ Customs stations picked on Import Purchase (Bill of Entry).
 | code | varchar(20) | yes |  |
 | address | varchar(300) | yes |  |
 | is_active | tinyint(1) |  |  |
+
+## disposals
+
+Mushak-4.4 unused raw materials. `status`: draft | applied | disposed | cancelled. `against_id` = purchase / import. Stock leaves `location_id` on `disposal_date` once disposed. Number like `UR#000001/26-27`.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned |  | companies |
+| financial_year_id | bigint(20) unsigned |  | financial_years |
+| serial | int(10) unsigned |  |  |
+| number | varchar(40) |  |  |
+| date | date |  |  |
+| branch_id | bigint(20) unsigned |  | branches |
+| location_id | bigint(20) unsigned |  | locations |
+| against_id | bigint(20) unsigned | yes | vouchers |
+| reason | varchar(500) |  |  |
+| method | varchar(200) | yes |  |
+| status | varchar(12) |  |  |
+| approval_no | varchar(100) | yes |  |
+| approval_date | date | yes |  |
+| disposal_date | date | yes |  |
+| total_qty | decimal(16,3) |  |  |
+| total_value | decimal(16,2) |  |  |
+| total_vat | decimal(16,2) |  |  |
+| total_recovery | decimal(16,2) |  |  |
+| created_by | bigint(20) unsigned | yes | users |
+
+## disposal_lines
+
+Inputs to dispose: purchase value, VAT on them and the recommended scrap value.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| disposal_id | bigint(20) unsigned |  | disposals |
+| sl | smallint(5) unsigned |  |  |
+| item_id | bigint(20) unsigned |  | items |
+| description | varchar(300) | yes |  |
+| batch | varchar(60) | yes |  |
+| qty | decimal(16,3) |  |  |
+| rate | decimal(16,2) |  |  |
+| value | decimal(16,2) |  |  |
+| vat_rate | decimal(6,2) |  |  |
+| vat_amount | decimal(16,2) |  |  |
+| recovery_amount | decimal(16,2) |  |  |
 
 ## financial_years
 

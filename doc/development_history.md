@@ -67,6 +67,11 @@ SmartVAT365 was built in December 2026 in a series of phases. Each phase was tes
 ## Phase 15 - Mushak-6.4 (2026-12-14)
 - Tables `contract_challans`, `contract_challan_lines`; `ContractChallanController`; pages in `ContractChallan.jsx` (menu Stock). Number `CM#000001/26-27`. Tested: 200 kg RM-001 @157 = 31,400 sent to a supplier; bad type / bank ledger as party / no lines rejected; approved challan cannot be edited.
 
+## Phase 16 - Mushak-4.4 (2026-12-14)
+- Tables `disposals`, `disposal_lines`; `DisposalController`; pages in `Disposal.jsx` (menu Stock). Number `UR#000001/26-27`. Stock out via `Disposal::outLines()` in `Item::stockBalance`, stock summary and item books.
+- Tested: 50 kg RM-001 against PL#000001 (value 8,000, VAT 1,200, scrap 500); item not on purchase / more than bought / dispose before apply / approval before application rejected; after disposal Main Store 2,000 → 1,950, company 2,400 → 2,350, 6.1 closing value 3,68,950 (−50 × 157).
+- Not done: accounting entry for the write-off and the input-VAT reversal in Mushak-9.1 (to be confirmed with the VAT consultant); Mushak-4.5 / 4.6.
+
 ## Test approach
 - Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
 - Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.

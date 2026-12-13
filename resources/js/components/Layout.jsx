@@ -23,6 +23,7 @@ export const MENU = [
         ['Units', '/masters/units'],
         ['Stock Transfer (6.5)', '/stock-transfers'],
         ['Contract Manufacturing (6.4)', '/contract-challans'],
+        ['Unused Raw Materials (4.4)', '/disposals'],
         ['Stock Summary', '/reports/stock-summary'],
     ] },
     { title: 'Accounts', items: [

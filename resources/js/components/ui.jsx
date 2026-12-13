@@ -23,7 +23,7 @@ export function PageHeader({ title, subtitle, children }) {
 }
 
 export function StatusBadge({ status }) {
-    const c = { draft: 'bg-amber-100 text-amber-800', approved: 'bg-emerald-100 text-emerald-800', submitted: 'bg-emerald-100 text-emerald-800', cancelled: 'bg-rose-100 text-rose-700' };
+    const c = { draft: 'bg-amber-100 text-amber-800', approved: 'bg-emerald-100 text-emerald-800', submitted: 'bg-emerald-100 text-emerald-800', disposed: 'bg-emerald-100 text-emerald-800', applied: 'bg-sky-100 text-sky-800', closed: 'bg-slate-200 text-slate-700', cancelled: 'bg-rose-100 text-rose-700' };
     return <span className={`badge ${c[status] || 'bg-slate-100'}`}>{status}</span>;
 }
 

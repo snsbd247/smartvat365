@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Disposal;
 use App\Models\Item;
 use App\Models\StockTransfer;
 use App\Models\Location;
@@ -72,13 +73,18 @@ class ReportController extends Controller
         $trBefore = $loc ? StockTransfer::netByItem((int) $loc, $from, null, true) : [];
         $trIn = $loc ? StockTransfer::netByItem((int) $loc, $from, $to) : [];
         $home = $loc ? (int) $loc === Location::homeId() : true;
+        // Mushak-4.4 disposals are outward movements
+        $disp = fn () => Disposal::outLines()->when($loc, fn ($q) => $q->where('d.location_id', $loc))
+            ->groupBy('disposal_lines.item_id')->selectRaw('disposal_lines.item_id, SUM(disposal_lines.qty) q');
+        $dispBefore = $disp()->where('d.disposal_date', '<', $from)->pluck('q', 'item_id');
+        $dispIn = $disp()->whereBetween('d.disposal_date', [$from, $to])->pluck('q', 'item_id');
 
         return Item::with('unit:id,name')->where('item_type', '!=', 'service')->orderBy('name')->get()
-            ->map(function ($i) use ($before, $in, $out, $trBefore, $trIn, $home) {
+            ->map(function ($i) use ($before, $in, $out, $trBefore, $trIn, $home, $dispBefore, $dispIn) {
                 $tb = $trBefore[$i->id] ?? ['in' => 0, 'out' => 0];
-                $open = ($home ? (float) $i->opening_qty : 0) + (float) ($before[$i->id] ?? 0) + $tb['in'] - $tb['out'];
+                $open = ($home ? (float) $i->opening_qty : 0) + (float) ($before[$i->id] ?? 0) + $tb['in'] - $tb['out'] - (float) ($dispBefore[$i->id] ?? 0);
                 $inQ = (float) ($in[$i->id]->q ?? 0) + ($trIn[$i->id]['in'] ?? 0);
-                $outQ = (float) ($out[$i->id] ?? 0) + ($trIn[$i->id]['out'] ?? 0);
+                $outQ = (float) ($out[$i->id] ?? 0) + ($trIn[$i->id]['out'] ?? 0) + (float) ($dispIn[$i->id] ?? 0);
                 $close = $open + $inQ - $outQ;
                 // weighted average cost: opening + purchases only (returns don't change cost)
                 $costQty = (float) $i->opening_qty + (float) ($in[$i->id]->pq ?? 0);
@@ -117,6 +123,14 @@ class ReportController extends Controller
                 'v.supplier_challan_no', 'v.supplier_challan_date', 'voucher_lines.description', 'voucher_lines.qty',
                 'voucher_lines.base_amount', 'voucher_lines.sd_amount', 'voucher_lines.vat_amount', 'voucher_lines.cd_amount', 'voucher_lines.rd_amount',
                 'voucher_lines.rebate_amount', 'voucher_lines.stock_qty']);
+        // Mushak-4.4 disposals of this item are outward rows too (kept in date order; on the same date after vouchers)
+        $disp = Disposal::outLines()->where('disposal_lines.item_id', $item->id)->where('d.disposal_date', '<=', $to)
+            ->get(['d.id as voucher_id', 'd.number', 'd.disposal_date as date', 'disposal_lines.qty'])
+            ->map(fn ($x) => (object) ['voucher_id' => $x->voucher_id, 'vtype' => 'DISPOSAL', 'number' => $x->number, 'date' => $x->date,
+                'party_name' => null, 'party_address' => null, 'party_bin' => null, 'supplier_challan_no' => null, 'supplier_challan_date' => null,
+                'description' => null, 'qty' => $x->qty, 'base_amount' => 0, 'sd_amount' => 0, 'vat_amount' => 0, 'cd_amount' => 0, 'rd_amount' => 0,
+                'rebate_amount' => 0, 'stock_qty' => -(float) $x->qty]);
+        $rows = $rows->concat($disp)->sortBy(fn ($x) => substr($x->date, 0, 10).($x->vtype === 'DISPOSAL' ? '1' : '0'))->values();
 
         $bal = (float) $item->opening_qty;
         $val = $bal * (float) $item->opening_rate;

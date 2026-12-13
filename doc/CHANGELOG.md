@@ -2,6 +2,11 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.16.0] - 2026-12-14
+### Added
+- Unused Raw Materials (Mushak-4.4): application for disposal of purchased inputs that cannot be used, optionally against the purchase / import (items and quantity checked against it). Draft → applied → disposed (VAT office approval no / date and disposal date) → cancelled. VAT on the inputs and recommended scrap value shown. A4 portrait print.
+- Disposed quantities leave stock on the disposal date: stock balance, Stock Summary (outward), Mushak-6.1 / 6.2 / 6.2.1 books (grey / note row) and stock value.
+
 ## [0.15.0] - 2026-12-14
 ### Added
 - Contract Manufacturing Challan (Mushak-6.4): inputs sent to a contract manufacturer, or produced goods returned to their owner; party, contract no/date, vehicle, items with value. Draft → approve → cancel. A4 portrait print. Register only: no stock or ledger effect.

@@ -13,6 +13,7 @@ import { ChangePassword, CompanySettings, Users, Years } from './pages/Settings'
 import { IoForm, IoList, IoView } from './pages/IoDeclaration';
 import { OrderForm, OrderList, OrderView } from './pages/SalesOrder';
 import { ContractForm, ContractList, ContractView } from './pages/ContractChallan';
+import { DisposalForm, DisposalList, DisposalView } from './pages/Disposal';
 import { TransferForm, TransferList, TransferView } from './pages/StockTransfer';
 import { TreasuryForm, TreasuryList, TreasuryView } from './pages/Treasury';
 import { VatReturnEdit, VatReturnList, VatReturnPrint } from './pages/VatReturn';
@@ -73,6 +74,10 @@ function App() {
                 <Route path="contract-challans/new" element={<ContractForm />} />
                 <Route path="contract-challans/:id" element={<ContractView />} />
                 <Route path="contract-challans/:id/edit" element={<ContractForm />} />
+                <Route path="disposals" element={<DisposalList />} />
+                <Route path="disposals/new" element={<DisposalForm />} />
+                <Route path="disposals/:id" element={<DisposalView />} />
+                <Route path="disposals/:id/edit" element={<DisposalForm />} />
                 <Route path="stock-transfers" element={<TransferList />} />
                 <Route path="stock-transfers/new" element={<TransferForm />} />
                 <Route path="stock-transfers/:id" element={<TransferView />} />

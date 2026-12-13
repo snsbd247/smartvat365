@@ -19,7 +19,7 @@ React 19 single-page app (`resources/js`), Tailwind 4, built by Vite into `publi
 | Dashboard | Dashboard | `/` |
 | Sales | Customers / Sales Order / Sales Invoice (6.3, with Delivery Challan print) / Credit Note (6.7) | `/masters/customers`, `/sales-orders`, `/vouchers/sales`, `/vouchers/credit-note` |
 | Purchase | Suppliers / Local Purchase / Import Purchase / Debit Note (6.8, against local purchase or import) / Custom Houses | `/masters/suppliers`, `/vouchers/purchase`, `/vouchers/import`, `/vouchers/debit-note` |
-| Stock | Stock Items / Groups / Units / Stock Transfer (6.5) / Contract Manufacturing (6.4) / Stock Summary | `/masters/items`, `/masters/item-groups`, `/masters/units`, `/stock-transfers`, `/contract-challans`, `/reports/stock-summary` |
+| Stock | Stock Items / Groups / Units / Stock Transfer (6.5) / Contract Manufacturing (6.4) / Unused Raw Materials (4.4) / Stock Summary | `/masters/items`, `/masters/item-groups`, `/masters/units`, `/stock-transfers`, `/contract-challans`, `/disposals`, `/reports/stock-summary` |
 | Accounts | Payment / Receipt / Journal / Contra Voucher | `/vouchers/payment` ... `/vouchers/contra` |
 | Accounts | Ledgers / Account Groups / Ledger Statement / Party Outstanding / Trial Balance | `/masters/ledgers`, `/masters/account-groups`, `/reports/ledger`, `/reports/outstanding/:type`, `/reports/trial-balance` |
 | Mushak | Mushak-6.1 / 6.2 / 6.2.1 books, Mushak-6.10, Mushak-4.3 (`/io-declarations`) | `/reports/mushak/6.1`, `/reports/mushak/6.2`, `/reports/mushak-6.10` |

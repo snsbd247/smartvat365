@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\MasterController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\StockTransferController;
+use App\Http\Controllers\Api\DisposalController;
 use App\Http\Controllers\Api\ContractChallanController;
 use App\Http\Controllers\Api\SalesOrderController;
 use App\Http\Controllers\Api\IoDeclarationController;
@@ -114,6 +115,17 @@ Route::prefix('api')->group(function () {
         Route::middleware('role:manager')->group(function () {
             Route::post('contract-challans/{id}/approve', [ContractChallanController::class, 'approve'])->whereNumber('id');
             Route::post('contract-challans/{id}/cancel', [ContractChallanController::class, 'cancel'])->whereNumber('id');
+        });
+        Route::get('disposals', [DisposalController::class, 'index']);
+        Route::get('disposals/{id}', [DisposalController::class, 'show'])->whereNumber('id');
+        Route::middleware('role:operator')->group(function () {
+            Route::post('disposals', [DisposalController::class, 'store']);
+            Route::put('disposals/{id}', [DisposalController::class, 'update'])->whereNumber('id');
+        });
+        Route::middleware('role:manager')->group(function () {
+            Route::post('disposals/{id}/apply', [DisposalController::class, 'apply'])->whereNumber('id');
+            Route::post('disposals/{id}/dispose', [DisposalController::class, 'dispose'])->whereNumber('id');
+            Route::post('disposals/{id}/cancel', [DisposalController::class, 'cancel'])->whereNumber('id');
         });
         Route::get('stock-transfers', [StockTransferController::class, 'index']);
         Route::get('stock-transfers/stock', [StockTransferController::class, 'stockAt']);

@@ -30,8 +30,13 @@ class Item extends Model
         if ($upto) $q->where('vouchers.date', '<=', $upto);
         if ($locationId) $q->where('vouchers.location_id', $locationId);
 
+        // Mushak-4.4 disposals take stock out of their location on the disposal date
+        $disposed = (float) Disposal::outLines()->where('disposal_lines.item_id', $this->id)
+            ->when($upto, fn ($w) => $w->where('d.disposal_date', '<=', $upto))
+            ->when($locationId, fn ($w) => $w->where('d.location_id', $locationId))->sum('disposal_lines.qty');
+
         if (! $locationId) {
-            return (float) $this->opening_qty + (float) $q->sum('voucher_lines.stock_qty');
+            return (float) $this->opening_qty + (float) $q->sum('voucher_lines.stock_qty') - $disposed;
         }
         // at one location: its vouchers, transfers in/out, and the opening stock if it is the home location
         $tr = StockTransferLine::query()->join('stock_transfers as t', 't.id', '=', 'stock_transfer_lines.stock_transfer_id')
@@ -40,6 +45,6 @@ class Item extends Model
             ->value('net');
 
         return ($locationId === Location::homeId() ? (float) $this->opening_qty : 0)
-            + (float) $q->sum('voucher_lines.stock_qty') + (float) $tr;
+            + (float) $q->sum('voucher_lines.stock_qty') + (float) $tr - $disposed;
     }
 }
