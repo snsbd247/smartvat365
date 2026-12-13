@@ -21,6 +21,7 @@ Summary of the requirement discussion between the owner and the AI assistant tha
 | 15 | Finish each step one by one, push to GitHub after each and go on without waiting for permission; finish the whole work. | Mushak-6.10, Excel export, Mushak-6.5, Mushak-4.3, Sales Order + Delivery Challan, Mushak-6.2.1, Mushak-6.4, Mushak-4.4, feature tests - each pushed separately. |
 | 16 | Portrait: Mushak 9.1, 6.10, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 4.3, 4.4. Landscape: Mushak 6.2.1, 6.2, 6.1. | Print / PDF orientation set accordingly. |
 | 17 | I said do not wait for my permission; finish step by step. | Mushak-4.5, 4.6, 9.3, 9.4, Profit & Loss, Balance Sheet, Production voucher, Audit log, Database backup - each tested and pushed separately. |
+| 18 | Finish the rest step by step. | Price levels, batch / expiry, cost centres, fixed assets and depreciation, Mushak-7.1, Mushak-10.1, Chak-Ka / Kha / 1 / 2, VDS refunds, POS sales - each tested and pushed separately (26 feature tests pass). |
 
 ## Standing instructions from the owner
 - Never enter, save or submit anything in the live reference system.
