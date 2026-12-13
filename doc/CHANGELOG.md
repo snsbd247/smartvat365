@@ -2,6 +2,11 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.11.0] - 2026-12-14
+### Added
+- Stock Transfer (Mushak-6.5): move goods between stores / branches. Draft → approve (checks stock at the sending location on the date) → cancel (blocked if the receiving location already used the goods). No ledger posting, not in the VAT return. Mushak-6.5 print with sending / receiving branch, value and applicable tax.
+- Stock is now tracked per location: Stock Summary with a location filter includes transfers; the company's first location holds the opening stock.
+
 ## [0.10.0] - 2026-12-14
 ### Added
 - "Excel" button on reports (stock summary, Mushak-6.1/6.2/6.10, VAT summary, ledger, trial balance, outstanding), voucher lists, masters, VDS register/certificates and TR-6 list. It downloads the tables on the screen as CSV (UTF-8 with BOM, opens in Excel); money becomes plain numbers, brackets become minus.

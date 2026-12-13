@@ -30,6 +30,16 @@ class Item extends Model
         if ($upto) $q->where('vouchers.date', '<=', $upto);
         if ($locationId) $q->where('vouchers.location_id', $locationId);
 
-        return (float) $this->opening_qty + (float) $q->sum('voucher_lines.stock_qty');
+        if (! $locationId) {
+            return (float) $this->opening_qty + (float) $q->sum('voucher_lines.stock_qty');
+        }
+        // at one location: its vouchers, transfers in/out, and the opening stock if it is the home location
+        $tr = StockTransferLine::query()->join('stock_transfers as t', 't.id', '=', 'stock_transfer_lines.stock_transfer_id')
+            ->where('stock_transfer_lines.item_id', $this->id)->where('t.status', 'approved')->when($upto, fn ($w) => $w->where('t.date', '<=', $upto))
+            ->selectRaw('COALESCE(SUM(CASE WHEN t.to_location_id = ? THEN qty ELSE 0 END),0) - COALESCE(SUM(CASE WHEN t.from_location_id = ? THEN qty ELSE 0 END),0) AS net', [$locationId, $locationId])
+            ->value('net');
+
+        return ($locationId === Location::homeId() ? (float) $this->opening_qty : 0)
+            + (float) $q->sum('voucher_lines.stock_qty') + (float) $tr;
     }
 }

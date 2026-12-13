@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\MasterController;
 use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\StockTransferController;
 use App\Http\Controllers\Api\TreasuryChallanController;
 use App\Http\Controllers\Api\VdsController;
 use App\Http\Controllers\Api\VatReturnController;
@@ -79,6 +80,17 @@ Route::prefix('api')->group(function () {
         Route::get('reports/trial-balance', [ReportController::class, 'trialBalance']);
         Route::get('reports/outstanding', [ReportController::class, 'outstanding']);
         Route::get('reports/mushak-6-10', [ReportController::class, 'mushak610']);
+        Route::get('stock-transfers', [StockTransferController::class, 'index']);
+        Route::get('stock-transfers/stock', [StockTransferController::class, 'stockAt']);
+        Route::get('stock-transfers/{id}', [StockTransferController::class, 'show'])->whereNumber('id');
+        Route::middleware('role:operator')->group(function () {
+            Route::post('stock-transfers', [StockTransferController::class, 'store']);
+            Route::put('stock-transfers/{id}', [StockTransferController::class, 'update'])->whereNumber('id');
+        });
+        Route::middleware('role:manager')->group(function () {
+            Route::post('stock-transfers/{id}/approve', [StockTransferController::class, 'approve'])->whereNumber('id');
+            Route::post('stock-transfers/{id}/cancel', [StockTransferController::class, 'cancel'])->whereNumber('id');
+        });
 
         // Mushak-9.1 VAT return
         Route::get('vat-returns/defs', [VatReturnController::class, 'defs']);

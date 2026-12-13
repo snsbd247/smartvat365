@@ -16,6 +16,7 @@ Conventions: every table has `id` (bigint PK). `created_at`/`updated_at` timesta
 - `2026_12_14_000004_vds_and_treasury.php`
 - `2026_12_14_000005_import_debit_note_ledger.php`
 - `2026_12_14_000006_item_duty_rates_and_custom_houses.php`
+- `2026_12_14_000007_stock_transfers.php`
 
 ## account_groups
 
@@ -181,6 +182,47 @@ Stores / godowns under a branch; stock moves per location.
 | company_id | bigint(20) unsigned |  | companies |
 | branch_id | bigint(20) unsigned |  | branches |
 | name | varchar(150) |  |  |
+
+## stock_transfers
+
+Mushak-6.5 transfer challan between locations. `status`: draft | approved | cancelled. Number like `TC#000001/26-27`. No ledger posting.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned |  | companies |
+| financial_year_id | bigint(20) unsigned |  | financial_years |
+| serial | int(10) unsigned |  |  |
+| number | varchar(40) |  |  |
+| date | date |  |  |
+| issue_time | varchar(10) | yes |  |
+| from_location_id | bigint(20) unsigned |  | locations |
+| to_location_id | bigint(20) unsigned |  | locations |
+| vehicle_no | varchar(100) | yes |  |
+| note | varchar(500) | yes |  |
+| status | varchar(12) |  |  |
+| total_qty | decimal(16,3) |  |  |
+| total_value | decimal(16,2) |  |  |
+| total_tax | decimal(16,2) |  |  |
+| created_by | bigint(20) unsigned | yes | users |
+| approved_by | bigint(20) unsigned | yes | users |
+
+## stock_transfer_lines
+
+Items on a transfer; `tax_amount` (SD+VAT on value) is for the Mushak-6.5 print only.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| stock_transfer_id | bigint(20) unsigned |  | stock_transfers |
+| sl | smallint(5) unsigned |  |  |
+| item_id | bigint(20) unsigned |  | items |
+| description | varchar(300) | yes |  |
+| qty | decimal(16,3) |  |  |
+| rate | decimal(16,2) |  |  |
+| value | decimal(16,2) |  |  |
+| sd_rate | decimal(6,2) |  |  |
+| vat_rate | decimal(6,2) |  |  |
+| tax_amount | decimal(16,2) |  |  |
+| remarks | varchar(200) | yes |  |
 
 ## treasury_challans
 

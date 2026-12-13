@@ -49,12 +49,16 @@ SmartVAT365 was built in December 2026 in a series of phases. Each phase was tes
 ## Phase 10 - Excel export (2026-12-14)
 - `resources/js/lib/exportCsv.js` (client side, no server package needed on shared hosting) + `ExportBtn` in `components/ui.jsx`. Handles colSpan/rowSpan headers, skips action-button columns and selection boxes. Tested on trial balance, supplier outstanding and the sales list.
 
+## Phase 11 - Stock Transfer, Mushak-6.5 (2026-12-14)
+- Tables `stock_transfers`, `stock_transfer_lines`; `StockTransferController`; pages in `StockTransfer.jsx` (menu Stock → Stock Transfer). Number `TC#000001/26-27`.
+- Tested: 400 kg RM-001 from Main Store to Factory Store → Main 2,000, Factory 400, company total unchanged at 2,400; same-location and over-stock transfers rejected; approved transfer cannot be edited.
+
 ## Test approach
 - Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
 - Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.
 
 ## Known gaps / next steps
 - Sales Order → Challan → Invoice chain, price levels, POS.
-- Mushak 4.3 (input-output coefficient), 6.4/6.5 transfers, 9.3/9.4, service-sector forms.
+- Mushak 4.3 (input-output coefficient), 6.4 contract manufacturing, 9.3/9.4, service-sector forms.
 - PDF export (use the browser's Print → Save as PDF); automated tests; VDS refund/correction; treasury reconciliation report.
 - Enforce the 30% limit for notes 56/57; test carry-forward across months.

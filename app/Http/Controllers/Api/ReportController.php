@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Item;
+use App\Models\StockTransfer;
+use App\Models\Location;
 use App\Models\Ledger;
 use App\Models\LedgerEntry;
 use App\Models\Voucher;
@@ -66,12 +68,17 @@ class ReportController extends Controller
                 SUM(CASE WHEN v.vtype IN ('PURCHASE','IMPORT') THEN base_amount + cd_amount + rd_amount ELSE 0 END) val")->get()->keyBy('item_id');
         $out = $mov()->whereBetween('v.date', [$from, $to])->where('stock_qty', '<', 0)
             ->selectRaw('SUM(-stock_qty) q')->pluck('q', 'item_id');
+        // a location also gains / loses stock by Mushak-6.5 transfers; the home location holds opening stock
+        $trBefore = $loc ? StockTransfer::netByItem((int) $loc, $from, null, true) : [];
+        $trIn = $loc ? StockTransfer::netByItem((int) $loc, $from, $to) : [];
+        $home = $loc ? (int) $loc === Location::homeId() : true;
 
         return Item::with('unit:id,name')->where('item_type', '!=', 'service')->orderBy('name')->get()
-            ->map(function ($i) use ($before, $in, $out, $loc) {
-                $open = ($loc ? 0 : (float) $i->opening_qty) + (float) ($before[$i->id] ?? 0);
-                $inQ = (float) ($in[$i->id]->q ?? 0);
-                $outQ = (float) ($out[$i->id] ?? 0);
+            ->map(function ($i) use ($before, $in, $out, $trBefore, $trIn, $home) {
+                $tb = $trBefore[$i->id] ?? ['in' => 0, 'out' => 0];
+                $open = ($home ? (float) $i->opening_qty : 0) + (float) ($before[$i->id] ?? 0) + $tb['in'] - $tb['out'];
+                $inQ = (float) ($in[$i->id]->q ?? 0) + ($trIn[$i->id]['in'] ?? 0);
+                $outQ = (float) ($out[$i->id] ?? 0) + ($trIn[$i->id]['out'] ?? 0);
                 $close = $open + $inQ - $outQ;
                 // weighted average cost: opening + purchases only (returns don't change cost)
                 $costQty = (float) $i->opening_qty + (float) ($in[$i->id]->pq ?? 0);
