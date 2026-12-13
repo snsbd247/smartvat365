@@ -17,7 +17,7 @@ React 19 single-page app (`resources/js`), Tailwind 4, built by Vite into `publi
 | Menu | Item | Route |
 |---|---|---|
 | Dashboard | Dashboard | `/` |
-| Sales | Customers / Sales Invoice (6.3) / Credit Note (6.7) | `/masters/customers`, `/vouchers/sales`, `/vouchers/credit-note` |
+| Sales | Customers / Sales Order / Sales Invoice (6.3, with Delivery Challan print) / Credit Note (6.7) | `/masters/customers`, `/sales-orders`, `/vouchers/sales`, `/vouchers/credit-note` |
 | Purchase | Suppliers / Local Purchase / Import Purchase / Debit Note (6.8, against local purchase or import) / Custom Houses | `/masters/suppliers`, `/vouchers/purchase`, `/vouchers/import`, `/vouchers/debit-note` |
 | Stock | Stock Items / Groups / Units / Stock Transfer (6.5) / Stock Summary | `/masters/items`, `/masters/item-groups`, `/masters/units`, `/stock-transfers`, `/reports/stock-summary` |
 | Accounts | Payment / Receipt / Journal / Contra Voucher | `/vouchers/payment` ... `/vouchers/contra` |

@@ -46,6 +46,7 @@ companies ─┬─ users
   - Import: Dr purchase (AV+CD+RD+SD+non-rebate VAT) / Dr VAT Input / Dr AT Paid / Dr AIT Paid; Cr foreign supplier (AV) / Cr duties-paid-by ledger or Customs Duty Payable (all duties).
   - Import debit note: Dr supplier (AV) / Dr Import Duty on Returned Goods (CD+RD+SD+VAT) / Cr purchase (landed cost) / Cr VAT Input (rebate).
   - Stock transfer (Mushak-6.5): no ledger entries; moves stock between locations only (`stock_transfers` + lines, counted when approved). The first location of the company holds item opening stock.
+  - Sales order: no ledger or stock effect; invoices link by `vouchers.sales_order_id`, pending = ordered − invoiced (non-cancelled).
   - Account vouchers: each `account_lines` row becomes one entry; total Dr = total Cr is validated.
 - Reports (ledger, trial balance, outstanding) read `ledger_entries`; stock reads `voucher_lines.stock_qty`.
 

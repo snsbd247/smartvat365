@@ -57,12 +57,16 @@ SmartVAT365 was built in December 2026 in a series of phases. Each phase was tes
 - Tables `io_declarations` (value additions as JSON) and `io_declaration_inputs`; `IoDeclarationController`; pages in `IoDeclaration.jsx` (menu Mushak). Number `IO#000001/26-27`. `GET /api/io-declarations/current?date=` gives the price in force per item.
 - Tested: FG-001, 100 pcs from 300 kg RM-001 + 2% wastage @160 = 48,960, value additions 23,000, cost/unit 719.60, price 850 submitted; price 500 rejected; raw-material output, self-input and duplicate inputs rejected; sales form warning at rate 800.
 
+## Phase 13 - Sales Order and Delivery Challan (2026-12-14)
+- Tables `sales_orders`, `sales_order_lines`; `vouchers.sales_order_id`. `SalesOrderController`; pages in `SalesOrder.jsx` (menu Sales → Sales Order). Number `SO#000001/26-27`.
+- Tested: SO 20 chairs + 5 tables = 33,465; draft order, other customer, item not on order and over-pending (9 when 8 left) rejected; cancelling an order with live invoices rejected; cancelling the invoice frees the quantity; close / reopen.
+
 ## Test approach
 - Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
 - Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.
 
 ## Known gaps / next steps
-- Sales Order → Challan → Invoice chain, price levels, POS.
+- Price levels, POS.
 - 6.4 contract manufacturing, 9.3/9.4, service-sector forms.
 - PDF export (use the browser's Print → Save as PDF); automated tests; VDS refund/correction; treasury reconciliation report.
 - Enforce the 30% limit for notes 56/57; test carry-forward across months.
