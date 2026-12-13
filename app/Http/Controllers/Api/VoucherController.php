@@ -69,7 +69,7 @@ class VoucherController extends Controller
             ->findOrFail($id);
     }
 
-    private function validated(Request $r, string $vtype, int $yearId): array
+    protected function validated(Request $r, string $vtype, int $yearId): array
     {
         $cid = $r->user()->company_id;
         $ex = fn ($t) => Rule::exists($t, 'id')->where('company_id', $cid);
@@ -258,7 +258,7 @@ class VoucherController extends Controller
     }
 
     /** An invoice made from a sales order: same customer, approved order, items on it, not over the pending qty. */
-    private function checkOrder(array &$data, ?int $voucherId = null): void
+    protected function checkOrder(array &$data, ?int $voucherId = null): void
     {
         if (! array_key_exists('sales_order_id', $data)) return;
         if (empty($data['sales_order_id'])) { $data['sales_order_id'] = null; return; }

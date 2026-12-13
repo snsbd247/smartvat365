@@ -10,6 +10,8 @@ export const MENU = [
         ['Price Levels', '/masters/price-levels'],
         ['Sales Price List', '/sales-prices'],
         ['Sales Invoice (6.3)', '/vouchers/sales'],
+        ['POS Sale', '/pos'],
+        ['POS Sales List', '/pos/sales'],
         ['Credit Note (6.7)', '/vouchers/credit-note'],
     ] },
     { title: 'Purchase', items: [

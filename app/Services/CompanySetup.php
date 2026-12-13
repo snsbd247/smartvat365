@@ -54,6 +54,8 @@ class CompanySetup
         ['Customs Duty Payable', 'Current Liabilities', 'general', 'customs_payable'],
         // duties paid on imported goods that are sent back to the foreign supplier
         ['Import Duty on Returned Goods', 'Indirect Expenses', 'general', 'import_duty_loss'],
+        // POS sales without a named customer
+        ['Walk-in Customer', 'Sundry Debtors', 'customer', 'walk_in_customer'],
         // fixed asset depreciation (posted by depreciation runs)
         ['Accumulated Depreciation', 'Fixed Assets', 'general', 'accum_depreciation'],
         ['Depreciation', 'Indirect Expenses', 'general', 'depreciation'],
@@ -88,7 +90,7 @@ class CompanySetup
                 $groups[$name] = $g->id;
             }
             foreach (self::LEDGERS as [$name, $group, $kind, $key]) {
-                $l = new Ledger(['name' => $name, 'account_group_id' => $groups[$group], 'kind' => $kind]);
+                $l = new Ledger(['name' => $name, 'account_group_id' => $groups[$group], 'kind' => $kind] + ($kind === 'customer' ? ['party_type' => 'unregistered'] : []));
                 $l->company_id = $cid;
                 $l->system_key = $key;
                 $l->save();

@@ -30,6 +30,7 @@ Conventions: every table has `id` (bigint PK). `created_at`/`updated_at` timesta
 - `2026_12_15_000003_cost_centres.php`
 - `2026_12_15_000004_fixed_assets.php`
 - `2026_12_15_000005_vds_refunds.php`
+- `2026_12_15_000006_pos_sales.php`
 
 ## account_groups
 
@@ -757,6 +758,10 @@ Header of every voucher. `vtype`: SALES | PURCHASE | IMPORT | CREDIT_NOTE | DEBI
 | financial_year_id | bigint(20) unsigned |  | financial_years |
 | location_id | bigint(20) unsigned | yes | locations |
 | vtype | varchar(20) |  |  |
+| is_pos | tinyint(1) |  |  |
+| sdc_invoice_no | varchar(60) | yes |  |
+| tendered | decimal(16,2) | yes |  |
+| payment_mode | varchar(10) | yes |  |
 | supply_type | varchar(15) |  |  |
 | serial | int(10) unsigned |  |  |
 | number | varchar(40) |  |  |

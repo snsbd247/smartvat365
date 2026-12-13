@@ -58,7 +58,6 @@ class DatabaseSeeder extends Seeder
         foreach ([
             ['Rahman Traders', '001234567-0201', 'Motijheel, Dhaka', 'registered'],
             ['Chittagong Supply House', '002345678-0301', 'Agrabad, Chattogram', 'registered'],
-            ['Walk-in Customer', null, null, 'unregistered'],
         ] as [$n, $bin, $addr, $pt]) {
             $this->make(Ledger::class, $cid, ['name' => $n, 'account_group_id' => $grp('Sundry Debtors'),
                 'kind' => 'customer', 'party_type' => $pt, 'bin' => $bin, 'address' => $addr]);

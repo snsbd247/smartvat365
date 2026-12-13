@@ -54,3 +54,10 @@
     .print-sheet { width: auto !important; padding: 0 !important; box-shadow: none !important; }
     main { padding: 0 !important; }
 }
+
+/* POS receipt for 80 mm thermal printers */
+.pos-receipt { @apply mx-auto bg-white p-3 font-mono text-[11px] leading-tight text-black; width: 76mm; page: pos80; }
+.pos-receipt table { @apply w-full border-collapse; }
+.pos-receipt td, .pos-receipt th { @apply py-0.5 align-top; }
+.pos-receipt .rule { @apply my-1 border-t border-dashed border-black; }
+@page pos80 { size: 80mm auto; margin: 2mm; }

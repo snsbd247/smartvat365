@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.30.0] - 2026-12-15
+### Added
+- **POS sales**: point-of-sale screen: scan or type the item code, quantity buttons, batch pick for batch items, cash / card-bank / credit payment, cash received and change, walk-in customer (new system ledger Walk-in Customer) or a named customer, buyer name and mobile, SDC / EFD invoice number. Completing a sale saves an approved Mushak-6.3 invoice (stock, batch and price checks of the sales invoice) and its receipt, then prints an 80 mm receipt. **POS Sales List** with cashier, payment totals and void (cancels the receipt and the invoice). Direct EFD / SDC device integration is not included: the cashier types the device's invoice number.
+
 ## [0.29.0] - 2026-12-15
 ### Added
 - **VDS refunds**: record excess VAT deducted at source that is given back. Issued (we deducted too much from a supplier, already deposited by TR-6): journal Dr VDS Payable, Cr Supplier, and the amount is added to Mushak-9.1 note 32. Received (a customer returns excess it deducted from us): journal Dr Customer, Cr VDS Receivable, added to note 27. The return screen shows the auto part under the typed amount. A VDS deduction with an active refund, and the refund's journal, cannot be cancelled on their own.

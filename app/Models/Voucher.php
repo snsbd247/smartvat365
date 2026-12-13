@@ -39,7 +39,7 @@ class Voucher extends Model
 
     protected $guarded = ['id', 'company_id', 'serial', 'number', 'status', 'created_by', 'approved_by'];
     protected $casts = [
-        'date' => 'date:Y-m-d', 'delivery_date' => 'date:Y-m-d', 'supplier_challan_date' => 'date:Y-m-d',
+        'is_pos' => 'boolean', 'tendered' => 'decimal:2', 'date' => 'date:Y-m-d', 'delivery_date' => 'date:Y-m-d', 'supplier_challan_date' => 'date:Y-m-d',
         'total_qty' => 'decimal:3', 'total_value' => 'decimal:2', 'total_sd' => 'decimal:2',
         'total_vat' => 'decimal:2', 'total_rebate' => 'decimal:2', 'total_amount' => 'decimal:2',
         'total_cd' => 'decimal:2', 'total_rd' => 'decimal:2', 'total_ait' => 'decimal:2', 'total_at' => 'decimal:2',

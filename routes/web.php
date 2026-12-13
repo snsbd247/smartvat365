@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\MasterController;
 use App\Http\Controllers\Api\FixedAssetController;
 use App\Http\Controllers\Api\VdsRefundController;
+use App\Http\Controllers\Api\PosController;
 use App\Http\Controllers\Api\ProductionController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SalesPriceController;
@@ -151,6 +152,11 @@ Route::prefix('api')->middleware(\App\Http\Middleware\AuditTrail::class)->group(
             Route::post('return-applications/{id}/decide', [ReturnApplicationController::class, 'decide'])->whereNumber('id');
             Route::post('return-applications/{id}/cancel', [ReturnApplicationController::class, 'cancel'])->whereNumber('id');
         });
+        // Point of sale
+        Route::get('pos/sales', [PosController::class, 'sales']);
+        Route::get('pos/sales/{id}', [PosController::class, 'receipt'])->whereNumber('id');
+        Route::middleware('role:operator')->post('pos/sales', [PosController::class, 'sell']);
+        Route::middleware('role:manager')->post('pos/sales/{id}/void', [PosController::class, 'void'])->whereNumber('id');
         // VDS refunds (excess VDS given back)
         Route::get('vds-refunds', [VdsRefundController::class, 'index']);
         Route::get('vds-refunds/sources', [VdsRefundController::class, 'sources']);
