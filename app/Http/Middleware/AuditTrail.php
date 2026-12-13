@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 class AuditTrail
 {
     private const SECRET = ['password', 'password_confirmation', 'current_password', 'new_password', '_token'];
-    private const VERBS = ['approve', 'cancel', 'submit', 'apply', 'dispose', 'decide', 'close', 'prepare', 'logout', 'year', 'password'];
+    private const VERBS = ['approve', 'cancel', 'submit', 'apply', 'dispose', 'decide', 'close', 'prepare', 'logout', 'year', 'password', 'backup'];
 
     public function handle(Request $r, Closure $next): Response
     {

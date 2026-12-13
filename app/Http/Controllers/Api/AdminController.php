@@ -104,4 +104,19 @@ class AdminController extends Controller
 
         return $q->paginate(100);
     }
+
+    /**
+     * Download a full database backup (.sql.gz). Only on an installation with one company, so no other
+     * company's data can leave with it; otherwise the server administrator uses `php artisan smartvat:backup`.
+     */
+    public function backup()
+    {
+        if (\App\Models\Company::count() > 1) {
+            return response()->json(['message' => 'This installation holds more than one company. Ask the server administrator to run: php artisan smartvat:backup'], 422);
+        }
+        $path = tempnam(sys_get_temp_dir(), 'svb');
+        \App\Services\Backup::write($path);
+
+        return response()->download($path, \App\Services\Backup::fileName(), ['Content-Type' => 'application/gzip'])->deleteFileAfterSend();
+    }
 }

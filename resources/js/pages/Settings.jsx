@@ -148,7 +148,7 @@ export function ChangePassword() {
 }
 
 /* ---------------- Audit log ---------------- */
-const ACTIONS = ['create', 'update', 'delete', 'approve', 'cancel', 'submit', 'apply', 'dispose', 'decide', 'close', 'prepare', 'login', 'login failed', 'logout', 'change password', 'change year'];
+const ACTIONS = ['create', 'update', 'delete', 'approve', 'cancel', 'submit', 'apply', 'dispose', 'decide', 'close', 'prepare', 'login', 'login failed', 'logout', 'change password', 'change year', 'backup'];
 
 export function AuditLog() {
     const [users, setUsers] = useState([]);
@@ -210,6 +210,45 @@ export function AuditLog() {
                     <pre className="max-h-96 overflow-auto rounded bg-slate-50 p-3 text-xs whitespace-pre-wrap">{(() => { try { return JSON.stringify(JSON.parse(open.payload), null, 2); } catch { return open.payload; } })()}</pre>
                 </Modal>
             )}
+        </>
+    );
+}
+
+/* ---------------- Backup ---------------- */
+export function BackupPage() {
+    const toast = useToast();
+    const [busy, setBusy] = useState(false);
+    const download = async () => {
+        setBusy(true);
+        try {
+            const r = await api.post('/backup', null, { responseType: 'blob' });
+            const name = (r.headers['content-disposition'] || '').match(/filename="?([^";]+)"?/)?.[1] || 'smartvat365-backup.sql.gz';
+            const url = URL.createObjectURL(r.data);
+            const a = document.createElement('a');
+            a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            toast('Backup downloaded');
+        } catch (e) {
+            let msg = errorOf(e).message;
+            if (e.response?.data instanceof Blob) { try { msg = JSON.parse(await e.response.data.text()).message || msg; } catch { /* keep */ } }
+            toast(msg, 'error');
+        } finally { setBusy(false); }
+    };
+    return (
+        <>
+            <PageHeader title="Database Backup" />
+            <div className="card max-w-3xl space-y-3 p-5 text-sm">
+                <p>Download a full copy of the database as a compressed SQL file (<code>.sql.gz</code>). Keep it somewhere safe, away from the server.</p>
+                <button className="btn-primary" disabled={busy} onClick={download}>{busy ? 'Preparing…' : 'Download Backup'}</button>
+                <div className="border-t pt-3 text-slate-600">
+                    <div className="font-semibold text-slate-800">Automatic daily backup</div>
+                    <p>On cPanel add a Cron Job (once a day), on Windows a Task Scheduler task, running:</p>
+                    <pre className="rounded bg-slate-50 p-2 text-xs">php /path/to/smartvat365/artisan smartvat:backup --keep=14</pre>
+                    <p>Files go to <code>storage/app/backups</code>; the newest 14 are kept.</p>
+                    <div className="mt-3 font-semibold text-slate-800">Restore</div>
+                    <p>In phpMyAdmin choose the database → Import → select the <code>.sql.gz</code> file. Or: <code>gzip -dc file.sql.gz | mysql -u USER -p DATABASE</code>. Restoring replaces all data in that database.</p>
+                </div>
+            </div>
         </>
     );
 }

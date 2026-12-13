@@ -63,6 +63,7 @@ export const MENU = [
         ['Users', '/settings/users', 'admin'],
         ['Financial Years', '/settings/years', 'admin'],
         ['Audit Log', '/settings/audit-log', 'admin'],
+        ['Backup', '/settings/backup', 'admin'],
     ] },
 ];
 

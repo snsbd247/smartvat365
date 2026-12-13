@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.23.0] - 2026-12-14
+### Added
+- **Database backup**: Settings → Backup (admin) downloads the whole database as `.sql.gz`, written in plain PHP (no `mysqldump`, works on shared cPanel). Allowed only on an installation with one company. `php artisan smartvat:backup --keep=14` writes the same file to `storage/app/backups` for a daily cron / Task Scheduler job and removes older ones. A restore into an empty database gave the same row counts and ledger totals.
+
 ## [0.22.0] - 2026-12-14
 ### Added
 - **Audit log**: every change made through the software (create, edit, approve, cancel, delete, submit, logins and failed logins, password and year changes) is recorded with user, time, screen, document number, result and IP, plus the data sent (passwords removed). Settings → Audit Log (admin) with filters by date, user, action and text.

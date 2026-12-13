@@ -193,6 +193,7 @@ Route::prefix('api')->middleware(\App\Http\Middleware\AuditTrail::class)->group(
             Route::post('users', [AdminController::class, 'storeUser']);
             Route::put('users/{id}', [AdminController::class, 'updateUser'])->whereNumber('id');
             Route::get('audit-log', [AdminController::class, 'auditLog']);
+            Route::post('backup', [AdminController::class, 'backup'])->middleware('throttle:5,1');
         });
     });
 

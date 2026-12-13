@@ -113,7 +113,14 @@ php artisan route:cache
 ---
 
 ## ব্যাকআপ
-- cPanel: **Backup → Download a MySQL Database Backup** (প্রতিদিন), অথবা cPanel Cron দিয়ে `mysqldump` চালান।
+- সফটওয়্যার থেকে: **Settings → Backup → Download Backup** (admin)। পুরো ডেটাবেস একটা `.sql.gz` ফাইলে নামবে। (এক installation-এ একাধিক company থাকলে এই বাটন কাজ করবে না, তখন নিচের কমান্ড ব্যবহার করুন।)
+- স্বয়ংক্রিয় দৈনিক ব্যাকআপ: cPanel → **Cron Jobs**-এ দিনে একবার চালান (Windows-এ Task Scheduler দিয়ে):
+  ```
+  php /home/USER/smartvat365/artisan smartvat:backup --keep=14
+  ```
+  ফাইল জমা হয় `storage/app/backups` ফোল্ডারে, সবশেষ ১৪টা রাখা হয়। মাঝে মাঝে এগুলো সার্ভারের বাইরে কপি করে রাখুন।
+- রিস্টোর: phpMyAdmin → ডেটাবেস বাছুন → **Import** → `.sql.gz` ফাইল। (ডেটাবেসের সব ডেটা ফাইলের ডেটা দিয়ে বদলে যাবে।)
+- cPanel-এর নিজের **Backup → Download a MySQL Database Backup**-ও ব্যবহার করা যায়।
 - লোকাল: phpMyAdmin → Export, অথবা:
   ```powershell
   C:\xampp\mysql\bin\mysqldump.exe -u root smartvat365 > backup.sql

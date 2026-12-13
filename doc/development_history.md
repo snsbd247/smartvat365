@@ -90,6 +90,9 @@ SmartVAT365 was built in December 2026 in a series of phases. Each phase was tes
 ## Phase 22 - Audit log (2026-12-14)
 - `App\Http\Middleware\AuditTrail` on the whole `/api` group; it never breaks a request (failures only go to the Laravel log). `AdminController::auditLog` pages 100 rows. Tests: 17 passed.
 
+## Phase 23 - Backup (2026-12-14)
+- `App\Services\Backup` (SHOW CREATE TABLE + batched INSERTs, gzip; session / cache / job rows left out), `AdminController::backup`, command `smartvat:backup`. INSTALL.md backup section rewritten. Tests: 18 passed.
+
 ## Test approach
 - Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
 - Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.

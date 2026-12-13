@@ -42,5 +42,6 @@ php artisan migrate        # schema
 php artisan migrate --seed # + demo company
 npm run build              # frontend to public/build
 php artisan serve          # http://127.0.0.1:8000
+php artisan smartvat:backup # .sql.gz to storage/app/backups (cron)
 php artisan test           # feature tests on MySQL database smartvat365_test (create it once; never the working DB)
 ```

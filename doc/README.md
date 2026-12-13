@@ -18,7 +18,7 @@ The whole user interface and every printed form is in **English**.
 | Treasury | **T.R. Form 6** treasury challans for VAT, SD, VDS, surcharges; each posts its own payment voucher |
 | VAT return | Full **Mushak-9.1** (notes 1-68, sub-forms, challans, declaration, submit and month lock, amended returns), **Mushak-9.3** late submission and **Mushak-9.4** return correction applications |
 | Books & reports | Mushak-6.1 purchase book, Mushak-6.2 sales book, Mushak-6.2.1 purchase-sales book, **Mushak-6.10**, Excel (CSV) export on every list and report, VAT summary, stock summary, ledger statement, trial balance, **profit & loss, balance sheet**, **party outstanding with ageing** |
-| Workflow | Audit log of every change, Draft → Approve → Cancel, role checks (admin > manager > operator > viewer), submitted VAT month is locked |
+| Workflow | Database backup (download + daily command), audit log of every change, Draft → Approve → Cancel, role checks (admin > manager > operator > viewer), submitted VAT month is locked |
 
 ## Quick start (Windows + XAMPP)
 
