@@ -14,6 +14,7 @@ import { IoForm, IoList, IoView } from './pages/IoDeclaration';
 import { OrderForm, OrderList, OrderView } from './pages/SalesOrder';
 import { ContractForm, ContractList, ContractView } from './pages/ContractChallan';
 import { DisposalForm, DisposalList, DisposalView } from './pages/Disposal';
+import { ReturnAppForm, ReturnAppList, ReturnAppView } from './pages/ReturnApplication';
 import { TransferForm, TransferList, TransferView } from './pages/StockTransfer';
 import { TreasuryForm, TreasuryList, TreasuryView } from './pages/Treasury';
 import { VatReturnEdit, VatReturnList, VatReturnPrint } from './pages/VatReturn';
@@ -78,6 +79,14 @@ function App() {
                 <Route path="disposals/new" element={<DisposalForm />} />
                 <Route path="disposals/:id" element={<DisposalView />} />
                 <Route path="disposals/:id/edit" element={<DisposalForm />} />
+                <Route path="late-submissions" element={<ReturnAppList key="9.3" form="9.3" />} />
+                <Route path="late-submissions/new" element={<ReturnAppForm key="9.3n" form="9.3" />} />
+                <Route path="late-submissions/:id" element={<ReturnAppView form="9.3" />} />
+                <Route path="late-submissions/:id/edit" element={<ReturnAppForm key="9.3e" form="9.3" />} />
+                <Route path="return-corrections" element={<ReturnAppList key="9.4" form="9.4" />} />
+                <Route path="return-corrections/new" element={<ReturnAppForm key="9.4n" form="9.4" />} />
+                <Route path="return-corrections/:id" element={<ReturnAppView form="9.4" />} />
+                <Route path="return-corrections/:id/edit" element={<ReturnAppForm key="9.4e" form="9.4" />} />
                 <Route path="fg-damages" element={<DisposalList key="4.5" form="4.5" />} />
                 <Route path="fg-damages/new" element={<DisposalForm key="4.5n" form="4.5" />} />
                 <Route path="fg-damages/:id" element={<DisposalView form="4.5" />} />

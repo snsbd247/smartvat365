@@ -78,6 +78,9 @@ SmartVAT365 was built in December 2026 in a series of phases. Each phase was tes
 ## Phase 18 - Mushak-4.5 and 4.6 (2026-12-14)
 - `disposals.form` = 4.4 / 4.5 / 4.6; `Disposal::FORMS` holds prefix, allowed sources and whether it moves stock. Only 4.4 and 4.5 reduce stock. One React page set (`Disposal.jsx`) serves all three under `/disposals`, `/fg-damages`, `/wastage-settlements`. Tests: 11 passed.
 
+## Phase 19 - Mushak-9.3 and 9.4 (2026-12-14)
+- `ReturnApplicationController` + `return_applications`. Registers only: the return itself is still filed on Mushak-9.1 (after an approved 9.4, as an amended return). Menu Mushak → Late Submission (9.3) / Return Correction (9.4). Tests: 13 passed.
+
 ## Test approach
 - Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
 - Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.

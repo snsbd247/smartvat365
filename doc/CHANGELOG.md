@@ -2,6 +2,12 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.19.0] - 2026-12-14
+### Added
+- **Mushak-9.3 Late Submission** (LS#): application to submit a monthly return after the due date (15th of the next month). Only for a month whose return is not submitted; the proposed date must be after the due date.
+- **Mushak-9.4 Return Correction** (RC#): application to correct a submitted Mushak-9.1, with rows nature / note / existing / corrected / reason. Picking a note fills the existing amount from the submitted return.
+- Both: draft → submitted → approved / rejected (VAT office reference and date), cancel while not approved, portrait print. Table `return_applications`.
+
 ## [0.18.0] - 2026-12-14
 ### Added
 - **Mushak-4.5 Finished Goods Damage** (FD#): from stock, against a sales invoice (goods returned damaged) or a stock transfer (damaged in transit). Apply → approval → disposed; stock is written off on the disposal date.

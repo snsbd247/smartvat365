@@ -49,6 +49,8 @@ export const MENU = [
         ['VDS Certificate (Mushak-6.6)', '/vds/certificates'],
         ['Treasury Challan (TR-6)', '/treasury-challans'],
         ['VAT Return (Mushak-9.1)', '/vat-return'],
+        ['Late Submission (Mushak-9.3)', '/late-submissions'],
+        ['Return Correction (Mushak-9.4)', '/return-corrections'],
         ['VAT Summary', '/reports/vat-summary'],
     ] },
     { title: 'Settings', items: [

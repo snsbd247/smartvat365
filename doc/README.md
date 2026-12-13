@@ -12,11 +12,11 @@ The whole user interface and every printed form is in **English**.
 | Masters | Company, branches, stores/locations, financial years (1 July - 30 June), users and roles, account groups, ledgers, customers, suppliers, stock groups, units, stock items (HS code, SD/VAT rate, VAT type, default import CD/RD/AT/AIT), custom houses |
 | Sales | Sales Order → Sales Invoice **Mushak-6.3** (local / export / deemed export) with Delivery Challan print, Credit Note **Mushak-6.7** |
 | Purchase | Local Purchase (rebate), **Import Purchase** (Bill of Entry, CD, RD, SD, VAT, AT, AIT), Debit Note **Mushak-6.8** against a local purchase or an import |
-| Stock & production | Stock per location, Stock Transfer **Mushak-6.5**, Contract Manufacturing **Mushak-6.4**, Input-Output Coefficient **Mushak-4.3**, Unused Raw Materials **Mushak-4.4** |
+| Stock & production | Stock per location, Stock Transfer **Mushak-6.5**, Contract Manufacturing **Mushak-6.4**, Input-Output Coefficient **Mushak-4.3**, Unused Raw Materials **Mushak-4.4**, Finished Goods Damage **Mushak-4.5**, Wastage Settlement **Mushak-4.6** |
 | Accounts | Payment, Receipt, Journal and Contra vouchers with bill-wise reference, VDS/TDS deduction lines |
 | VDS | VDS Register, **Mushak-6.6** certificates (issued to suppliers / received from customers) |
 | Treasury | **T.R. Form 6** treasury challans for VAT, SD, VDS, surcharges; each posts its own payment voucher |
-| VAT return | Full **Mushak-9.1** (notes 1-68, sub-forms, challans, declaration, submit and month lock, amended returns) |
+| VAT return | Full **Mushak-9.1** (notes 1-68, sub-forms, challans, declaration, submit and month lock, amended returns), **Mushak-9.3** late submission and **Mushak-9.4** return correction applications |
 | Books & reports | Mushak-6.1 purchase book, Mushak-6.2 sales book, Mushak-6.2.1 purchase-sales book, **Mushak-6.10**, Excel (CSV) export on every list and report, VAT summary, stock summary, ledger statement, trial balance, **party outstanding with ageing** |
 | Workflow | Draft → Approve → Cancel, role checks (admin > manager > operator > viewer), submitted VAT month is locked |
 

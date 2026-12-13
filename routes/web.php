@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\MasterController;
 use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\ReturnApplicationController;
 use App\Http\Controllers\Api\StockTransferController;
 use App\Http\Controllers\Api\DisposalController;
 use App\Http\Controllers\Api\ContractChallanController;
@@ -126,6 +127,19 @@ Route::prefix('api')->group(function () {
             Route::post('disposals/{id}/apply', [DisposalController::class, 'apply'])->whereNumber('id');
             Route::post('disposals/{id}/dispose', [DisposalController::class, 'dispose'])->whereNumber('id');
             Route::post('disposals/{id}/cancel', [DisposalController::class, 'cancel'])->whereNumber('id');
+        });
+        // Mushak-9.3 late submission / 9.4 return correction applications
+        Route::get('return-applications', [ReturnApplicationController::class, 'index']);
+        Route::get('return-applications/return-data', [ReturnApplicationController::class, 'returnData']);
+        Route::get('return-applications/{id}', [ReturnApplicationController::class, 'show'])->whereNumber('id');
+        Route::middleware('role:operator')->group(function () {
+            Route::post('return-applications', [ReturnApplicationController::class, 'store']);
+            Route::put('return-applications/{id}', [ReturnApplicationController::class, 'update'])->whereNumber('id');
+        });
+        Route::middleware('role:manager')->group(function () {
+            Route::post('return-applications/{id}/submit', [ReturnApplicationController::class, 'submit'])->whereNumber('id');
+            Route::post('return-applications/{id}/decide', [ReturnApplicationController::class, 'decide'])->whereNumber('id');
+            Route::post('return-applications/{id}/cancel', [ReturnApplicationController::class, 'cancel'])->whereNumber('id');
         });
         Route::get('stock-transfers', [StockTransferController::class, 'index']);
         Route::get('stock-transfers/stock', [StockTransferController::class, 'stockAt']);

@@ -22,6 +22,7 @@ Conventions: every table has `id` (bigint PK). `created_at`/`updated_at` timesta
 - `2026_12_14_000010_contract_challans.php`
 - `2026_12_14_000011_disposals.php`
 - `2026_12_14_000012_disposal_forms.php`
+- `2026_12_14_000013_return_applications.php`
 
 ## account_groups
 
@@ -135,7 +136,7 @@ Customs stations picked on Import Purchase (Bill of Entry).
 
 ## disposals
 
-Mushak-4.4 unused raw materials. `status`: draft | applied | disposed | cancelled. `against_id` = purchase / import. Stock leaves `location_id` on `disposal_date` once disposed. Number like `UR#000001/26-27`.
+Mushak-4.4 unused raw materials (`form` 4.4, UR#), 4.5 finished goods damage (FD#, `source` stock / sales / transfer) and 4.6 wastage settlement (WS#, against a sales invoice). `status`: draft | applied | disposed | cancelled. 4.4 and 4.5 leave `location_id` on `disposal_date` once disposed; 4.6 is a register only.
 
 | Column | Type | Null | References |
 |---|---|---|---|
@@ -312,6 +313,30 @@ Stores / godowns under a branch; stock moves per location.
 | company_id | bigint(20) unsigned |  | companies |
 | branch_id | bigint(20) unsigned |  | branches |
 | name | varchar(150) |  |  |
+
+## return_applications
+
+Mushak-9.3 late submission (`form` 9.3, LS#, `proposed_date` after the due date = 15th of next month) and Mushak-9.4 return correction (RC#, `vat_return_id` = submitted return, `corrections` JSON rows nature / note / existing / corrected / reason). `status`: draft | submitted | approved | rejected | cancelled.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned |  | companies |
+| financial_year_id | bigint(20) unsigned |  | financial_years |
+| form | varchar(5) |  |  |
+| serial | int(10) unsigned |  |  |
+| number | varchar(40) |  |  |
+| period_year | smallint(5) unsigned |  |  |
+| period_month | tinyint(3) unsigned |  |  |
+| vat_return_id | bigint(20) unsigned | yes | vat_returns |
+| date | date |  |  |
+| proposed_date | date | yes |  |
+| reason | text |  |  |
+| corrections | longtext | yes |  |
+| status | varchar(10) |  |  |
+| approval_no | varchar(60) | yes |  |
+| approval_date | date | yes |  |
+| remarks | varchar(255) | yes |  |
+| created_by | bigint(20) unsigned | yes | users |
 
 ## sales_orders
 

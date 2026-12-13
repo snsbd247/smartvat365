@@ -4,7 +4,7 @@ React 19 single-page app (`resources/js`), Tailwind 4, built by Vite into `publi
 
 ## Common buttons
 
-- **Print**: prints the page (A4); the browser's Save as PDF gives a PDF. Portrait: Mushak-9.1, 6.3, 6.5, 6.6, 6.7, 6.8, 6.10, 4.3, TR-6. Landscape: Mushak-6.1, 6.2 (and 6.2.1 when added).
+- **Print**: prints the page (A4); the browser's Save as PDF gives a PDF. Portrait: Mushak-9.1, 9.3, 9.4, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.10, 4.3, 4.4, 4.5, 4.6, TR-6, Delivery Challan. Landscape: Mushak-6.1, 6.2, 6.2.1.
 - **Excel**: downloads the tables on the page as a CSV file that opens in Excel.
 
 ## Layout
@@ -24,7 +24,7 @@ React 19 single-page app (`resources/js`), Tailwind 4, built by Vite into `publi
 | Accounts | Ledgers / Account Groups / Ledger Statement / Party Outstanding / Trial Balance | `/masters/ledgers`, `/masters/account-groups`, `/reports/ledger`, `/reports/outstanding/:type`, `/reports/trial-balance` |
 | Mushak | Mushak-6.1 / 6.2 / 6.2.1 books, Mushak-6.10, Mushak-4.3 (`/io-declarations`) | `/reports/mushak/6.1`, `/reports/mushak/6.2`, `/reports/mushak-6.10` |
 | Mushak | VDS Register / VDS Certificate (6.6) / Treasury Challan (TR-6) | `/vds/register/:dir`, `/vds/certificates/:dir`, `/treasury-challans` |
-| Mushak | VAT Return (9.1) / VAT Summary | `/vat-return`, `/reports/vat-summary` |
+| Mushak | Books 6.1 / 6.2 / 6.2.1, Mushak-6.10, VDS, Treasury, VAT Return (9.1) / Late Submission (9.3) / Return Correction (9.4) / VAT Summary | `/reports/mushak/6.1`, `/reports/mushak-6.10`, `/vat-return`, `/late-submissions`, `/return-corrections`, `/reports/vat-summary` |
 | Settings | Company / Branches / Locations / Users / Financial Years | `/settings/company`, `/masters/branches`, `/masters/locations`, `/settings/users`, `/settings/years` |
 
 Voucher pages follow one pattern: list `/vouchers/:slug` (search, date, status filters) → new `/vouchers/:slug/new` → view/print `/vouchers/:slug/:id` (Edit, Approve, Cancel, Print) → edit `/vouchers/:slug/:id/edit`.
@@ -40,7 +40,7 @@ Voucher pages follow one pattern: list `/vouchers/:slug` (search, date, status f
 
 ## Print layouts
 - `.print-sheet` (A4 landscape) and `.print-sheet.portrait` (A4 portrait) in `resources/css/app.css`; `.no-print` hides app chrome; `grid-tbl` for bordered tables.
-- Prints: Mushak-6.3, 6.7, 6.8, purchase/import voucher, payment/receipt/journal/contra voucher (amount in words, 4 signatures), Mushak-6.1/6.2, Mushak-9.1, Mushak-6.6, T.R. Form 6.
+- Prints: Mushak-6.3, 6.7, 6.8, purchase/import voucher, payment/receipt/journal/contra voucher (amount in words, 4 signatures), Mushak-6.1/6.2/6.2.1, Mushak-9.1, 9.3, 9.4, Mushak-6.6, 6.10, T.R. Form 6, Mushak-4.3, 4.4, 4.5, 4.6, 6.4, 6.5, Delivery Challan.
 - Draft/cancelled documents print a red DRAFT/CANCELLED marker.
 
 ## UX conventions
