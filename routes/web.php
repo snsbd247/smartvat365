@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Route;
 | JSON API for the React app. Lives in web.php so it uses the normal
 | session cookie + CSRF protection (works on any cPanel domain, no extra setup).
 */
-Route::prefix('api')->group(function () {
+Route::prefix('api')->middleware(\App\Http\Middleware\AuditTrail::class)->group(function () {
     Route::post('login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 
     Route::middleware('auth')->group(function () {
@@ -192,6 +192,7 @@ Route::prefix('api')->group(function () {
             Route::get('users', [AdminController::class, 'users']);
             Route::post('users', [AdminController::class, 'storeUser']);
             Route::put('users/{id}', [AdminController::class, 'updateUser'])->whereNumber('id');
+            Route::get('audit-log', [AdminController::class, 'auditLog']);
         });
     });
 

@@ -89,4 +89,19 @@ class AdminController extends Controller
 
         return $u;
     }
+
+    /** Audit log of this company, newest first, 100 a page. */
+    public function auditLog(Request $r)
+    {
+        $d = $r->validate(['from' => 'nullable|date', 'to' => 'nullable|date', 'user_id' => 'nullable|integer', 'action' => 'nullable|string|max:30', 'q' => 'nullable|string|max:100']);
+        $q = \Illuminate\Support\Facades\DB::table('audit_logs')->where('company_id', $r->user()->company_id)
+            ->when($d['from'] ?? null, fn ($w, $v) => $w->where('created_at', '>=', $v.' 00:00:00'))
+            ->when($d['to'] ?? null, fn ($w, $v) => $w->where('created_at', '<=', $v.' 23:59:59'))
+            ->when($d['user_id'] ?? null, fn ($w, $v) => $w->where('user_id', $v))
+            ->when($d['action'] ?? null, fn ($w, $v) => $w->where('action', $v))
+            ->when($d['q'] ?? null, fn ($w, $v) => $w->where(fn ($x) => $x->where('entity', 'like', "%$v%")->orWhere('record_no', 'like', "%$v%")->orWhere('payload', 'like', "%$v%")))
+            ->orderByDesc('id');
+
+        return $q->paginate(100);
+    }
 }

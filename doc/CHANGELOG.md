@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.22.0] - 2026-12-14
+### Added
+- **Audit log**: every change made through the software (create, edit, approve, cancel, delete, submit, logins and failed logins, password and year changes) is recorded with user, time, screen, document number, result and IP, plus the data sent (passwords removed). Settings → Audit Log (admin) with filters by date, user, action and text.
+
 ## [0.21.0] - 2026-12-14
 ### Added
 - **Production voucher** (PR#): raw materials consumed and a finished good made at one location. Picking a submitted Mushak-4.3 declaration fills the inputs (with wastage) and value addition for the quantity made; rates come from the average cost on the date. Approving checks input stock at the location and moves stock; the goods made carry material cost + value addition into the stock value (stock summary, Mushak-6.1 / 6.2 / 6.2.1). Cancel is blocked once the goods made have left the location.

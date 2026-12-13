@@ -146,3 +146,70 @@ export function ChangePassword() {
         </>
     );
 }
+
+/* ---------------- Audit log ---------------- */
+const ACTIONS = ['create', 'update', 'delete', 'approve', 'cancel', 'submit', 'apply', 'dispose', 'decide', 'close', 'prepare', 'login', 'login failed', 'logout', 'change password', 'change year'];
+
+export function AuditLog() {
+    const [users, setUsers] = useState([]);
+    const [f, setF] = useState({ from: '', to: '', user_id: '', action: '', q: '', page: 1 });
+    const [d, setD] = useState(null);
+    const [open, setOpen] = useState(null);
+    useEffect(() => { api.get('/users').then((r) => setUsers(r.data)); }, []);
+    useEffect(() => {
+        setD(null);
+        const h = setTimeout(() => api.get('/audit-log', { params: f }).then((r) => setD(r.data)), 250);
+        return () => clearTimeout(h);
+    }, [JSON.stringify(f)]);
+    const set = (p) => setF({ ...f, ...p, page: 1 });
+    // stored in the company's time zone (Asia/Dhaka) as 'YYYY-MM-DD HH:MM:SS'
+    const when = (t) => { const [d, tm] = String(t).split(/[ T]/); return `${d.split('-').reverse().join('/')} ${(tm || '').slice(0, 8)}`; };
+
+    return (
+        <>
+            <PageHeader title="Audit Log" subtitle="Every change made in the software: who, when, what. Read-only." />
+            <div className="card mb-3 flex flex-wrap items-end gap-3 p-3">
+                <Field label="From"><input type="date" className="input" value={f.from} onChange={(e) => set({ from: e.target.value })} /></Field>
+                <Field label="To"><input type="date" className="input" value={f.to} onChange={(e) => set({ to: e.target.value })} /></Field>
+                <Field label="User">
+                    <select className="input" value={f.user_id} onChange={(e) => set({ user_id: e.target.value })}><option value="">All</option>{users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
+                </Field>
+                <Field label="Action">
+                    <select className="input" value={f.action} onChange={(e) => set({ action: e.target.value })}><option value="">All</option>{ACTIONS.map((a) => <option key={a}>{a}</option>)}</select>
+                </Field>
+                <Field label="Search"><input className="input w-56" placeholder="Screen / number / data" value={f.q} onChange={(e) => set({ q: e.target.value })} /></Field>
+            </div>
+            <div className="card overflow-x-auto">
+                {!d ? <Spinner /> : d.data.length === 0 ? <div className="p-6 text-center text-slate-500">Nothing recorded.</div> : (
+                    <table className="tbl">
+                        <thead><tr><th>When</th><th>User</th><th>Action</th><th>Screen</th><th>Record</th><th>Result</th><th>IP</th><th></th></tr></thead>
+                        <tbody>
+                            {d.data.map((x) => (
+                                <tr key={x.id} className={x.status >= 400 ? 'text-rose-700' : ''}>
+                                    <td className="whitespace-nowrap">{when(x.created_at)}</td><td>{x.user_name}</td><td className="font-medium">{x.action}</td>
+                                    <td>{x.entity}</td><td>{x.record_no || (x.record_id ? `#${x.record_id}` : '')}</td>
+                                    <td>{x.status < 300 ? 'OK' : x.status === 422 ? 'Rejected' : x.status === 403 ? 'Not allowed' : `Error ${x.status}`}</td>
+                                    <td className="text-slate-500">{x.ip}</td>
+                                    <td>{x.payload && <button className="text-sky-700" onClick={() => setOpen(x)}>Data</button>}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                )}
+                {d && d.last_page > 1 && (
+                    <div className="flex items-center justify-end gap-2 border-t p-2 text-sm">
+                        <button className="btn-light" disabled={d.current_page <= 1} onClick={() => setF({ ...f, page: d.current_page - 1 })}>Previous</button>
+                        <span>Page {d.current_page} of {d.last_page} ({d.total})</span>
+                        <button className="btn-light" disabled={d.current_page >= d.last_page} onClick={() => setF({ ...f, page: d.current_page + 1 })}>Next</button>
+                    </div>
+                )}
+            </div>
+            {open && (
+                <Modal title={`${open.action} · ${open.entity || ''} ${open.record_no || ''}`} onClose={() => setOpen(null)}>
+                    <div className="mb-2 text-xs text-slate-500">{open.method} /{open.path} · {when(open.created_at)}</div>
+                    <pre className="max-h-96 overflow-auto rounded bg-slate-50 p-3 text-xs whitespace-pre-wrap">{(() => { try { return JSON.stringify(JSON.parse(open.payload), null, 2); } catch { return open.payload; } })()}</pre>
+                </Modal>
+            )}
+        </>
+    );
+}

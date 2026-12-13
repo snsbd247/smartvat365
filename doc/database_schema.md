@@ -24,6 +24,7 @@ Conventions: every table has `id` (bigint PK). `created_at`/`updated_at` timesta
 - `2026_12_14_000012_disposal_forms.php`
 - `2026_12_14_000013_return_applications.php`
 - `2026_12_14_000014_productions.php`
+- `2026_12_14_000015_audit_logs.php`
 
 ## account_groups
 
@@ -50,6 +51,25 @@ Dr/Cr lines of payment/receipt/journal/contra. `against_id` = bill reference (bi
 | credit | decimal(16,2) |  |  |
 | against_id | bigint(20) unsigned | yes | vouchers |
 | note | varchar(300) | yes |  |
+
+## audit_logs
+
+Written by the `AuditTrail` middleware after every API request that is not a GET: user, action (create / update / delete / approve / cancel / ... / login / login failed), entity (API path without ids), record id and document number, HTTP status, IP and the request data without passwords (max 4,000 characters). Time is in the app time zone (Asia/Dhaka). Read-only in the app (Settings → Audit Log, admin).
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned | yes | companies |
+| user_id | bigint(20) unsigned | yes | users |
+| user_name | varchar(150) | yes |  |
+| action | varchar(30) |  |  |
+| entity | varchar(60) | yes |  |
+| record_id | bigint(20) unsigned | yes |  |
+| record_no | varchar(60) | yes |  |
+| method | varchar(8) |  |  |
+| path | varchar(255) |  |  |
+| status | smallint(5) unsigned |  |  |
+| ip | varchar(45) | yes |  |
+| payload | text | yes |  |
 
 ## branches
 

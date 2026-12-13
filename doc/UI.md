@@ -25,7 +25,7 @@ React 19 single-page app (`resources/js`), Tailwind 4, built by Vite into `publi
 | Mushak | Mushak-6.1 / 6.2 / 6.2.1 books, Mushak-6.10, Mushak-4.3 (`/io-declarations`) | `/reports/mushak/6.1`, `/reports/mushak/6.2`, `/reports/mushak-6.10` |
 | Mushak | VDS Register / VDS Certificate (6.6) / Treasury Challan (TR-6) | `/vds/register/:dir`, `/vds/certificates/:dir`, `/treasury-challans` |
 | Mushak | Books 6.1 / 6.2 / 6.2.1, Mushak-6.10, VDS, Treasury, VAT Return (9.1) / Late Submission (9.3) / Return Correction (9.4) / VAT Summary | `/reports/mushak/6.1`, `/reports/mushak-6.10`, `/vat-return`, `/late-submissions`, `/return-corrections`, `/reports/vat-summary` |
-| Settings | Company / Branches / Locations / Users / Financial Years | `/settings/company`, `/masters/branches`, `/masters/locations`, `/settings/users`, `/settings/years` |
+| Settings | Company / Branches / Locations / Users / Financial Years / Audit Log | `/settings/company`, `/masters/branches`, `/masters/locations`, `/settings/users`, `/settings/years`, `/settings/audit-log` |
 
 Voucher pages follow one pattern: list `/vouchers/:slug` (search, date, status filters) → new `/vouchers/:slug/new` → view/print `/vouchers/:slug/:id` (Edit, Approve, Cancel, Print) → edit `/vouchers/:slug/:id/edit`.
 

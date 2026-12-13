@@ -9,7 +9,7 @@ import Dashboard from './pages/Dashboard';
 import Login from './pages/Login';
 import MasterPage from './pages/MasterPage';
 import { BalanceSheet, LedgerStatement, Mushak610, MushakBook, Outstanding, ProfitLoss, StockSummary, TrialBalance, VatSummary } from './pages/Reports';
-import { ChangePassword, CompanySettings, Users, Years } from './pages/Settings';
+import { AuditLog, ChangePassword, CompanySettings, Users, Years } from './pages/Settings';
 import { IoForm, IoList, IoView } from './pages/IoDeclaration';
 import { OrderForm, OrderList, OrderView } from './pages/SalesOrder';
 import { ContractForm, ContractList, ContractView } from './pages/ContractChallan';
@@ -113,6 +113,7 @@ function App() {
                 <Route path="settings/company" element={<CompanySettings />} />
                 <Route path="settings/users" element={<Users />} />
                 <Route path="settings/years" element={<Years />} />
+                <Route path="settings/audit-log" element={<AuditLog />} />
                 <Route path="settings/password" element={<ChangePassword />} />
                 <Route path="*" element={<div className="p-10 text-center text-slate-400">Page not found</div>} />
             </Route>
