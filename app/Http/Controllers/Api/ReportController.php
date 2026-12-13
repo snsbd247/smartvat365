@@ -515,4 +515,76 @@ class ReportController extends Controller
         return ['from' => $from, 'to' => $to, 'threshold' => $limit,
             'purchases' => $pick([Voucher::PURCHASE]), 'sales' => $pick([Voucher::SALES])];
     }
+    /**
+     * Branch statements of a centrally registered person (Chak forms), for one branch or all:
+     * ka = supplies (sales less credit notes), kha = purchases and imports (less debit notes),
+     * 1 = VAT summary per branch, 2 = stock transfers between branches (Mushak-6.5).
+     */
+    public function chak(Request $r, string $form)
+    {
+        abort_unless(in_array($form, ['ka', 'kha', '1', '2'], true), 404);
+        [$from, $to] = $this->range($r);
+        $branch = $r->validate(['branch_id' => 'nullable|integer'])['branch_id'] ?? null;
+        $branches = \App\Models\Branch::orderByDesc('is_head_office')->orderBy('name')->get(['id', 'name', 'address'])->keyBy('id');
+        $vq = fn (array $types) => Voucher::whereIn('vtype', $types)->where('status', 'approved')->whereBetween('date', [$from, $to])
+            ->when($branch, fn ($q) => $q->where('branch_id', $branch))->orderBy('branch_id')->orderBy('date')->orderBy('id');
+        $sign = fn ($v) => in_array($v->vtype, [Voucher::CREDIT_NOTE, Voucher::DEBIT_NOTE], true) ? -1 : 1;
+        $out = ['form' => $form, 'from' => $from, 'to' => $to, 'branch_id' => $branch,
+            'branches' => $branches->values()];
+
+        if ($form === 'ka' || $form === 'kha') {
+            $types = $form === 'ka' ? [Voucher::SALES, Voucher::CREDIT_NOTE] : [Voucher::PURCHASE, Voucher::IMPORT, Voucher::DEBIT_NOTE];
+            $out['rows'] = $vq($types)->get()->map(fn ($v) => [
+                'voucher_id' => $v->id, 'vtype' => $v->vtype, 'branch_id' => $v->branch_id, 'number' => $v->number,
+                'invoice_no' => in_array($v->vtype, [Voucher::PURCHASE, Voucher::IMPORT], true) ? ($v->supplier_challan_no ?: $v->number) : $v->number,
+                'date' => $v->date->toDateString(), 'party_name' => $v->party_name, 'party_bin' => $v->party_bin,
+                'value' => $sign($v) * round((float) $v->total_value, 2), 'sd' => $sign($v) * (float) $v->total_sd,
+                'vat' => $sign($v) * (float) $v->total_vat, 'rebate' => $sign($v) * (float) $v->total_rebate,
+                'total' => $sign($v) * (float) $v->net_amount,
+            ])->values();
+
+            return $out;
+        }
+        if ($form === '1') {
+            $all = $vq(Voucher::BILLS)->get(['id', 'vtype', 'branch_id', 'total_value', 'total_sd', 'total_vat', 'total_rebate']);
+            $out['rows'] = $branches->filter(fn ($b) => ! $branch || $b->id == $branch)->map(function ($b) use ($all) {
+                $mine = $all->where('branch_id', $b->id);
+                $sum = fn ($types, $k) => round($mine->whereIn('vtype', $types)->sum(fn ($v) => (float) $v->$k), 2);
+                $row = ['branch_id' => $b->id, 'branch' => $b->name,
+                    'sales_value' => $sum([Voucher::SALES], 'total_value'), 'output_sd' => $sum([Voucher::SALES], 'total_sd'),
+                    'output_vat' => $sum([Voucher::SALES], 'total_vat'), 'credit_note_vat' => $sum([Voucher::CREDIT_NOTE], 'total_vat'),
+                    'purchase_value' => $sum([Voucher::PURCHASE, Voucher::IMPORT], 'total_value'),
+                    'input_vat' => $sum([Voucher::PURCHASE, Voucher::IMPORT], 'total_rebate'), 'debit_note_vat' => $sum([Voucher::DEBIT_NOTE], 'total_rebate')];
+                $row['net_vat'] = round($row['output_vat'] - $row['credit_note_vat'] - $row['input_vat'] + $row['debit_note_vat'], 2);
+
+                return $row;
+            })->values();
+
+            return $out;
+        }
+        // Chak-2: transfers whose two locations belong to different branches
+        $out['rows'] = \App\Models\StockTransfer::with('fromLocation:id,name,branch_id', 'toLocation:id,name,branch_id')
+            ->where('status', 'approved')->whereBetween('date', [$from, $to])->orderBy('date')->orderBy('id')->get()
+            ->filter(fn ($t) => $t->fromLocation->branch_id !== $t->toLocation->branch_id
+                && (! $branch || in_array((int) $branch, [$t->fromLocation->branch_id, $t->toLocation->branch_id], true)))
+            ->map(fn ($t) => [
+                'id' => $t->id, 'number' => $t->number, 'date' => $t->date->toDateString(),
+                'from_branch' => $branches[$t->fromLocation->branch_id]->name ?? '', 'from_location' => $t->fromLocation->name,
+                'to_branch' => $branches[$t->toLocation->branch_id]->name ?? '', 'to_location' => $t->toLocation->name,
+                'qty' => (float) $t->total_qty, 'value' => (float) $t->total_value, 'tax' => (float) $t->total_tax,
+                'direction' => ! $branch ? null : ((int) $branch === $t->fromLocation->branch_id ? 'out' : 'in'),
+            ])->values();
+
+        return $out;
+    }
+
+    /** Purchases / imports of a period that paid supplementary duty, for the Mushak-7.1 SD adjustment application. */
+    public function sdInputs(Request $r)
+    {
+        $from = $r->validate(['from' => 'nullable|date'])['from'] ?? now()->startOfMonth()->toDateString();
+
+        return Voucher::whereIn('vtype', [Voucher::PURCHASE, Voucher::IMPORT])->where('status', 'approved')
+            ->where('date', '>=', $from)->where('total_sd', '>', 0)->orderBy('date')->orderBy('id')
+            ->get(['id', 'vtype', 'number', 'date', 'party_name', 'supplier_challan_no', 'supplier_challan_date', 'total_value', 'total_sd']);
+    }
 }

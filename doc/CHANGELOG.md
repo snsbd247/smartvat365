@@ -2,6 +2,12 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.28.0] - 2026-12-15
+### Added
+- **Mushak-7.1** (application for adjustment of supplementary duty, section 62 / rule 45(1)): pick a from date and an approved purchase or import that paid SD; prints the application with the inputs and SD claimed (portrait).
+- **Mushak-10.1** (tax refund application of a diplomatic mission or international organisation, section 71 / rule 55(1)): blank form for direct print (portrait).
+- **Chak forms**, all branches or one branch, for a period: Chak-Ka branch-wise supply statement, Chak-Kha branch-wise purchase statement, Chak-1 branch-wise VAT summary, Chak-2 goods transferred between branches. The official layout of the Chak forms was not available; these are statement layouts built from the software's own data and should be checked against the NBR format.
+
 ## [0.27.0] - 2026-12-15
 ### Added
 - **Fixed assets and depreciation**: asset register (cost, salvage value, straight-line or reducing-balance rate, depreciation before this software, disposal date) with depreciation to date and written-down value as on any date. **Depreciation Runs**: calculate a period day by day, post it as one journal (Dr Depreciation, Cr Accumulated Depreciation), view or cancel the latest run. New system ledgers Depreciation and Accumulated Depreciation.

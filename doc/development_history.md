@@ -105,6 +105,9 @@ SmartVAT365 was built in December 2026 in a series of phases. Each phase was tes
 ## Phase 27 - Fixed assets and depreciation (2026-12-15)
 - `fixed_assets`, `depreciation_runs`, `depreciation_lines`; `FixedAssetController`; `FixedAsset::chargeFor` / `depreciationTo`. A run's journal cannot be cancelled from the voucher screen. Asset cost, date, method and rate are locked while depreciation is posted. Tests: 22 passed.
 
+## Phase 28 - Mushak 7.1, 10.1 and Chak forms (2026-12-15)
+- `ReportController::chak` (`/reports/chak/{ka|kha|1|2}`) and `sdInputs`; `resources/js/pages/MushakForms.jsx`. No new tables. Form titles for 7.1 and 10.1 were taken from public NBR form lists; the Chak column layout is our own. Tests: 23 passed.
+
 ## Test approach
 - Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
 - Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.
