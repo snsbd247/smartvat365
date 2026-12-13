@@ -11,6 +11,7 @@ import MasterPage from './pages/MasterPage';
 import { LedgerStatement, Mushak610, MushakBook, Outstanding, StockSummary, TrialBalance, VatSummary } from './pages/Reports';
 import { ChangePassword, CompanySettings, Users, Years } from './pages/Settings';
 import { IoForm, IoList, IoView } from './pages/IoDeclaration';
+import { OrderForm, OrderList, OrderView } from './pages/SalesOrder';
 import { TransferForm, TransferList, TransferView } from './pages/StockTransfer';
 import { TreasuryForm, TreasuryList, TreasuryView } from './pages/Treasury';
 import { VatReturnEdit, VatReturnList, VatReturnPrint } from './pages/VatReturn';
@@ -59,6 +60,10 @@ function App() {
                 <Route path="vds/certificates" element={<Navigate to="/vds/certificates/issued" replace />} />
                 <Route path="vds/certificates/:dir/new" element={<VdsCertificateForm />} />
                 <Route path="vds/certificates/:id" element={<CertRoute />} />
+                <Route path="sales-orders" element={<OrderList />} />
+                <Route path="sales-orders/new" element={<OrderForm />} />
+                <Route path="sales-orders/:id" element={<OrderView />} />
+                <Route path="sales-orders/:id/edit" element={<OrderForm />} />
                 <Route path="io-declarations" element={<IoList />} />
                 <Route path="io-declarations/new" element={<IoForm />} />
                 <Route path="io-declarations/:id" element={<IoView />} />

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import api, { errorOf } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { calcImportLine, calcLine, money, qty as fq, round2, today } from '../lib/format';
@@ -26,7 +26,9 @@ function VoucherForm() {
     const [h, setH] = useState(null);
     const [lines, setLines] = useState([blankLine()]);
     const [againstList, setAgainstList] = useState([]);
-    const [declared, setDeclared] = useState({});   // Mushak-4.3 price in force per item (sales only)
+    const [declared, setDeclared] = useState({});
+    const [orders, setOrders] = useState([]);       // approved sales orders with pending qty (sales only)
+    const [qs] = useSearchParams();   // Mushak-4.3 price in force per item (sales only)
     const [errs, setErrs] = useState({});
     const [busy, setBusy] = useState(false);
 
@@ -41,6 +43,7 @@ function VoucherForm() {
         (async () => {
             const { data: L } = await api.get('/lookups');
             setLk(L);
+            if (slug === 'sales') api.get('/sales-orders', { params: { open: 1 } }).then((r) => setOrders(r.data));
             if (t.against) {
                 // a debit note can return goods of a local purchase or of an import
                 const from = slug === 'debit-note' ? ['purchase', 'import'] : [t.against];
@@ -61,7 +64,9 @@ function VoucherForm() {
                     party_name: '', party_address: '', party_bin: '', party_nid: '',
                     vehicle_no: '', delivery_date: today(), destination: '', reference: '', reason: '',
                     supply_type: t.imp ? 'import' : 'local', meta: {}, duty_ledger_id: '', supplier_challan_no: '', supplier_challan_date: '', narration: '', less_amount: 0, add_amount: 0,
+                    sales_order_id: '',
                 });
+                if (slug === 'sales' && qs.get('order')) loadOrder(qs.get('order'));
             }
         })();
     }, [slug, id]);
@@ -85,6 +90,16 @@ function VoucherForm() {
             setLine(i, { stock: data.stock });
         }
     };
+
+    // Sales invoice made from a sales order: customer and pending quantities come from the order
+    async function loadOrder(oid) {
+        if (!oid) { setH((x) => ({ ...x, sales_order_id: '' })); return; }
+        const { data: o } = await api.get(`/sales-orders/${oid}`);
+        setH((x) => ({ ...x, sales_order_id: o.id, party_id: o.party_id, party_name: o.party_name, party_address: o.party_address || '', party_bin: o.party_bin || '',
+            branch_id: o.branch_id, reference: o.reference || x.reference, destination: o.destination || x.destination, delivery_date: o.delivery_date || x.delivery_date }));
+        const open = o.lines.filter((l) => l.pending > 0);
+        setLines(open.length ? open.map((l) => ({ ...blankLine(), item_id: l.item_id, description: l.description || '', qty: l.pending, rate: l.rate, sd_rate: l.sd_rate, vat_rate: l.vat_rate, unit: l.item?.unit?.name })) : [blankLine()]);
+    }
 
     // Copy lines of the original invoice into a credit/debit note
     const pickAgainst = async (val) => {
@@ -143,8 +158,15 @@ function VoucherForm() {
                             options={againstList.map((v) => ({ value: v.id, label: v.number, sub: `${v.vtype === 'IMPORT' ? `Import · BE ${v.supplier_challan_no || ''} · ` : ''}${v.party_name} · ${money(v.net_amount)}` }))} />
                     </Field>
                 )}
+                {slug === 'sales' && (
+                    <Field label="From Sales Order (optional)" error={E('sales_order_id')} className="md:col-span-2">
+                        <SearchSelect value={h.sales_order_id || ''} onChange={loadOrder} placeholder="Direct invoice (no order)"
+                            options={[{ value: '', label: 'Direct invoice (no order)' }, ...(h.sales_order && !orders.some((o) => o.id === h.sales_order.id) ? [{ value: h.sales_order.id, label: h.sales_order.number }] : []),
+                                ...orders.map((o) => ({ value: o.id, label: o.number, sub: `${o.party_name} · pending ${fq(o.pending_qty)}${o.reference ? ` · PO ${o.reference}` : ''}` }))]} />
+                    </Field>
+                )}
                 <Field label={t.partyLabel} required error={E('party_id')} className="md:col-span-2">
-                    <SearchSelect value={h.party_id} onChange={pickParty} options={parties} disabled={!!t.against && !!h.against_id} />
+                    <SearchSelect value={h.party_id} onChange={pickParty} options={parties} disabled={(!!t.against && !!h.against_id) || !!h.sales_order_id} />
                 </Field>
                 <Field label={t.accountLabel} required error={E('account_ledger_id')}>
                     <select className="input" value={h.account_ledger_id} onChange={(e) => set('account_ledger_id', e.target.value)}>

@@ -6,6 +6,7 @@ export const MENU = [
     { title: 'Dashboard', to: '/' },
     { title: 'Sales', items: [
         ['Customers', '/masters/customers'],
+        ['Sales Order', '/sales-orders'],
         ['Sales Invoice (6.3)', '/vouchers/sales'],
         ['Credit Note (6.7)', '/vouchers/credit-note'],
     ] },

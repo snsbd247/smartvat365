@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\FinancialYear;
 use App\Models\Item;
+use App\Models\SalesOrder;
 use App\Models\Voucher;
 use App\Services\VoucherService;
 use Illuminate\Http\Request;
@@ -64,7 +65,7 @@ class VoucherController extends Controller
         if ($a = $this->accounts($slug)) return $a->show($slug, $id);
         return Voucher::where('vtype', $this->type($slug))
             ->with(['lines.item.unit', 'party', 'accountLedger:id,name', 'dutyLedger:id,name', 'branch', 'location:id,name',
-                'against:id,vtype,number,date,supplier_challan_no,supplier_challan_date', 'creator:id,name', 'approver:id,name', 'company', 'financialYear'])
+                'against:id,vtype,number,date,supplier_challan_no,supplier_challan_date', 'salesOrder:id,number,date,reference', 'creator:id,name', 'approver:id,name', 'company', 'financialYear'])
             ->findOrFail($id);
     }
 
@@ -82,6 +83,7 @@ class VoucherController extends Controller
             'location_id' => ['required', $ex('locations')],
             'party_id' => ['required', Rule::exists('ledgers', 'id')->where('company_id', $cid)->where('kind', $cfg['party'])],
             'account_ledger_id' => ['required', Rule::exists('ledgers', 'id')->where('company_id', $cid)->where('kind', $cfg['account'])],
+            'sales_order_id' => ['nullable', Rule::exists('sales_orders', 'id')->where('company_id', $cid)],
             'against_id' => [isset($cfg['against']) ? 'required' : 'nullable',
                 Rule::exists('vouchers', 'id')->where('company_id', $cid)->whereIn('vtype', (array) ($cfg['against'] ?? ['-']))],
             'party_name' => 'nullable|string|max:200', 'party_address' => 'nullable|string|max:300',
@@ -112,6 +114,9 @@ class VoucherController extends Controller
         ], [], ['party_id' => $cfg['party'], 'account_ledger_id' => $cfg['account'].' ledger']);
 
         $data['financial_year_id'] = $yearId;
+        if ($vtype !== Voucher::SALES) {
+            unset($data['sales_order_id']);
+        }
         $data['supply_type'] = ! empty($cfg['import']) ? 'import' : ($data['supply_type'] ?? 'local');
         if (empty($cfg['import'])) {
             unset($data['duty_ledger_id'], $data['meta']);
@@ -199,11 +204,43 @@ class VoucherController extends Controller
         }
     }
 
+    /** An invoice made from a sales order: same customer, approved order, items on it, not over the pending qty. */
+    private function checkOrder(array &$data, ?int $voucherId = null): void
+    {
+        if (! array_key_exists('sales_order_id', $data)) return;
+        if (empty($data['sales_order_id'])) { $data['sales_order_id'] = null; return; }
+        $o = SalesOrder::with('lines.item:id,name')->findOrFail($data['sales_order_id']);
+        $keep = $voucherId && (int) Voucher::whereKey($voucherId)->value('sales_order_id') === (int) $o->id;
+        if ($o->status !== 'approved' && ! ($keep && $o->status === 'closed')) {
+            throw ValidationException::withMessages(['sales_order_id' => "Sales order {$o->number} is {$o->status}; only an approved order can be invoiced."]);
+        }
+        if ((int) $o->party_id !== (int) $data['party_id']) {
+            throw ValidationException::withMessages(['party_id' => "Customer must be the same as on sales order {$o->number}."]);
+        }
+        $done = $o->invoicedByItem($voucherId);
+        $ordered = $o->lines->groupBy('item_id')->map(fn ($g) => $g->sum('qty'));
+        $want = [];
+        foreach ($data['lines'] as $i => $l) {
+            if (! isset($ordered[$l['item_id']])) {
+                throw ValidationException::withMessages(["lines.$i.item_id" => "This item is not on sales order {$o->number}."]);
+            }
+            $want[$l['item_id']] = ($want[$l['item_id']] ?? 0) + (float) $l['qty'];
+        }
+        foreach ($want as $itemId => $q) {
+            $left = (float) $ordered[$itemId] - ($done[$itemId] ?? 0);
+            if ($q > $left + 0.0005) {
+                $name = $o->lines->firstWhere('item_id', $itemId)->item->name;
+                throw ValidationException::withMessages(['lines' => sprintf('%s: only %s is still pending on %s.', $name, rtrim(rtrim(number_format($left, 3, '.', ''), '0'), '.'), $o->number)]);
+            }
+        }
+    }
+
     public function store(Request $r, string $slug)
     {
         if ($a = $this->accounts($slug)) return $a->store($r, $slug);
         $vtype = $this->type($slug);
         $data = $this->validated($r, $vtype, $this->yearId($r));
+        $this->checkOrder($data);
         $lines = $data['lines'];
         unset($data['lines']);
         $v = VoucherService::save(null, $vtype, $data, $lines, $r->user()->id);
@@ -221,6 +258,7 @@ class VoucherController extends Controller
         }
         $this->ensureOpen($v->date->toDateString());
         $data = $this->validated($r, $vtype, $v->financial_year_id);
+        $this->checkOrder($data, $v->id);
         $lines = $data['lines'];
         unset($data['lines'], $data['financial_year_id']);
 

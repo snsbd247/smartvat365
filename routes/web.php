@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\MasterController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\StockTransferController;
+use App\Http\Controllers\Api\SalesOrderController;
 use App\Http\Controllers\Api\IoDeclarationController;
 use App\Http\Controllers\Api\TreasuryChallanController;
 use App\Http\Controllers\Api\VdsController;
@@ -91,6 +92,17 @@ Route::prefix('api')->group(function () {
         Route::middleware('role:manager')->group(function () {
             Route::post('io-declarations/{id}/submit', [IoDeclarationController::class, 'submit'])->whereNumber('id');
             Route::post('io-declarations/{id}/cancel', [IoDeclarationController::class, 'cancel'])->whereNumber('id');
+        });
+        Route::get('sales-orders', [SalesOrderController::class, 'index']);
+        Route::get('sales-orders/{id}', [SalesOrderController::class, 'show'])->whereNumber('id');
+        Route::middleware('role:operator')->group(function () {
+            Route::post('sales-orders', [SalesOrderController::class, 'store']);
+            Route::put('sales-orders/{id}', [SalesOrderController::class, 'update'])->whereNumber('id');
+        });
+        Route::middleware('role:manager')->group(function () {
+            Route::post('sales-orders/{id}/approve', [SalesOrderController::class, 'approve'])->whereNumber('id');
+            Route::post('sales-orders/{id}/close', [SalesOrderController::class, 'close'])->whereNumber('id');
+            Route::post('sales-orders/{id}/cancel', [SalesOrderController::class, 'cancel'])->whereNumber('id');
         });
         Route::get('stock-transfers', [StockTransferController::class, 'index']);
         Route::get('stock-transfers/stock', [StockTransferController::class, 'stockAt']);

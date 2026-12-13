@@ -300,12 +300,59 @@ function AccountVoucher({ v, title }) {
     );
 }
 
+/** Delivery challan: goods and quantities only (no prices), signed by the receiver. */
+function DeliveryChallan({ v }) {
+    const c = v.company;
+    return (
+        <div className="print-sheet portrait">
+            <div className="mb-4 text-center">
+                <div className="text-lg font-bold">{c.name}</div>
+                <div>{v.branch?.address || c.address}</div>
+                <div>BIN: {v.branch?.bin || c.bin}</div>
+                <div className="mt-2 text-base font-bold underline">DELIVERY CHALLAN</div>
+            </div>
+            <div className="mb-3 grid grid-cols-2 gap-x-10">
+                <div>
+                    <div>Customer: <b>{v.party_name}</b></div>
+                    <div>Address: {v.party_address}</div>
+                    <div>BIN: {v.party_bin}</div>
+                    <div>Deliver to: {v.destination}</div>
+                </div>
+                <div className="text-right">
+                    <div>Challan No: <b>{v.number}</b></div>
+                    <div>Date: {dmy(v.delivery_date || v.date)}</div>
+                    <div>Tax Invoice (Mushak-6.3): {v.number}</div>
+                    {v.sales_order && <div>Sales Order: {v.sales_order.number}</div>}
+                    {v.reference && <div>Customer PO: {v.reference}</div>}
+                    <div>Vehicle: {v.vehicle_no}</div>
+                </div>
+            </div>
+            <table className="grid-tbl">
+                <thead><tr><th className="w-10">SL</th><th>Description of Goods</th><th>Unit</th><th>Quantity</th><th>Remarks</th></tr></thead>
+                <tbody>
+                    {v.lines.map((l, i) => (
+                        <tr key={l.id}><td className="text-center">{i + 1}</td><td>{l.item?.name}{l.description ? ` - ${l.description}` : ''}</td><td>{l.item?.unit?.name}</td><td className="text-right">{qty(l.qty)}</td><td></td></tr>
+                    ))}
+                    <tr className="font-semibold"><td colSpan="3" className="text-right">Total</td><td className="text-right">{qty(v.lines.reduce((a, l) => a + Number(l.qty), 0))}</td><td></td></tr>
+                </tbody>
+            </table>
+            <div className="mt-2 text-xs">Received the above goods in good condition.</div>
+            <div className="mt-12 flex justify-between text-xs">
+                <div className="w-48 border-t border-black pt-1 text-center">Received by (name, signature, date)</div>
+                <div className="w-48 border-t border-black pt-1 text-center">Delivered by</div>
+                <div className="w-48 border-t border-black pt-1 text-center">Authorized Signature</div>
+            </div>
+        </div>
+    );
+}
+
 export default function VoucherView() {
     const { slug, id } = useParams();
     const t = VTYPES[slug];
     const { can } = useAuth();
     const toast = useToast();
     const [v, setV] = useState(null);
+    const [doc, setDoc] = useState('invoice');   // sales: 'invoice' (Mushak-6.3) or 'challan' (delivery challan)
 
     const load = async () => {
         const { data } = await api.get(`/vouchers/${slug}/${id}`);
@@ -331,12 +378,17 @@ export default function VoucherView() {
                 {v.status === 'draft' && can('operator') && <Link to={`/vouchers/${slug}/${id}/edit`} className="btn-light">Edit</Link>}
                 {v.status === 'draft' && can('manager') && <button className="btn-success" onClick={() => act('approve')}>Approve</button>}
                 {v.status !== 'cancelled' && can('manager') && <button className="btn-danger" onClick={() => act('cancel')}>Cancel</button>}
+                {slug === 'sales' && (
+                    <select className="input w-auto" value={doc} onChange={(e) => setDoc(e.target.value)} title="Document to show and print">
+                        <option value="invoice">Tax Invoice (6.3)</option><option value="challan">Delivery Challan</option>
+                    </select>
+                )}
                 <button className="btn-primary" onClick={() => window.print()}>Print</button>
                 {can('operator') && <Link to={`/vouchers/${slug}/new`} className="btn-light">+ New</Link>}
             </PageHeader>
             {v.status === 'cancelled' && <div className="no-print mb-3 rounded-md bg-rose-50 px-4 py-2 text-sm text-rose-700">This voucher is cancelled and has no effect on stock, VAT or accounts.</div>}
             <div className="overflow-x-auto rounded-lg shadow-sm">
-                {slug === 'sales' && <Mushak63 v={v} />}
+                {slug === 'sales' && (doc === 'challan' ? <DeliveryChallan v={v} /> : <Mushak63 v={v} />)}
                 {slug === 'credit-note' && <NoteForm v={v} form="6.7" />}
                 {slug === 'debit-note' && <NoteForm v={v} form="6.8" />}
                 {(slug === 'purchase' || slug === 'import') && <PurchaseVoucher v={v} />}

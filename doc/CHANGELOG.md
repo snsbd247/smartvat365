@@ -2,6 +2,12 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.13.0] - 2026-12-14
+### Added
+- Sales Order: draft → approved → invoiced in parts → closed (or cancelled). Shows ordered / invoiced / pending per item. "Make Invoice" opens a Sales Invoice filled with the pending quantities.
+- Sales Invoice: optional "From Sales Order"; the server checks the customer, that the order is approved, that items are on the order and that quantities do not exceed what is pending.
+- Delivery Challan print (goods and quantities only) on every Sales Invoice, next to Mushak-6.3.
+
 ## [0.12.1] - 2026-12-14
 ### Changed
 - Print orientation: Mushak-9.1, 6.3, 6.5, 6.6, 6.7, 6.8, 6.10, 4.3 and TR-6 print on A4 portrait (smaller table text so the columns fit); Mushak-6.1 and 6.2 books stay A4 landscape.

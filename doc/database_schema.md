@@ -18,6 +18,7 @@ Conventions: every table has `id` (bigint PK). `created_at`/`updated_at` timesta
 - `2026_12_14_000006_item_duty_rates_and_custom_houses.php`
 - `2026_12_14_000007_stock_transfers.php`
 - `2026_12_14_000008_input_output_coefficients.php`
+- `2026_12_14_000009_sales_orders.php`
 
 ## account_groups
 
@@ -220,6 +221,53 @@ Stores / godowns under a branch; stock moves per location.
 | branch_id | bigint(20) unsigned |  | branches |
 | name | varchar(150) |  |  |
 
+## sales_orders
+
+Customer orders. `status`: draft | approved | closed | cancelled. Number like `SO#000001/26-27`. Invoices point here with `vouchers.sales_order_id`.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned |  | companies |
+| financial_year_id | bigint(20) unsigned |  | financial_years |
+| serial | int(10) unsigned |  |  |
+| number | varchar(40) |  |  |
+| date | date |  |  |
+| branch_id | bigint(20) unsigned |  | branches |
+| party_id | bigint(20) unsigned |  | ledgers |
+| party_name | varchar(200) |  |  |
+| party_address | varchar(300) | yes |  |
+| party_bin | varchar(20) | yes |  |
+| reference | varchar(100) | yes |  |
+| delivery_date | date | yes |  |
+| destination | varchar(200) | yes |  |
+| narration | varchar(1000) | yes |  |
+| status | varchar(12) |  |  |
+| total_qty | decimal(16,3) |  |  |
+| total_value | decimal(16,2) |  |  |
+| total_sd | decimal(16,2) |  |  |
+| total_vat | decimal(16,2) |  |  |
+| net_amount | decimal(16,2) |  |  |
+| created_by | bigint(20) unsigned | yes | users |
+
+## sales_order_lines
+
+Items ordered (one line per item) with value, SD, VAT and amount.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| sales_order_id | bigint(20) unsigned |  | sales_orders |
+| sl | smallint(5) unsigned |  |  |
+| item_id | bigint(20) unsigned |  | items |
+| description | varchar(300) | yes |  |
+| qty | decimal(16,3) |  |  |
+| rate | decimal(16,2) |  |  |
+| sd_rate | decimal(6,2) |  |  |
+| vat_rate | decimal(6,2) |  |  |
+| value | decimal(16,2) |  |  |
+| sd_amount | decimal(16,2) |  |  |
+| vat_amount | decimal(16,2) |  |  |
+| amount | decimal(16,2) |  |  |
+
 ## stock_transfers
 
 Mushak-6.5 transfer challan between locations. `status`: draft | approved | cancelled. Number like `TC#000001/26-27`. No ledger posting.
@@ -416,6 +464,7 @@ Header of every voucher. `vtype`: SALES | PURCHASE | IMPORT | CREDIT_NOTE | DEBI
 | party_bin | varchar(20) | yes |  |
 | party_nid | varchar(30) | yes |  |
 | against_id | bigint(20) unsigned | yes | vouchers |
+| sales_order_id | bigint(20) unsigned | yes | sales_orders |
 | supplier_challan_no | varchar(60) | yes |  |
 | supplier_challan_date | date | yes |  |
 | vehicle_no | varchar(40) | yes |  |

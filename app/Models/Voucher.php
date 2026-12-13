@@ -55,6 +55,7 @@ class Voucher extends Model
     public function accountLedger(): BelongsTo { return $this->belongsTo(Ledger::class, 'account_ledger_id'); }
     public function against(): BelongsTo { return $this->belongsTo(self::class, 'against_id'); }
     public function returns(): HasMany { return $this->hasMany(self::class, 'against_id'); }
+    public function salesOrder(): BelongsTo { return $this->belongsTo(SalesOrder::class); }
     public function branch(): BelongsTo { return $this->belongsTo(Branch::class); }
     public function location(): BelongsTo { return $this->belongsTo(Location::class); }
     public function financialYear(): BelongsTo { return $this->belongsTo(FinancialYear::class); }
