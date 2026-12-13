@@ -42,7 +42,7 @@ function Signature({ company }) {
 function Mushak63({ v }) {
     const c = v.company;
     return (
-        <div className="print-sheet">
+        <div className="print-sheet portrait">
             <GovHeader form="6.3" title="TAX INVOICE" rule="See clauses (c) and (f) of sub-rule (1) of rule 40" />
             <div className="mb-3 text-center">
                 <div>Name of Registered Person: <b>{c.name}</b></div>
@@ -121,7 +121,7 @@ function NoteForm({ v, form }) {
     const ag = v.against;
     const imp = v.supply_type === 'import' && !credit;   // goods of an import returned to the foreign supplier
     return (
-        <div className="print-sheet">
+        <div className="print-sheet portrait">
             <GovHeader form={form} title={credit ? 'CREDIT NOTE' : 'DEBIT NOTE'} rule={`See clause (${credit ? 'g' : 'h'}) of sub-rule (1) of rule 40`} />
             <div className="mb-3 grid grid-cols-2 gap-x-10">
                 <div>

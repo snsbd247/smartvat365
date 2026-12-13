@@ -42,6 +42,10 @@
 .print-sheet table.grid-tbl { @apply w-full border-collapse; }
 .print-sheet table.grid-tbl th, .print-sheet table.grid-tbl td { @apply border border-black px-1.5 py-1 align-top; }
 .print-sheet table.grid-tbl th { @apply text-center font-semibold; }
+/* portrait forms have the same columns in less width: smaller text and padding */
+.print-sheet.portrait table.grid-tbl { font-size: 11px; }
+.print-sheet.portrait table.grid-tbl th, .print-sheet.portrait table.grid-tbl td { @apply px-1 py-0.5; overflow-wrap: break-word; }
+.print-sheet.portrait table.grid-tbl td.text-right { white-space: nowrap; }
 
 @media print {
     @page { size: A4 landscape; margin: 8mm; }

@@ -4,7 +4,7 @@ React 19 single-page app (`resources/js`), Tailwind 4, built by Vite into `publi
 
 ## Common buttons
 
-- **Print**: prints the page (A4); the browser's Save as PDF gives a PDF.
+- **Print**: prints the page (A4); the browser's Save as PDF gives a PDF. Portrait: Mushak-9.1, 6.3, 6.5, 6.6, 6.7, 6.8, 6.10, 4.3, TR-6. Landscape: Mushak-6.1, 6.2 (and 6.2.1 when added).
 - **Excel**: downloads the tables on the page as a CSV file that opens in Excel.
 
 ## Layout

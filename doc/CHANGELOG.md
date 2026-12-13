@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.12.1] - 2026-12-14
+### Changed
+- Print orientation: Mushak-9.1, 6.3, 6.5, 6.6, 6.7, 6.8, 6.10, 4.3 and TR-6 print on A4 portrait (smaller table text so the columns fit); Mushak-6.1 and 6.2 books stay A4 landscape.
+
 ## [0.12.0] - 2026-12-14
 ### Added
 - Input-Output Coefficient (Mushak-4.3): price declaration of a finished good / service with raw materials (qty, wastage %, price), value-addition heads and the proposed price. Draft → submit (rejected when the price is below cost per unit) → cancel. Mushak-4.3 print.

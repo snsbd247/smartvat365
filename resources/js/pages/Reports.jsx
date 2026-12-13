@@ -368,7 +368,7 @@ export function Mushak610() {
                 <Field label="Limit (Tk)"><input type="number" min="0" className="input w-36" value={p.threshold} onChange={(e) => setP({ ...p, threshold: e.target.value })} /></Field>
             </DateRange>
             {err ? <div className="text-rose-600">{err}</div> : !d ? <Spinner /> : (
-                <div className="overflow-x-auto"><div className="print-sheet">
+                <div className="overflow-x-auto"><div className="print-sheet portrait">
                     <div className="relative mb-3 text-center">
                         <div className="absolute top-0 right-0 rounded border border-black px-2 py-0.5 font-semibold">MUSHAK-6.10</div>
                         <div>Government of the People's Republic of Bangladesh, National Board of Revenue</div>

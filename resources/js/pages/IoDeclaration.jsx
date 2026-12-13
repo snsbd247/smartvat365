@@ -194,7 +194,7 @@ export function IoView() {
                 <button className="btn-primary" onClick={() => window.print()}>Print</button>
             </PageHeader>
             {t.status === 'draft' && <div className="no-print mb-3 rounded-md bg-amber-50 px-4 py-2 text-sm text-amber-800">Draft: submit it when the figures are final.</div>}
-            <div className="overflow-x-auto"><div className="print-sheet">
+            <div className="overflow-x-auto"><div className="print-sheet portrait">
                 <div className="relative mb-3 text-center">
                     <div className="absolute top-0 right-0 rounded border border-black px-2 py-0.5 font-semibold">MUSHAK-4.3</div>
                     <div>Government of the People's Republic of Bangladesh</div>
