@@ -84,6 +84,9 @@ SmartVAT365 was built in December 2026 in a series of phases. Each phase was tes
 ## Phase 20 - Final accounts (2026-12-14)
 - `ReportController::profitLoss` / `balanceSheet`. Ledgers are classed by their top-level group: Sales Accounts, Purchase Accounts, Direct Expenses (and an optional Direct Incomes) make the trading part; other income / expense groups are indirect. Stock value comes from the stock summary at the day before the period and at its end. Tests: 14 passed (P&L figures and balance sheet totals).
 
+## Phase 21 - Production (2026-12-14)
+- `productions` / `production_lines`, `ProductionController`, `Production::movements()` (union of goods made and inputs consumed) used by `Item::stockBalance`, the stock summary and the item books. No ledger posting (stock moves at cost). Tests: 16 passed.
+
 ## Test approach
 - Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
 - Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.

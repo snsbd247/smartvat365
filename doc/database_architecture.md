@@ -47,6 +47,7 @@ companies ─┬─ users
   - Import debit note: Dr supplier (AV) / Dr Import Duty on Returned Goods (CD+RD+SD+VAT) / Cr purchase (landed cost) / Cr VAT Input (rebate).
   - Stock transfer (Mushak-6.5): no ledger entries; moves stock between locations only (`stock_transfers` + lines, counted when approved). The first location of the company holds item opening stock.
   - Sales order: no ledger or stock effect; invoices link by `vouchers.sales_order_id`, pending = ordered − invoiced (non-cancelled).
+  - Production: an approved one adds `qty` of the finished good (valued at `total_cost`) and takes the inputs out, both at `location_id` on `date`.
   - Disposals (`form` 4.4 unused raw materials, 4.5 finished goods damage, 4.6 wastage settlement): no ledger entries; a 4.4 / 4.5 record with `status = disposed` takes its lines out of stock at `location_id` on `disposal_date`. 4.6 is a register only (its sales invoice moved the stock).
   - Account vouchers: each `account_lines` row becomes one entry; total Dr = total Cr is validated.
 - Reports (ledger, trial balance, outstanding) read `ledger_entries`; stock reads `voucher_lines.stock_qty`.

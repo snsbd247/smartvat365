@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AccountVoucherController;
 use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\MasterController;
+use App\Http\Controllers\Api\ProductionController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\ReturnApplicationController;
 use App\Http\Controllers\Api\StockTransferController;
@@ -142,6 +143,18 @@ Route::prefix('api')->group(function () {
             Route::post('return-applications/{id}/submit', [ReturnApplicationController::class, 'submit'])->whereNumber('id');
             Route::post('return-applications/{id}/decide', [ReturnApplicationController::class, 'decide'])->whereNumber('id');
             Route::post('return-applications/{id}/cancel', [ReturnApplicationController::class, 'cancel'])->whereNumber('id');
+        });
+        // Production (raw materials consumed, finished goods made)
+        Route::get('productions', [ProductionController::class, 'index']);
+        Route::get('productions/costs', [ProductionController::class, 'costs']);
+        Route::get('productions/{id}', [ProductionController::class, 'show'])->whereNumber('id');
+        Route::middleware('role:operator')->group(function () {
+            Route::post('productions', [ProductionController::class, 'store']);
+            Route::put('productions/{id}', [ProductionController::class, 'update'])->whereNumber('id');
+        });
+        Route::middleware('role:manager')->group(function () {
+            Route::post('productions/{id}/approve', [ProductionController::class, 'approve'])->whereNumber('id');
+            Route::post('productions/{id}/cancel', [ProductionController::class, 'cancel'])->whereNumber('id');
         });
         Route::get('stock-transfers', [StockTransferController::class, 'index']);
         Route::get('stock-transfers/stock', [StockTransferController::class, 'stockAt']);

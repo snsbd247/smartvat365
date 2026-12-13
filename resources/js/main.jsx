@@ -15,6 +15,7 @@ import { OrderForm, OrderList, OrderView } from './pages/SalesOrder';
 import { ContractForm, ContractList, ContractView } from './pages/ContractChallan';
 import { DisposalForm, DisposalList, DisposalView } from './pages/Disposal';
 import { ReturnAppForm, ReturnAppList, ReturnAppView } from './pages/ReturnApplication';
+import { ProductionForm, ProductionList, ProductionView } from './pages/Production';
 import { TransferForm, TransferList, TransferView } from './pages/StockTransfer';
 import { TreasuryForm, TreasuryList, TreasuryView } from './pages/Treasury';
 import { VatReturnEdit, VatReturnList, VatReturnPrint } from './pages/VatReturn';
@@ -89,6 +90,10 @@ function App() {
                 <Route path="return-corrections/new" element={<ReturnAppForm key="9.4n" form="9.4" />} />
                 <Route path="return-corrections/:id" element={<ReturnAppView form="9.4" />} />
                 <Route path="return-corrections/:id/edit" element={<ReturnAppForm key="9.4e" form="9.4" />} />
+                <Route path="productions" element={<ProductionList />} />
+                <Route path="productions/new" element={<ProductionForm key="new" />} />
+                <Route path="productions/:id" element={<ProductionView />} />
+                <Route path="productions/:id/edit" element={<ProductionForm key="edit" />} />
                 <Route path="fg-damages" element={<DisposalList key="4.5" form="4.5" />} />
                 <Route path="fg-damages/new" element={<DisposalForm key="4.5n" form="4.5" />} />
                 <Route path="fg-damages/:id" element={<DisposalView form="4.5" />} />

@@ -23,6 +23,7 @@ Conventions: every table has `id` (bigint PK). `created_at`/`updated_at` timesta
 - `2026_12_14_000011_disposals.php`
 - `2026_12_14_000012_disposal_forms.php`
 - `2026_12_14_000013_return_applications.php`
+- `2026_12_14_000014_productions.php`
 
 ## account_groups
 
@@ -313,6 +314,44 @@ Stores / godowns under a branch; stock moves per location.
 | company_id | bigint(20) unsigned |  | companies |
 | branch_id | bigint(20) unsigned |  | branches |
 | name | varchar(150) |  |  |
+
+## productions
+
+Production voucher (PR#): finished good `item_id` x `qty` made at `location_id` from the inputs in `production_lines`, optionally per a submitted Mushak-4.3 (`io_declaration_id`). `total_cost` = material cost + value addition is the cost of the goods made. `status`: draft | approved | cancelled; only approved ones move stock.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned |  | companies |
+| financial_year_id | bigint(20) unsigned |  | financial_years |
+| serial | int(10) unsigned |  |  |
+| number | varchar(40) |  |  |
+| date | date |  |  |
+| branch_id | bigint(20) unsigned |  | branches |
+| location_id | bigint(20) unsigned |  | locations |
+| io_declaration_id | bigint(20) unsigned | yes | io_declarations |
+| item_id | bigint(20) unsigned |  | items |
+| qty | decimal(16,3) |  |  |
+| batch | varchar(60) | yes |  |
+| material_cost | decimal(16,2) |  |  |
+| value_addition | decimal(16,2) |  |  |
+| total_cost | decimal(16,2) |  |  |
+| remarks | varchar(255) | yes |  |
+| status | varchar(10) |  |  |
+| created_by | bigint(20) unsigned | yes | users |
+| approved_by | bigint(20) unsigned | yes | users |
+
+## production_lines
+
+Inputs consumed by a production: item, quantity (with wastage), rate (average cost) and amount.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| production_id | bigint(20) unsigned |  | productions |
+| sl | smallint(5) unsigned |  |  |
+| item_id | bigint(20) unsigned |  | items |
+| qty | decimal(16,4) |  |  |
+| rate | decimal(16,2) |  |  |
+| amount | decimal(16,2) |  |  |
 
 ## return_applications
 

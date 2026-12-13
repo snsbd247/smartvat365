@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.21.0] - 2026-12-14
+### Added
+- **Production voucher** (PR#): raw materials consumed and a finished good made at one location. Picking a submitted Mushak-4.3 declaration fills the inputs (with wastage) and value addition for the quantity made; rates come from the average cost on the date. Approving checks input stock at the location and moves stock; the goods made carry material cost + value addition into the stock value (stock summary, Mushak-6.1 / 6.2 / 6.2.1). Cancel is blocked once the goods made have left the location.
+
 ## [0.20.0] - 2026-12-14
 ### Added
 - **Profit & Loss Account** (trading + profit & loss) for any period: sales, opening stock, purchases, direct expenses, closing stock (weighted average cost), gross profit, indirect incomes / expenses, net profit.

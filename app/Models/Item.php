@@ -35,6 +35,9 @@ class Item extends Model
             ->when($upto, fn ($w) => $w->where('d.disposal_date', '<=', $upto))
             ->when($locationId, fn ($w) => $w->where('d.location_id', $locationId))->sum('disposal_lines.qty');
 
+        // production: finished goods made (+) and raw materials consumed (-)
+        $disposed -= Production::netQty($this->id, $upto, $locationId);
+
         if (! $locationId) {
             return (float) $this->opening_qty + (float) $q->sum('voucher_lines.stock_qty') - $disposed;
         }
