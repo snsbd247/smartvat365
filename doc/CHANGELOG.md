@@ -2,6 +2,11 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.14.0] - 2026-12-14
+### Added
+- Mushak-6.2.1 Purchase-Sales Book (for traders), item-wise, A4 landscape: opening stock, purchase side, sale side, closing stock with quantity and value.
+- Item books (6.1 / 6.2 / 6.2.1) now return running stock value at weighted average cost (purchases add value + CD + RD; returns and sales move at average).
+
 ## [0.13.0] - 2026-12-14
 ### Added
 - Sales Order: draft → approved → invoiced in parts → closed (or cancelled). Shows ordered / invoiced / pending per item. "Make Invoice" opens a Sales Invoice filled with the pending quantities.

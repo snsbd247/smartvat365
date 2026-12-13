@@ -95,44 +95,63 @@ class ReportController extends Controller
     }
 
     /**
-     * Item-wise purchase book (Mushak-6.1) or sales book (Mushak-6.2):
-     * opening stock, each purchase / sale with party & tax, running stock.
+     * Item-wise purchase book (Mushak-6.1), sales book (Mushak-6.2) or purchase-sales book (Mushak-6.2.1, traders):
+     * opening stock, each purchase / sale with party & tax, running stock qty and value (weighted average cost).
      */
     public function itemBook(Request $r, string $form)
     {
         [$from, $to] = $this->range($r);
         $r->validate(['item_id' => 'required|integer']);
         $item = Item::with('unit')->findOrFail($r->query('item_id'));
-        $types = $form === '6.1' ? [Voucher::PURCHASE, Voucher::IMPORT, Voucher::DEBIT_NOTE] : [Voucher::SALES, Voucher::CREDIT_NOTE];
+        $types = match ($form) {
+            '6.1' => [Voucher::PURCHASE, Voucher::IMPORT, Voucher::DEBIT_NOTE],
+            '6.2' => [Voucher::SALES, Voucher::CREDIT_NOTE],
+            default => [Voucher::PURCHASE, Voucher::IMPORT, Voucher::DEBIT_NOTE, Voucher::SALES, Voucher::CREDIT_NOTE],
+        };
 
-        $openQty = (float) $item->opening_qty + (float) $this->lines()->where('voucher_lines.item_id', $item->id)
-            ->where('v.date', '<', $from)->sum('stock_qty');
-
+        // every movement up to the end date: earlier ones only build the opening qty / value
         $rows = $this->lines()->where('voucher_lines.item_id', $item->id)
-            ->whereBetween('v.date', [$from, $to])
+            ->where('v.date', '<=', $to)
             ->orderBy('v.date')->orderBy('v.id')
             ->get(['v.id as voucher_id', 'v.vtype', 'v.number', 'v.date', 'v.party_name', 'v.party_address', 'v.party_bin',
                 'v.supplier_challan_no', 'v.supplier_challan_date', 'voucher_lines.description', 'voucher_lines.qty',
-                'voucher_lines.base_amount', 'voucher_lines.sd_amount', 'voucher_lines.vat_amount',
+                'voucher_lines.base_amount', 'voucher_lines.sd_amount', 'voucher_lines.vat_amount', 'voucher_lines.cd_amount', 'voucher_lines.rd_amount',
                 'voucher_lines.rebate_amount', 'voucher_lines.stock_qty']);
 
-        $bal = $openQty;
+        $bal = (float) $item->opening_qty;
+        $val = $bal * (float) $item->opening_rate;
+        $openQty = $openVal = null;
         $out = [];
         foreach ($rows as $x) {
-            $bal += (float) $x->stock_qty;
-            $isBook = in_array($x->vtype, $types, true);
+            $date = substr($x->date, 0, 10);
+            if ($openQty === null && $date >= $from) {
+                $openQty = $bal; $openVal = $val;
+            }
+            $q = (float) $x->stock_qty;
+            $avg = $bal > 0 ? $val / $bal : (float) $item->opening_rate;
+            // purchases add their cost (value + CD + RD); every other movement moves at average cost
+            $cost = in_array($x->vtype, [Voucher::PURCHASE, Voucher::IMPORT], true)
+                ? (float) $x->base_amount + (float) $x->cd_amount + (float) $x->rd_amount : $q * $avg;
+            $bal += $q;
+            $val = $bal > 0.0005 ? $val + $cost : 0;
+            if ($date < $from) continue;
             $out[] = [
-                'date' => substr($x->date, 0, 10), 'number' => $x->number, 'vtype' => $x->vtype, 'voucher_id' => $x->voucher_id,
-                'in_book' => $isBook,
+                'date' => $date, 'number' => $x->number, 'vtype' => $x->vtype, 'voucher_id' => $x->voucher_id,
+                'in_book' => in_array($x->vtype, $types, true),
                 'party_name' => $x->party_name, 'party_address' => $x->party_address, 'party_bin' => $x->party_bin,
                 'challan_no' => $x->supplier_challan_no ?: $x->number,
-                'challan_date' => $x->supplier_challan_date ? substr($x->supplier_challan_date, 0, 10) : substr($x->date, 0, 10),
-                'qty' => (float) $x->stock_qty, 'value' => (float) $x->base_amount, 'sd' => (float) $x->sd_amount,
+                'challan_date' => $x->supplier_challan_date ? substr($x->supplier_challan_date, 0, 10) : $date,
+                'qty' => $q, 'value' => (float) $x->base_amount, 'sd' => (float) $x->sd_amount,
                 'vat' => (float) $x->vat_amount, 'rebate' => (float) $x->rebate_amount, 'balance' => $bal,
+                'stock_value' => round($val, 2),
             ];
         }
+        if ($openQty === null) {
+            $openQty = $bal; $openVal = $val;
+        }
 
-        return ['item' => $item, 'opening_qty' => $openQty, 'rows' => $out, 'closing_qty' => $bal];
+        return ['item' => $item, 'opening_qty' => $openQty, 'opening_value' => round($openVal, 2), 'rows' => $out,
+            'closing_qty' => $bal, 'closing_value' => round($val, 2)];
     }
 
     /** Working figures for the monthly return (Mushak-9.1 main parts). */

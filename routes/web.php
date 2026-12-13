@@ -76,7 +76,7 @@ Route::prefix('api')->group(function () {
         // Reports
         Route::get('reports/dashboard', [ReportController::class, 'dashboard']);
         Route::get('reports/stock-summary', [ReportController::class, 'stockSummary']);
-        Route::get('reports/mushak/{form}', [ReportController::class, 'itemBook'])->where('form', '6\.1|6\.2');
+        Route::get('reports/mushak/{form}', [ReportController::class, 'itemBook'])->where('form', '6\.1|6\.2|6\.2\.1');
         Route::get('reports/vat-summary', [ReportController::class, 'vatSummary']);
         Route::get('reports/ledger', [ReportController::class, 'ledgerStatement']);
         Route::get('reports/trial-balance', [ReportController::class, 'trialBalance']);

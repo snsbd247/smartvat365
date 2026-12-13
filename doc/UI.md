@@ -22,7 +22,7 @@ React 19 single-page app (`resources/js`), Tailwind 4, built by Vite into `publi
 | Stock | Stock Items / Groups / Units / Stock Transfer (6.5) / Stock Summary | `/masters/items`, `/masters/item-groups`, `/masters/units`, `/stock-transfers`, `/reports/stock-summary` |
 | Accounts | Payment / Receipt / Journal / Contra Voucher | `/vouchers/payment` ... `/vouchers/contra` |
 | Accounts | Ledgers / Account Groups / Ledger Statement / Party Outstanding / Trial Balance | `/masters/ledgers`, `/masters/account-groups`, `/reports/ledger`, `/reports/outstanding/:type`, `/reports/trial-balance` |
-| Mushak | Mushak-6.1 / 6.2 books, Mushak-6.10, Mushak-4.3 (`/io-declarations`) | `/reports/mushak/6.1`, `/reports/mushak/6.2`, `/reports/mushak-6.10` |
+| Mushak | Mushak-6.1 / 6.2 / 6.2.1 books, Mushak-6.10, Mushak-4.3 (`/io-declarations`) | `/reports/mushak/6.1`, `/reports/mushak/6.2`, `/reports/mushak-6.10` |
 | Mushak | VDS Register / VDS Certificate (6.6) / Treasury Challan (TR-6) | `/vds/register/:dir`, `/vds/certificates/:dir`, `/treasury-challans` |
 | Mushak | VAT Return (9.1) / VAT Summary | `/vat-return`, `/reports/vat-summary` |
 | Settings | Company / Branches / Locations / Users / Financial Years | `/settings/company`, `/masters/branches`, `/masters/locations`, `/settings/users`, `/settings/years` |

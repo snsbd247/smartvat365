@@ -62,10 +62,53 @@ export function StockSummary() {
     );
 }
 
+/** Mushak-6.2.1: purchases and sales of a traded item in one register, with stock qty and value */
+function Book621({ d, from }) {
+    const P = ['PURCHASE', 'IMPORT', 'DEBIT_NOTE'];
+    const blank = (n) => Array.from({ length: n }).map((_, i) => <td key={i}></td>);
+    const side = (r) => [
+        <td key="n"><Link className="no-underline" to={`/vouchers/${SLUG[r.vtype]}/${r.voucher_id}`}>{r.challan_no}</Link>{r.vtype.endsWith('NOTE') ? ` (${r.vtype === 'DEBIT_NOTE' ? 'DN' : 'CN'})` : ''}</td>,
+        <td key="d">{dmy(r.challan_date)}</td>, <td key="p">{r.party_name}</td>, <td key="b">{r.party_bin}</td>,
+        <td key="q" className="text-right">{qty(Math.abs(r.qty))}</td>, <td key="v" className="text-right">{money(r.value)}</td>,
+        <td key="s" className="text-right">{money(r.sd)}</td>, <td key="t" className="text-right">{money(r.vat)}</td>,
+    ];
+    let prevQ = d.opening_qty; let prevV = d.opening_value;
+    return (
+        <table className="grid-tbl">
+            <thead>
+                <tr><th rowSpan="2">SL</th><th rowSpan="2">Date</th><th colSpan="2">Opening Stock</th><th colSpan="8">Purchase</th><th colSpan="8">Sale</th><th colSpan="2">Closing Stock</th></tr>
+                <tr><th>Qty</th><th>Value</th>
+                    <th>Challan No</th><th>Date</th><th>Seller</th><th>BIN</th><th>Qty</th><th>Value</th><th>SD</th><th>VAT</th>
+                    <th>Invoice No</th><th>Date</th><th>Buyer</th><th>BIN</th><th>Qty</th><th>Value</th><th>SD</th><th>VAT</th>
+                    <th>Qty</th><th>Value</th></tr>
+            </thead>
+            <tbody>
+                <tr className="font-semibold"><td></td><td>{dmy(from)}</td><td className="text-right">{qty(d.opening_qty)}</td><td className="text-right">{money(d.opening_value)}</td>
+                    <td colSpan="16">Opening Balance</td><td className="text-right">{qty(d.opening_qty)}</td><td className="text-right">{money(d.opening_value)}</td></tr>
+                {d.rows.map((r, i) => {
+                    const oq = prevQ; const ov = prevV; prevQ = r.balance; prevV = r.stock_value;
+                    const purchase = P.includes(r.vtype);
+                    return (
+                        <tr key={i}>
+                            <td className="text-center">{i + 1}</td><td>{dmy(r.date)}</td>
+                            <td className="text-right">{qty(oq)}</td><td className="text-right">{money(ov)}</td>
+                            {purchase ? side(r) : blank(8)}
+                            {purchase ? blank(8) : side(r)}
+                            <td className="text-right">{qty(r.balance)}</td><td className="text-right">{money(r.stock_value)}</td>
+                        </tr>
+                    );
+                })}
+                <tr className="font-semibold"><td colSpan="20" className="text-right">Closing Stock</td><td className="text-right">{qty(d.closing_qty)}</td><td className="text-right">{money(d.closing_value)}</td></tr>
+            </tbody>
+        </table>
+    );
+}
+
 /** Mushak-6.1 (purchase book) and Mushak-6.2 (sales book), item-wise */
 export function MushakBook() {
     const { form } = useParams();
     const is61 = form === '6.1';
+    const is621 = form === '6.2.1';
     const { me } = useAuth();
     const [items, setItems] = useState([]);
     const [p, setP] = useState({ from: monthStart(), to: today(), item_id: '' });
@@ -76,7 +119,7 @@ export function MushakBook() {
 
     return (
         <>
-            <PageHeader title={is61 ? 'Mushak-6.1 Purchase Book' : 'Mushak-6.2 Sales Book'}>{d && <><ExportBtn name={`mushak-${form}-${d.item.code}`} /><PrintBtn /></>}</PageHeader>
+            <PageHeader title={is621 ? 'Mushak-6.2.1 Purchase-Sales Book' : is61 ? 'Mushak-6.1 Purchase Book' : 'Mushak-6.2 Sales Book'}>{d && <><ExportBtn name={`mushak-${form}-${d.item.code}`} /><PrintBtn /></>}</PageHeader>
             <DateRange from={p.from} to={p.to} onChange={(x) => setP({ ...p, ...x })}>
                 <Field label="Item" className="w-80"><SearchSelect options={opts} value={p.item_id} onChange={(v) => setP({ ...p, item_id: v })} /></Field>
             </DateRange>
@@ -85,12 +128,12 @@ export function MushakBook() {
                     <div className="relative mb-3 text-center">
                         <div className="absolute top-0 right-0 rounded border border-black px-2 py-0.5 font-semibold">MUSHAK-{form}</div>
                         <div>Government of the People's Republic of Bangladesh, National Board of Revenue</div>
-                        <div className="text-lg font-bold">{is61 ? 'PURCHASE BOOK' : 'SALES BOOK'}</div>
-                        <div className="text-xs">[See clause ({is61 ? 'a' : 'b'}) of sub-rule (1) of rule 40]</div>
+                        <div className="text-lg font-bold">{is621 ? 'PURCHASE-SALES BOOK' : is61 ? 'PURCHASE BOOK' : 'SALES BOOK'}</div>
+                        <div className="text-xs">[{is621 ? 'For registered persons engaged in trading; see clauses (a) and (b) of sub-rule (1) of rule 40' : `See clause (${is61 ? 'a' : 'b'}) of sub-rule (1) of rule 40`}]</div>
                         <div className="mt-2">Name of Registered Person: {c.name} · BIN: {c.bin}</div>
                         <div>Item: <b>{d.item.name}</b> · HS Code: {d.item.hs_code} · Unit: {d.item.unit.name} · Period: {dmy(p.from)} to {dmy(p.to)}</div>
                     </div>
-                    <table className="grid-tbl">
+                    {is621 ? <Book621 d={d} from={p.from} /> : <table className="grid-tbl">
                         <thead>
                             <tr>
                                 <th>SL</th><th>Date</th><th>Opening Stock (Qty)</th>
@@ -120,8 +163,8 @@ export function MushakBook() {
                             ))}
                             <tr className="font-semibold"><td colSpan={is61 ? 14 : 13} className="text-right">Closing Stock</td><td className="text-right">{qty(d.closing_qty)}</td></tr>
                         </tbody>
-                    </table>
-                    <p className="no-print mt-2 font-sans text-xs text-slate-500">Grey rows are other stock movements (sales/returns) shown so the running stock is correct.</p>
+                    </table>}
+                    {!is621 && <p className="no-print mt-2 font-sans text-xs text-slate-500">Grey rows are other stock movements (sales/returns) shown so the running stock is correct.</p>}
                 </div></div>
             )}
         </>

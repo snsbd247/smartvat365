@@ -61,6 +61,9 @@ SmartVAT365 was built in December 2026 in a series of phases. Each phase was tes
 - Tables `sales_orders`, `sales_order_lines`; `vouchers.sales_order_id`. `SalesOrderController`; pages in `SalesOrder.jsx` (menu Sales → Sales Order). Number `SO#000001/26-27`.
 - Tested: SO 20 chairs + 5 tables = 33,465; draft order, other customer, item not on order and over-pending (9 when 8 left) rejected; cancelling an order with live invoices rejected; cancelling the invoice frees the quantity; close / reopen.
 
+## Phase 14 - Mushak-6.2.1 (2026-12-14)
+- `GET /api/reports/mushak/6.2.1`; `Book621` in `Reports.jsx`. Tested RM-001 for December: opening 1,000 = 1,55,000; + PL 500 = 2,35,000; + IP 1,000 (AV 1,50,000 + CD 7,500) = 3,92,500; − DN 100 @157 = 3,76,800 (matches Stock Summary average 157).
+
 ## Test approach
 - Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
 - Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.

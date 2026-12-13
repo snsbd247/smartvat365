@@ -38,6 +38,7 @@ export const MENU = [
     { title: 'Mushak', items: [
         ['Mushak-6.1 Purchase Book', '/reports/mushak/6.1'],
         ['Mushak-6.2 Sales Book', '/reports/mushak/6.2'],
+        ['Mushak-6.2.1 Purchase-Sales Book', '/reports/mushak/6.2.1'],
         ['Mushak-6.10 (above Tk 2 lakh)', '/reports/mushak-6.10'],
         ['Input-Output Coefficient (4.3)', '/io-declarations'],
         ['VDS Register', '/vds/register'],
