@@ -1,0 +1,290 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Item;
+use App\Models\Ledger;
+use App\Models\LedgerEntry;
+use App\Models\Voucher;
+use App\Models\VoucherLine;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class ReportController extends Controller
+{
+    private function range(Request $r): array
+    {
+        $r->validate(['from' => 'required|date', 'to' => 'required|date|after_or_equal:from']);
+
+        return [$r->query('from'), $r->query('to')];
+    }
+
+    /** Lines of non-cancelled vouchers of this company. */
+    private function lines()
+    {
+        return VoucherLine::query()
+            ->join('vouchers as v', 'v.id', '=', 'voucher_lines.voucher_id')
+            ->where('v.company_id', auth()->user()->company_id)
+            ->where('v.status', '!=', 'cancelled');
+    }
+
+    public function dashboard(Request $r)
+    {
+        $from = now()->startOfMonth()->toDateString();
+        $to = now()->toDateString();
+        $sum = fn ($type, $col) => (float) Voucher::where('vtype', $type)->where('status', '!=', 'cancelled')
+            ->whereBetween('date', [$from, $to])->sum($col);
+        $outVat = $sum(Voucher::SALES, 'total_vat') - $sum(Voucher::CREDIT_NOTE, 'total_vat');
+        $sd = $sum(Voucher::SALES, 'total_sd') - $sum(Voucher::CREDIT_NOTE, 'total_sd');
+        $inVat = $sum(Voucher::PURCHASE, 'total_rebate') + $sum(Voucher::IMPORT, 'total_rebate') - $sum(Voucher::DEBIT_NOTE, 'total_rebate');
+
+        return [
+            'period' => [$from, $to],
+            'sales' => $sum(Voucher::SALES, 'net_amount'),
+            'purchase' => $sum(Voucher::PURCHASE, 'net_amount') + $sum(Voucher::IMPORT, 'net_amount'),
+            'output_vat' => $outVat,
+            'sd' => $sd,
+            'input_vat' => $inVat,
+            'net_payable' => $outVat + $sd - $inVat,
+            'drafts' => Voucher::where('status', 'draft')->count(),
+            'recent' => Voucher::with('branch:id,name')->latest('id')->limit(8)
+                ->get(['id', 'vtype', 'number', 'date', 'party_name', 'net_amount', 'status', 'branch_id']),
+        ];
+    }
+
+    public function stockSummary(Request $r)
+    {
+        [$from, $to] = $this->range($r);
+        $loc = $r->query('location_id');
+        $mov = fn () => $this->lines()->when($loc, fn ($q) => $q->where('v.location_id', $loc))
+            ->groupBy('voucher_lines.item_id')->select('voucher_lines.item_id');
+
+        $before = $mov()->where('v.date', '<', $from)->selectRaw('SUM(stock_qty) q')->pluck('q', 'item_id');
+        $in = $mov()->whereBetween('v.date', [$from, $to])->where('stock_qty', '>', 0)
+            ->selectRaw("SUM(stock_qty) q, SUM(CASE WHEN v.vtype IN ('PURCHASE','IMPORT') THEN stock_qty ELSE 0 END) pq,
+                SUM(CASE WHEN v.vtype IN ('PURCHASE','IMPORT') THEN base_amount + cd_amount + rd_amount ELSE 0 END) val")->get()->keyBy('item_id');
+        $out = $mov()->whereBetween('v.date', [$from, $to])->where('stock_qty', '<', 0)
+            ->selectRaw('SUM(-stock_qty) q')->pluck('q', 'item_id');
+
+        return Item::with('unit:id,name')->where('item_type', '!=', 'service')->orderBy('name')->get()
+            ->map(function ($i) use ($before, $in, $out, $loc) {
+                $open = ($loc ? 0 : (float) $i->opening_qty) + (float) ($before[$i->id] ?? 0);
+                $inQ = (float) ($in[$i->id]->q ?? 0);
+                $outQ = (float) ($out[$i->id] ?? 0);
+                $close = $open + $inQ - $outQ;
+                // weighted average cost: opening + purchases only (returns don't change cost)
+                $costQty = (float) $i->opening_qty + (float) ($in[$i->id]->pq ?? 0);
+                $costVal = (float) $i->opening_qty * (float) $i->opening_rate + (float) ($in[$i->id]->val ?? 0);
+                $rate = $costQty > 0 ? $costVal / $costQty : (float) $i->opening_rate;
+
+                return [
+                    'id' => $i->id, 'code' => $i->code, 'name' => $i->name, 'unit' => $i->unit->name,
+                    'opening' => $open, 'inward' => $inQ, 'outward' => $outQ, 'closing' => $close,
+                    'rate' => round($rate, 2), 'value' => round($close * $rate, 2),
+                    'low' => $i->reorder_level > 0 && $close <= (float) $i->reorder_level,
+                ];
+            });
+    }
+
+    /**
+     * Item-wise purchase book (Mushak-6.1) or sales book (Mushak-6.2):
+     * opening stock, each purchase / sale with party & tax, running stock.
+     */
+    public function itemBook(Request $r, string $form)
+    {
+        [$from, $to] = $this->range($r);
+        $r->validate(['item_id' => 'required|integer']);
+        $item = Item::with('unit')->findOrFail($r->query('item_id'));
+        $types = $form === '6.1' ? [Voucher::PURCHASE, Voucher::IMPORT, Voucher::DEBIT_NOTE] : [Voucher::SALES, Voucher::CREDIT_NOTE];
+
+        $openQty = (float) $item->opening_qty + (float) $this->lines()->where('voucher_lines.item_id', $item->id)
+            ->where('v.date', '<', $from)->sum('stock_qty');
+
+        $rows = $this->lines()->where('voucher_lines.item_id', $item->id)
+            ->whereBetween('v.date', [$from, $to])
+            ->orderBy('v.date')->orderBy('v.id')
+            ->get(['v.id as voucher_id', 'v.vtype', 'v.number', 'v.date', 'v.party_name', 'v.party_address', 'v.party_bin',
+                'v.supplier_challan_no', 'v.supplier_challan_date', 'voucher_lines.description', 'voucher_lines.qty',
+                'voucher_lines.base_amount', 'voucher_lines.sd_amount', 'voucher_lines.vat_amount',
+                'voucher_lines.rebate_amount', 'voucher_lines.stock_qty']);
+
+        $bal = $openQty;
+        $out = [];
+        foreach ($rows as $x) {
+            $bal += (float) $x->stock_qty;
+            $isBook = in_array($x->vtype, $types, true);
+            $out[] = [
+                'date' => substr($x->date, 0, 10), 'number' => $x->number, 'vtype' => $x->vtype, 'voucher_id' => $x->voucher_id,
+                'in_book' => $isBook,
+                'party_name' => $x->party_name, 'party_address' => $x->party_address, 'party_bin' => $x->party_bin,
+                'challan_no' => $x->supplier_challan_no ?: $x->number,
+                'challan_date' => $x->supplier_challan_date ? substr($x->supplier_challan_date, 0, 10) : substr($x->date, 0, 10),
+                'qty' => (float) $x->stock_qty, 'value' => (float) $x->base_amount, 'sd' => (float) $x->sd_amount,
+                'vat' => (float) $x->vat_amount, 'rebate' => (float) $x->rebate_amount, 'balance' => $bal,
+            ];
+        }
+
+        return ['item' => $item, 'opening_qty' => $openQty, 'rows' => $out, 'closing_qty' => $bal];
+    }
+
+    /** Working figures for the monthly return (Mushak-9.1 main parts). */
+    public function vatSummary(Request $r)
+    {
+        [$from, $to] = $this->range($r);
+        $base = fn ($type) => Voucher::where('vtype', $type)->where('status', '!=', 'cancelled')->whereBetween('date', [$from, $to]);
+        $agg = fn ($type) => $base($type)->selectRaw('COUNT(*) n, COALESCE(SUM(total_value),0) value, COALESCE(SUM(total_sd),0) sd,
+            COALESCE(SUM(total_vat),0) vat, COALESCE(SUM(total_rebate),0) rebate')->first();
+
+        // sales split by VAT rate (standard 15%, reduced, zero)
+        $salesByRate = $this->lines()->where('v.vtype', Voucher::SALES)->whereBetween('v.date', [$from, $to])
+            ->groupBy('voucher_lines.vat_rate')->orderByDesc('voucher_lines.vat_rate')
+            ->selectRaw('voucher_lines.vat_rate rate, SUM(base_amount) value, SUM(sd_amount) sd, SUM(vat_amount) vat')->get();
+        $purchByRate = $this->lines()->whereIn('v.vtype', [Voucher::PURCHASE, Voucher::IMPORT])->whereBetween('v.date', [$from, $to])
+            ->groupBy('voucher_lines.vat_rate', 'voucher_lines.rebatable')->orderByDesc('voucher_lines.vat_rate')
+            ->selectRaw('voucher_lines.vat_rate rate, voucher_lines.rebatable, SUM(base_amount) value, SUM(sd_amount) sd, SUM(vat_amount) vat, SUM(rebate_amount) rebate')->get();
+
+        $s = $agg(Voucher::SALES);
+        $cn = $agg(Voucher::CREDIT_NOTE);
+        $p = $agg(Voucher::PURCHASE);
+        $dn = $agg(Voucher::DEBIT_NOTE);
+        $outputVat = $s->vat;
+        $sd = $s->sd - $cn->sd;
+        $imp = $agg(Voucher::IMPORT);
+        $input = $p->rebate + $imp->rebate;
+        $increase = $dn->rebate;     // debit note: input VAT given back
+        $decrease = $cn->vat;        // credit note: output VAT reduced
+        $netVat = $outputVat - $input + $increase - $decrease;
+
+        return [
+            'from' => $from, 'to' => $to,
+            'sales' => $s, 'credit_notes' => $cn, 'purchase' => $p, 'imports' => $imp, 'debit_notes' => $dn,
+            'sales_by_rate' => $salesByRate, 'purchase_by_rate' => $purchByRate,
+            'calc' => [
+                'output_vat' => (float) $outputVat, 'input_vat' => (float) $input,
+                'increasing_adjustment' => (float) $increase, 'decreasing_adjustment' => (float) $decrease,
+                'net_vat_payable' => round($netVat, 2), 'sd_payable' => round($sd, 2),
+                'total_payable' => round($netVat + $sd, 2),
+            ],
+        ];
+    }
+
+    public function ledgerStatement(Request $r)
+    {
+        [$from, $to] = $this->range($r);
+        $r->validate(['ledger_id' => 'required|integer']);
+        $l = Ledger::with('group')->findOrFail($r->query('ledger_id'));
+        $prior = LedgerEntry::where('ledger_id', $l->id)->where('date', '<', $from)
+            ->selectRaw('COALESCE(SUM(debit - credit),0) b')->value('b');
+        $open = $l->openingSigned() + (float) $prior;
+        $bal = $open;
+        $rows = LedgerEntry::where('ledger_id', $l->id)->whereBetween('date', [$from, $to])
+            ->with('voucher:id,vtype,number,party_name,narration')->orderBy('date')->orderBy('id')->get()
+            ->map(function ($e) use (&$bal) {
+                $bal += (float) $e->debit - (float) $e->credit;
+
+                return ['date' => $e->date->toDateString(), 'number' => $e->voucher->number, 'vtype' => $e->voucher->vtype,
+                    'voucher_id' => $e->voucher_id, 'particulars' => $e->voucher->party_name,
+                    'debit' => (float) $e->debit, 'credit' => (float) $e->credit, 'balance' => round($bal, 2)];
+            });
+
+        return ['ledger' => $l, 'opening' => round($open, 2), 'rows' => $rows, 'closing' => round($bal, 2)];
+    }
+
+    public function trialBalance(Request $r)
+    {
+        $to = $r->validate(['to' => 'required|date'])['to'];
+        $sums = LedgerEntry::where('date', '<=', $to)->groupBy('ledger_id')
+            ->select('ledger_id', DB::raw('SUM(debit) dr'), DB::raw('SUM(credit) cr'))->get()->keyBy('ledger_id');
+
+        $rows = Ledger::with('group:id,name,nature')->orderBy('name')->get()->map(function ($l) use ($sums) {
+            $b = $l->openingSigned() + (float) ($sums[$l->id]->dr ?? 0) - (float) ($sums[$l->id]->cr ?? 0);
+
+            return ['id' => $l->id, 'name' => $l->name, 'group' => $l->group->name, 'nature' => $l->group->nature,
+                'debit' => $b > 0 ? round($b, 2) : 0, 'credit' => $b < 0 ? round(-$b, 2) : 0];
+        })->filter(fn ($x) => $x['debit'] || $x['credit'])->values();
+
+        return ['to' => $to, 'rows' => $rows,
+            'total_debit' => round($rows->sum('debit'), 2), 'total_credit' => round($rows->sum('credit'), 2)];
+    }
+
+    /** Ageing buckets in days from the bill date. */
+    public const AGEING = [['0-30', 0, 30], ['31-60', 31, 60], ['61-90', 61, 90], ['91-180', 91, 180], ['180+', 181, PHP_INT_MAX]];
+
+    /**
+     * Party outstanding as on a date: ledger balance, bill-wise dues (bill - credit/debit notes - payments
+     * made against it) aged by bill date, and the part not tied to a bill (opening / on-account).
+     */
+    public function outstanding(Request $r)
+    {
+        $d = $r->validate(['type' => 'required|in:customer,supplier', 'as_on' => 'required|date',
+            'party_id' => 'nullable|integer', 'all' => 'nullable|boolean']);
+        $asOn = $d['as_on'];
+        $cust = $d['type'] === 'customer';
+        $sign = $cust ? 1 : -1;   // receivable = Dr balance, payable = Cr balance
+
+        $parties = Ledger::where('kind', $d['type'])->when($d['party_id'] ?? null, fn ($q, $id) => $q->whereKey($id))
+            ->orderBy('name')->get(['id', 'name', 'bin', 'phone', 'city', 'credit_limit', 'opening_balance', 'opening_is_debit']);
+        $ids = $parties->pluck('id');
+        $sums = LedgerEntry::whereIn('ledger_id', $ids)->where('date', '<=', $asOn)->groupBy('ledger_id')
+            ->selectRaw('ledger_id, SUM(debit - credit) b')->pluck('b', 'ledger_id');
+
+        $billTypes = $cust ? [Voucher::SALES] : [Voucher::PURCHASE, Voucher::IMPORT];
+        $noteType = $cust ? Voucher::CREDIT_NOTE : Voucher::DEBIT_NOTE;
+        $bills = Voucher::whereIn('vtype', $billTypes)->whereIn('party_id', $ids)->where('status', '!=', 'cancelled')
+            ->where('date', '<=', $asOn)->orderBy('date')->orderBy('id')
+            ->get(['id', 'vtype', 'number', 'date', 'party_id', 'net_amount', 'total_value', 'supplier_challan_no']);
+        $billIds = $bills->pluck('id');
+        // credit / debit notes reduce the invoice they are issued against
+        $notes = Voucher::where('vtype', $noteType)->whereIn('against_id', $billIds)->where('status', '!=', 'cancelled')
+            ->where('date', '<=', $asOn)->groupBy('against_id')->selectRaw('against_id, SUM(net_amount) a')->pluck('a', 'against_id');
+        $settled = \App\Models\AccountLine::query()->join('vouchers as v', 'v.id', '=', 'account_lines.voucher_id')
+            ->where('v.status', '!=', 'cancelled')->where('v.date', '<=', $asOn)->whereIn('account_lines.against_id', $billIds)
+            ->groupBy('account_lines.against_id')
+            ->selectRaw('account_lines.against_id, SUM(account_lines.debit) dr, SUM(account_lines.credit) cr')->get()->keyBy('against_id');
+
+        $asOnDate = \Illuminate\Support\Carbon::parse($asOn);
+        $byParty = $bills->groupBy('party_id');
+        $rows = $parties->map(function ($p) use ($sums, $sign, $byParty, $notes, $settled, $cust, $asOnDate) {
+            $balance = round($sign * ($p->openingSigned() + (float) ($sums[$p->id] ?? 0)), 2);
+            $buckets = array_fill_keys(array_column(self::AGEING, 0), 0.0);
+            $open = [];
+            foreach ($byParty[$p->id] ?? [] as $b) {
+                // an import bill is owed to the supplier only for its assessable value; duties went elsewhere
+                $amount = $b->vtype === Voucher::IMPORT ? (float) $b->total_value : (float) $b->net_amount;
+                $s = $settled[$b->id] ?? null;
+                $paid = $s ? ($cust ? $s->cr - $s->dr : $s->dr - $s->cr) : 0;
+                $note = (float) ($notes[$b->id] ?? 0);
+                $due = round($amount - $note - $paid, 2);
+                if (abs($due) < 0.005) continue;
+                $days = (int) $b->date->diffInDays($asOnDate);
+                // an over-settled bill is an advance, not an overdue amount
+                foreach (self::AGEING as [$k, $lo, $hi]) {
+                    if ($due > 0 && $days >= $lo && $days <= $hi) $buckets[$k] += $due;
+                }
+                $open[] = ['id' => $b->id, 'vtype' => $b->vtype, 'number' => $b->number, 'date' => $b->date->toDateString(),
+                    'ref' => $b->supplier_challan_no, 'amount' => round($amount, 2), 'notes' => round($note, 2),
+                    'settled' => round((float) $paid, 2), 'due' => $due, 'days' => $days];
+            }
+            $billsDue = round(array_sum(array_filter(array_column($open, 'due'), fn ($x) => $x > 0)), 2);
+
+            return ['party_id' => $p->id, 'name' => $p->name, 'bin' => $p->bin, 'phone' => $p->phone, 'city' => $p->city,
+                'credit_limit' => (float) $p->credit_limit, 'balance' => $balance, 'bills_due' => $billsDue,
+                // opening balance, on-account payments, advances and over-settled bills
+                'unallocated' => round($balance - $billsDue, 2),
+                'buckets' => array_map(fn ($v) => round($v, 2), $buckets),
+                'oldest_days' => ($pos = array_filter($open, fn ($x) => $x['due'] > 0)) ? max(array_column($pos, 'days')) : null,
+                'over_limit' => $cust && $p->credit_limit > 0 && $balance > $p->credit_limit,
+                'bills' => $open];
+        });
+        if (empty($d['all'])) $rows = $rows->filter(fn ($x) => abs($x['balance']) >= 0.005 || $x['bills'])->values();
+
+        $tot = ['balance' => 0, 'bills_due' => 0, 'unallocated' => 0, 'buckets' => array_fill_keys(array_column(self::AGEING, 0), 0)];
+        foreach ($rows as $x) {
+            foreach (['balance', 'bills_due', 'unallocated'] as $k) $tot[$k] = round($tot[$k] + $x[$k], 2);
+            foreach ($x['buckets'] as $k => $v) $tot['buckets'][$k] = round($tot['buckets'][$k] + $v, 2);
+        }
+
+        return ['type' => $d['type'], 'as_on' => $asOn, 'buckets' => array_column(self::AGEING, 0), 'rows' => $rows, 'total' => $tot];
+    }
+}

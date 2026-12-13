@@ -1,0 +1,40 @@
+# Changelog
+
+All dates are 2026. Versions are internal milestones (no public release yet).
+
+## [0.6.0] - 2026-12-14
+### Added
+- Party Outstanding report (receivable / payable) with bill-wise dues, ageing buckets 0-30 / 31-60 / 61-90 / 91-180 / 180+, opening/on-account column, credit-limit flag, print.
+- Ledger Statement opens a ledger from `?ledger_id=`.
+
+## [0.5.0] - 2026-12-14
+### Added
+- VDS Register (issued / received) with deposit and certificate status.
+- Mushak-6.6 VDS certificates: issued (auto number `VDS#000001/26-27`, needs an approved TR-6 deposit) and received (customer's number).
+- Treasury Challan (T.R. Form 6) for VAT, SD, VDS, excise, surcharges, interest/fine; posts a payment voucher; remembers last account code and bank per purpose.
+- Mushak-9.1: TR-6 deposits fill notes 58-64 automatically and are frozen on submit; note 24/29 sub-forms show certificate and deposit; VDS warnings.
+### Changed
+- Vouchers used by a TR-6 or a 6.6 certificate cannot be cancelled or edited directly.
+### Fixed
+- A newly prepared amended return came back without figures until reload.
+
+## [0.4.0] - 2026-12-13
+### Added
+- Import Purchase (Bill of Entry, LC, release order, custom house, CPC; CD/RD/SD/VAT/AT/AIT per line; duties-paid-by ledger).
+- Payment, Receipt, Journal and Contra vouchers with bill-wise reference, VDS/TDS buttons, cheque details, amount in words print.
+- System ledgers: AT Paid, AIT Paid, TDS Payable, Customs Duty Payable.
+
+## [0.3.0] - 2026-12-13
+### Added
+- Full Mushak-9.1 VAT return: notes 1-68, live calculation, sub-forms, challans, declaration, submit (locks the month), amended returns, A4 print.
+- Item VAT type and voucher supply type for return classification.
+### Changed
+- The whole software is English only (all Bangla text and the Bangla font removed).
+
+## [0.2.0] - 2026-12-13
+### Added
+- Credit Note 6.7, Debit Note 6.8, approval workflow, Mushak-6.1 / 6.2 books, VAT summary, stock summary, ledger statement, trial balance, dashboard.
+
+## [0.1.0] - 2026-12-13
+### Added
+- Laravel + React skeleton, login, multi-company setup, masters, Sales Invoice Mushak-6.3, Local Purchase, installation guide for cPanel and Windows.

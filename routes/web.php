@@ -1,0 +1,113 @@
+<?php
+
+use App\Http\Controllers\Api\AccountVoucherController;
+use App\Http\Controllers\Api\AdminController;
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\MasterController;
+use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\TreasuryChallanController;
+use App\Http\Controllers\Api\VdsController;
+use App\Http\Controllers\Api\VatReturnController;
+use App\Http\Controllers\Api\VoucherController;
+use Illuminate\Support\Facades\Route;
+
+/*
+| JSON API for the React app. Lives in web.php so it uses the normal
+| session cookie + CSRF protection (works on any cPanel domain, no extra setup).
+*/
+Route::prefix('api')->group(function () {
+    Route::post('login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+
+    Route::middleware('auth')->group(function () {
+        Route::post('logout', [AuthController::class, 'logout']);
+        Route::get('me', [AuthController::class, 'me']);
+        Route::post('year', [AuthController::class, 'setYear']);
+        Route::post('password', [AuthController::class, 'changePassword']);
+
+        Route::get('lookups', [MasterController::class, 'lookups']);
+        Route::get('items/{id}/stock', [MasterController::class, 'itemStock'])->whereNumber('id');
+
+        // Masters
+        Route::get('masters/{res}', [MasterController::class, 'index']);
+        Route::get('masters/{res}/{id}', [MasterController::class, 'show'])->whereNumber('id');
+        Route::middleware('role:operator')->group(function () {
+            Route::post('masters/{res}', [MasterController::class, 'store']);
+            Route::put('masters/{res}/{id}', [MasterController::class, 'update'])->whereNumber('id');
+        });
+        Route::delete('masters/{res}/{id}', [MasterController::class, 'destroy'])->whereNumber('id')->middleware('role:manager');
+
+        // Vouchers: sales | purchase | credit-note | debit-note
+        $slug = 'sales|purchase|credit-note|debit-note|import|payment|receipt|journal|contra';
+        Route::get('vouchers/{slug}', [VoucherController::class, 'index'])->where('slug', $slug);
+        Route::get('vouchers/{slug}/{id}', [VoucherController::class, 'show'])->where('slug', $slug)->whereNumber('id');
+        Route::middleware('role:operator')->group(function () use ($slug) {
+            Route::post('vouchers/{slug}', [VoucherController::class, 'store'])->where('slug', $slug);
+            Route::put('vouchers/{slug}/{id}', [VoucherController::class, 'update'])->where('slug', $slug)->whereNumber('id');
+        });
+        Route::middleware('role:manager')->group(function () use ($slug) {
+            Route::post('vouchers/{slug}/{id}/approve', [VoucherController::class, 'approve'])->where('slug', $slug)->whereNumber('id');
+            Route::post('vouchers/{slug}/{id}/cancel', [VoucherController::class, 'cancel'])->where('slug', $slug)->whereNumber('id');
+        });
+
+        // Bill-wise references for payment / receipt
+        Route::get('party-bills', [AccountVoucherController::class, 'partyBills']);
+
+        // VDS (Mushak-6.6) and treasury challan (T.R. Form 6)
+        Route::get('vds/register', [VdsController::class, 'vdsRegister']);
+        Route::get('vds/certificates', [VdsController::class, 'certificates']);
+        Route::get('vds/certificates/{id}', [VdsController::class, 'certificate'])->whereNumber('id');
+        Route::get('treasury-challans/defs', [TreasuryChallanController::class, 'defs']);
+        Route::get('treasury-challans', [TreasuryChallanController::class, 'listing']);
+        Route::get('treasury-challans/{id}', [TreasuryChallanController::class, 'detail'])->whereNumber('id');
+        Route::middleware('role:operator')->group(function () {
+            Route::post('vds/certificates', [VdsController::class, 'storeCertificate']);
+            Route::post('treasury-challans', [TreasuryChallanController::class, 'storeChallan']);
+            Route::put('treasury-challans/{id}', [TreasuryChallanController::class, 'updateChallan'])->whereNumber('id');
+        });
+        Route::middleware('role:manager')->group(function () {
+            Route::post('vds/certificates/{id}/cancel', [VdsController::class, 'cancelCertificate'])->whereNumber('id');
+            Route::post('treasury-challans/{id}/approve', [TreasuryChallanController::class, 'approveChallan'])->whereNumber('id');
+            Route::post('treasury-challans/{id}/cancel', [TreasuryChallanController::class, 'cancelChallan'])->whereNumber('id');
+        });
+
+        // Reports
+        Route::get('reports/dashboard', [ReportController::class, 'dashboard']);
+        Route::get('reports/stock-summary', [ReportController::class, 'stockSummary']);
+        Route::get('reports/mushak/{form}', [ReportController::class, 'itemBook'])->where('form', '6\.1|6\.2');
+        Route::get('reports/vat-summary', [ReportController::class, 'vatSummary']);
+        Route::get('reports/ledger', [ReportController::class, 'ledgerStatement']);
+        Route::get('reports/trial-balance', [ReportController::class, 'trialBalance']);
+        Route::get('reports/outstanding', [ReportController::class, 'outstanding']);
+
+        // Mushak-9.1 VAT return
+        Route::get('vat-returns/defs', [VatReturnController::class, 'defs']);
+        Route::get('vat-returns', [VatReturnController::class, 'index']);
+        Route::post('vat-returns/calculate', [VatReturnController::class, 'calculate']);
+        Route::get('vat-returns/{id}', [VatReturnController::class, 'show'])->whereNumber('id');
+        Route::get('vat-returns/{id}/subform/{note}', [VatReturnController::class, 'subform'])->whereNumber('id')->whereNumber('note');
+        Route::middleware('role:operator')->group(function () {
+            Route::post('vat-returns/prepare', [VatReturnController::class, 'prepare']);
+            Route::put('vat-returns/{id}', [VatReturnController::class, 'update'])->whereNumber('id');
+        });
+        Route::middleware('role:manager')->group(function () {
+            Route::post('vat-returns/{id}/submit', [VatReturnController::class, 'submit'])->whereNumber('id');
+            Route::delete('vat-returns/{id}', [VatReturnController::class, 'destroy'])->whereNumber('id');
+        });
+
+        // Settings
+        Route::get('company', [AdminController::class, 'company']);
+        Route::get('years', [AdminController::class, 'years']);
+        Route::middleware('role:admin')->group(function () {
+            Route::put('company', [AdminController::class, 'updateCompany']);
+            Route::post('years', [AdminController::class, 'storeYear']);
+            Route::get('users', [AdminController::class, 'users']);
+            Route::post('users', [AdminController::class, 'storeUser']);
+            Route::put('users/{id}', [AdminController::class, 'updateUser'])->whereNumber('id');
+        });
+    });
+
+    Route::any('{any}', fn () => response()->json(['message' => 'Not found'], 404))->where('any', '.*');
+});
+
+// Everything else is the React single-page app.
+Route::view('/{any?}', 'app')->where('any', '^(?!api).*$')->name('login');

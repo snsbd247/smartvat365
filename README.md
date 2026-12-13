@@ -1,0 +1,58 @@
+# SmartVAT365
+
+Bangladesh VAT (Mushak) and accounts software for manufacturers and traders.
+Laravel 12 API + React 19 single-page app + MySQL/MariaDB. Runs on shared cPanel hosting and on a local Windows 10 PC.
+
+The whole user interface and every printed form is in **English**.
+
+## Features (current)
+
+| Area | What is there |
+|---|---|
+| Masters | Company, branches, stores/locations, financial years (1 July - 30 June), users and roles, account groups, ledgers, customers, suppliers, stock groups, units, stock items (HS code, SD/VAT rate, VAT type) |
+| Sales | Sales Invoice **Mushak-6.3** (local / export / deemed export), Credit Note **Mushak-6.7** |
+| Purchase | Local Purchase (rebate), **Import Purchase** (Bill of Entry, CD, RD, SD, VAT, AT, AIT), Debit Note **Mushak-6.8** |
+| Accounts | Payment, Receipt, Journal and Contra vouchers with bill-wise reference, VDS/TDS deduction lines |
+| VDS | VDS Register, **Mushak-6.6** certificates (issued to suppliers / received from customers) |
+| Treasury | **T.R. Form 6** treasury challans for VAT, SD, VDS, surcharges; each posts its own payment voucher |
+| VAT return | Full **Mushak-9.1** (notes 1-68, sub-forms, challans, declaration, submit and month lock, amended returns) |
+| Books & reports | Mushak-6.1 purchase book, Mushak-6.2 sales book, VAT summary, stock summary, ledger statement, trial balance, **party outstanding with ageing** |
+| Workflow | Draft → Approve → Cancel, role checks (admin > manager > operator > viewer), submitted VAT month is locked |
+
+## Quick start (Windows + XAMPP)
+
+```powershell
+composer install
+npm install
+copy .env.example .env
+php artisan key:generate
+# create database "smartvat365" in phpMyAdmin, set DB_* in .env
+php artisan migrate --seed
+npm run build
+php artisan serve
+```
+
+Open http://127.0.0.1:8000. The seeder creates a demo company and writes the demo login to `DEMO_LOGIN.txt` (not committed). Change that password after the first login.
+
+For a real company use `php artisan smartvat:install` (asks for the company and admin details).
+
+Full steps for cPanel and Windows: see [INSTALL.md](INSTALL.md).
+
+## Documentation
+
+| File | Contents |
+|---|---|
+| [CLAUDE.md](CLAUDE.md) | Rules and conventions for working on the code |
+| [development_history.md](development_history.md) | How the project was built, phase by phase |
+| [CHANGELOG.md](CHANGELOG.md) | Version history |
+| [database_architecture.md](database_architecture.md) | How the data model works (multi-company, vouchers, posting) |
+| [database_schema.md](database_schema.md) | Every table and column |
+| [UI.md](UI.md) | Screens, menu, routes and print layouts |
+| [chat_history.md](chat_history.md) | Summary of the requirement discussion |
+| [INSTALL.md](INSTALL.md) | Installation on cPanel and Windows |
+
+## Tech stack
+
+- PHP 8.2, Laravel 12, session + CSRF JSON API under `/api` (no Sanctum domain setup needed)
+- React 19, React Router 7, Vite 7, Tailwind CSS 4
+- MySQL 5.7+/MariaDB 10.4+

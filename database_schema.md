@@ -1,0 +1,379 @@
+# Database Schema
+
+MySQL / MariaDB, InnoDB, utf8mb4. Created by the migrations in `database/migrations`. Laravel's own tables (cache, jobs, sessions, password_reset_tokens, personal_access_tokens, migrations) are not listed.
+
+Conventions: every table has `id` (bigint PK). `created_at`/`updated_at` timestamps are omitted below. Money is `decimal(16,2)`, quantity `decimal(16,3)`, rates `decimal(6,2)`. `null` = nullable. FK = foreign key.
+
+## Migrations
+
+- `0001_01_01_000000_create_users_table.php`
+- `0001_01_01_000001_create_cache_table.php`
+- `0001_01_01_000002_create_jobs_table.php`
+- `2026_12_13_210444_create_personal_access_tokens_table.php`
+- `2026_12_14_000001_create_vat_core_tables.php`
+- `2026_12_14_000002_create_vat_returns.php`
+- `2026_12_14_000003_import_and_account_vouchers.php`
+- `2026_12_14_000004_vds_and_treasury.php`
+
+
+## account_groups
+
+Chart of accounts tree. `nature`: asset | liability | income | expense | equity.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned |  | companies |
+| name | varchar(150) |  |  |
+| parent_id | bigint(20) unsigned | yes | account_groups |
+| nature | varchar(20) |  |  |
+| is_default | tinyint(1) |  |  |
+
+## account_lines
+
+Dr/Cr lines of payment/receipt/journal/contra. `against_id` = bill reference (bill-wise settlement).
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| voucher_id | bigint(20) unsigned |  | vouchers |
+| sl | int(10) unsigned |  |  |
+| ledger_id | bigint(20) unsigned |  | ledgers |
+| debit | decimal(16,2) |  |  |
+| credit | decimal(16,2) |  |  |
+| against_id | bigint(20) unsigned | yes | vouchers |
+| note | varchar(300) | yes |  |
+
+## branches
+
+Company branches; BIN and address print on Mushak forms.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned |  | companies |
+| name | varchar(150) |  |  |
+| address | varchar(300) | yes |  |
+| bin | varchar(20) | yes |  |
+| is_head_office | tinyint(1) |  |  |
+
+## companies
+
+One row per client company (multi-company in one database).
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| name | varchar(200) |  |  |
+| name_bn | varchar(200) | yes |  |
+| bin | varchar(20) | yes |  |
+| tin | varchar(20) | yes |  |
+| address | varchar(300) | yes |  |
+| phone | varchar(50) | yes |  |
+| email | varchar(150) | yes |  |
+| ownership | varchar(30) |  |  |
+| economic_activity | varchar(100) | yes |  |
+| authorized_person | varchar(100) | yes |  |
+| authorized_designation | varchar(100) | yes |  |
+
+## financial_years
+
+Bangladesh fiscal year 1 July - 30 June. Voucher numbers restart each year (`/26-27`).
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned |  | companies |
+| start_date | date |  |  |
+| end_date | date |  |  |
+| is_active | tinyint(1) |  |  |
+
+## items
+
+Stock items. `item_type`: raw | finished | trading | service. `vat_type`: standard | exempt | zero | mrp | specific | trade (drives Mushak-9.1 notes).
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned |  | companies |
+| code | varchar(50) |  |  |
+| name | varchar(200) |  |  |
+| description | varchar(300) | yes |  |
+| item_group_id | bigint(20) unsigned | yes | item_groups |
+| item_type | varchar(20) |  |  |
+| hs_code | varchar(20) | yes |  |
+| unit_id | bigint(20) unsigned |  | units |
+| sale_price | decimal(16,2) |  |  |
+| purchase_price | decimal(16,2) |  |  |
+| sd_rate | decimal(6,2) |  |  |
+| vat_rate | decimal(6,2) |  |  |
+| vat_type | varchar(12) |  |  |
+| reorder_level | decimal(16,3) |  |  |
+| opening_qty | decimal(16,3) |  |  |
+| opening_rate | decimal(16,2) |  |  |
+| is_active | tinyint(1) |  |  |
+
+## item_groups
+
+Stock groups (tree).
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned |  | companies |
+| name | varchar(150) |  |  |
+| parent_id | bigint(20) unsigned | yes | item_groups |
+
+## ledgers
+
+All ledgers incl. customers/suppliers/cash/bank. `kind`: general | customer | supplier | cash | bank | sales | purchase | vat. `system_key` marks system ledgers: vat_output, vat_input, sd_payable, vds_receivable, vds_payable, at_paid, ait_paid, tds_payable, customs_payable. `party_type`: registered | enlisted | unregistered | export.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned |  | companies |
+| name | varchar(200) |  |  |
+| account_group_id | bigint(20) unsigned |  | account_groups |
+| kind | varchar(20) |  |  |
+| party_type | varchar(20) | yes |  |
+| bin | varchar(20) | yes |  |
+| tin | varchar(20) | yes |  |
+| nid | varchar(30) | yes |  |
+| address | varchar(300) | yes |  |
+| city | varchar(100) | yes |  |
+| contact_person | varchar(100) | yes |  |
+| phone | varchar(50) | yes |  |
+| email | varchar(150) | yes |  |
+| credit_limit | decimal(16,2) |  |  |
+| opening_balance | decimal(16,2) |  |  |
+| opening_is_debit | tinyint(1) |  |  |
+| system_key | varchar(30) | yes |  |
+| is_active | tinyint(1) |  |  |
+
+## ledger_entries
+
+Double-entry postings rebuilt from each voucher by `VoucherService::post()`. Source of ledgers, trial balance, outstanding.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| voucher_id | bigint(20) unsigned |  | vouchers |
+| company_id | bigint(20) unsigned |  | companies |
+| date | date |  |  |
+| ledger_id | bigint(20) unsigned |  | ledgers |
+| debit | decimal(16,2) |  |  |
+| credit | decimal(16,2) |  |  |
+
+## locations
+
+Stores / godowns under a branch; stock moves per location.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned |  | companies |
+| branch_id | bigint(20) unsigned |  | branches |
+| name | varchar(150) |  |  |
+
+## treasury_challans
+
+T.R. Form 6. `purpose`: vat | sd | vds | excise | dev_surcharge | ict_surcharge | health_surcharge | env_surcharge | other. `voucher_id` = its payment voucher (status comes from it). `period_year/month` = tax period (feeds 9.1 notes 58-64).
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned |  | companies |
+| financial_year_id | bigint(20) unsigned |  | financial_years |
+| branch_id | bigint(20) unsigned |  | branches |
+| voucher_id | bigint(20) unsigned |  | vouchers |
+| serial | int(10) unsigned |  |  |
+| number | varchar(40) |  |  |
+| purpose | varchar(20) |  |  |
+| period_year | smallint(5) unsigned |  |  |
+| period_month | tinyint(3) unsigned |  |  |
+| date | date |  |  |
+| challan_no | varchar(60) | yes |  |
+| account_code | varchar(40) |  |  |
+| amount | decimal(16,2) |  |  |
+| debit_ledger_id | bigint(20) unsigned |  | ledgers |
+| bank_ledger_id | bigint(20) unsigned |  | ledgers |
+| bank_name | varchar(120) | yes |  |
+| bank_branch | varchar(120) | yes |  |
+| district | varchar(80) | yes |  |
+| depositor | varchar(150) | yes |  |
+| depositor_address | varchar(300) | yes |  |
+| cheque_no | varchar(40) | yes |  |
+| cheque_date | date | yes |  |
+| description | varchar(300) | yes |  |
+| created_by | bigint(20) unsigned | yes | users |
+
+## treasury_challan_items
+
+VDS deductions (payment vouchers) deposited by a VDS challan.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| treasury_challan_id | bigint(20) unsigned |  | treasury_challans |
+| voucher_id | bigint(20) unsigned |  | vouchers |
+| amount | decimal(16,2) |  |  |
+
+## units
+
+Units of measure.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned |  | companies |
+| name | varchar(50) |  |  |
+| name_bn | varchar(50) | yes |  |
+
+## users
+
+Login users. `role`: admin | manager | operator | viewer. `username` or email can log in.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned | yes | companies |
+| branch_id | bigint(20) unsigned | yes | branches |
+| name | varchar(255) |  |  |
+| username | varchar(60) | yes |  |
+| email | varchar(255) |  |  |
+| email_verified_at | timestamp | yes |  |
+| password | varchar(255) |  |  |
+| remember_token | varchar(100) | yes |  |
+| designation | varchar(100) | yes |  |
+| role | varchar(20) |  |  |
+| is_active | tinyint(1) |  |  |
+
+## vat_returns
+
+Mushak-9.1. `revision` 0 = original, 1+ = amended. `return_type` A/B/C. JSON: `manual` (note => amount), `challans` (part 9 rows; rows with `source: tr6` are frozen TR-6 copies), `declaration`, `notes` (snapshot frozen on submit). Unique (company, year, month, revision).
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned |  | companies |
+| period_year | smallint(5) unsigned |  |  |
+| period_month | tinyint(3) unsigned |  |  |
+| revision | tinyint(3) unsigned |  |  |
+| return_type | char(1) |  |  |
+| trader_option | tinyint(1) |  |  |
+| any_activity | tinyint(1) |  |  |
+| submission_date | date | yes |  |
+| refund_requested | tinyint(1) |  |  |
+| status | varchar(10) |  |  |
+| manual | longtext | yes |  |
+| challans | longtext | yes |  |
+| declaration | longtext | yes |  |
+| notes | longtext | yes |  |
+| vat_payable | decimal(16,2) |  |  |
+| sd_payable | decimal(16,2) |  |  |
+| created_by | bigint(20) unsigned | yes | users |
+| submitted_by | bigint(20) unsigned | yes | users |
+| submitted_at | timestamp | yes |  |
+
+## vds_certificates
+
+Mushak-6.6. `direction`: issued (to supplier, auto number) | received (from customer, their number). `status`: active | cancelled.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned |  | companies |
+| financial_year_id | bigint(20) unsigned |  | financial_years |
+| branch_id | bigint(20) unsigned |  | branches |
+| direction | varchar(10) |  |  |
+| serial | int(10) unsigned |  |  |
+| number | varchar(60) |  |  |
+| date | date |  |  |
+| party_id | bigint(20) unsigned |  | ledgers |
+| total_vds | decimal(16,2) |  |  |
+| status | varchar(12) |  |  |
+| note | varchar(500) | yes |  |
+| created_by | bigint(20) unsigned | yes | users |
+| cancelled_by | bigint(20) unsigned | yes | users |
+
+## vds_certificate_lines
+
+One line per payment/receipt voucher on the certificate, with the bill, value, VAT and VDS amount.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| vds_certificate_id | bigint(20) unsigned |  | vds_certificates |
+| sl | int(10) unsigned |  |  |
+| voucher_id | bigint(20) unsigned |  | vouchers |
+| bill_id | bigint(20) unsigned | yes | vouchers |
+| bill_no | varchar(60) | yes |  |
+| bill_date | date | yes |  |
+| bill_value | decimal(16,2) |  |  |
+| bill_vat | decimal(16,2) |  |  |
+| vds_amount | decimal(16,2) |  |  |
+
+## vouchers
+
+Header of every voucher. `vtype`: SALES | PURCHASE | IMPORT | CREDIT_NOTE | DEBIT_NOTE | PAYMENT | RECEIPT | JOURNAL | CONTRA. `status`: draft | approved | cancelled. `supply_type`: local | export | deemed_export | import. `against_id`: invoice a credit/debit note is issued against. `meta` (JSON): import LC/BE/release order etc., or cheque/VDS/treasury details. `number` like `SI#000001/26-27`.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned |  | companies |
+| branch_id | bigint(20) unsigned |  | branches |
+| financial_year_id | bigint(20) unsigned |  | financial_years |
+| location_id | bigint(20) unsigned | yes | locations |
+| vtype | varchar(20) |  |  |
+| supply_type | varchar(15) |  |  |
+| serial | int(10) unsigned |  |  |
+| number | varchar(40) |  |  |
+| date | date |  |  |
+| issue_time | time | yes |  |
+| party_id | bigint(20) unsigned | yes | ledgers |
+| account_ledger_id | bigint(20) unsigned | yes | ledgers |
+| duty_ledger_id | bigint(20) unsigned | yes | ledgers |
+| party_name | varchar(200) | yes |  |
+| party_address | varchar(300) | yes |  |
+| party_bin | varchar(20) | yes |  |
+| party_nid | varchar(30) | yes |  |
+| against_id | bigint(20) unsigned | yes | vouchers |
+| supplier_challan_no | varchar(60) | yes |  |
+| supplier_challan_date | date | yes |  |
+| vehicle_no | varchar(40) | yes |  |
+| delivery_date | date | yes |  |
+| destination | varchar(200) | yes |  |
+| reference | varchar(100) | yes |  |
+| reason | varchar(200) | yes |  |
+| narration | text | yes |  |
+| meta | longtext | yes |  |
+| total_qty | decimal(16,3) |  |  |
+| total_value | decimal(16,2) |  |  |
+| total_sd | decimal(16,2) |  |  |
+| total_vat | decimal(16,2) |  |  |
+| total_rebate | decimal(16,2) |  |  |
+| total_at | decimal(16,2) |  |  |
+| total_ait | decimal(16,2) |  |  |
+| total_rd | decimal(16,2) |  |  |
+| total_cd | decimal(16,2) |  |  |
+| total_amount | decimal(16,2) |  |  |
+| less_amount | decimal(16,2) |  |  |
+| add_amount | decimal(16,2) |  |  |
+| net_amount | decimal(16,2) |  |  |
+| status | varchar(20) |  |  |
+| created_by | bigint(20) unsigned |  | users |
+| approved_by | bigint(20) unsigned | yes | users |
+
+## voucher_lines
+
+Item lines of bill vouchers with all duty/tax maths. `stock_qty` is signed (+in / -out) and 0 when cancelled.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| voucher_id | bigint(20) unsigned |  | vouchers |
+| sl | int(10) unsigned |  |  |
+| item_id | bigint(20) unsigned |  | items |
+| description | varchar(300) | yes |  |
+| qty | decimal(16,3) |  |  |
+| rate | decimal(16,4) |  |  |
+| amount | decimal(16,2) |  |  |
+| discount_amount | decimal(16,2) |  |  |
+| base_amount | decimal(16,2) |  |  |
+| at_rate | decimal(6,2) |  |  |
+| at_amount | decimal(16,2) |  |  |
+| ait_rate | decimal(6,2) |  |  |
+| ait_amount | decimal(16,2) |  |  |
+| rd_rate | decimal(6,2) |  |  |
+| rd_amount | decimal(16,2) |  |  |
+| cd_rate | decimal(6,2) |  |  |
+| cd_amount | decimal(16,2) |  |  |
+| sd_rate | decimal(6,2) |  |  |
+| sd_amount | decimal(16,2) |  |  |
+| vat_rate | decimal(6,2) |  |  |
+| vat_amount | decimal(16,2) |  |  |
+| rebatable | tinyint(1) |  |  |
+| rebate_amount | decimal(16,2) |  |  |
+| net_amount | decimal(16,2) |  |  |
+| stock_qty | decimal(16,3) |  |  |

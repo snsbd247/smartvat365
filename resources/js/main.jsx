@@ -1,0 +1,81 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
+import Layout from './components/Layout';
+import { Spinner } from './components/ui';
+import { AuthProvider, useAuth } from './lib/auth';
+import { ToastProvider } from './lib/toast';
+import Dashboard from './pages/Dashboard';
+import Login from './pages/Login';
+import MasterPage from './pages/MasterPage';
+import { LedgerStatement, MushakBook, Outstanding, StockSummary, TrialBalance, VatSummary } from './pages/Reports';
+import { ChangePassword, CompanySettings, Users, Years } from './pages/Settings';
+import { TreasuryForm, TreasuryList, TreasuryView } from './pages/Treasury';
+import { VatReturnEdit, VatReturnList, VatReturnPrint } from './pages/VatReturn';
+import { VdsCertificateForm, VdsCertificateList, VdsCertificateView, VdsRegister } from './pages/Vds';
+import VoucherForm from './pages/VoucherForm';
+import VoucherList from './pages/VoucherList';
+import VoucherView from './pages/VoucherView';
+
+function Protected() {
+    const { loading, me } = useAuth();
+    if (loading) return <Spinner />;
+    if (!me) return <Navigate to="/login" replace />;
+    return <Layout />;
+}
+
+/** /vds/certificates/issued|received is the list, /vds/certificates/12 is one certificate */
+function CertRoute() {
+    const { id } = useParams();
+    return /^\d+$/.test(id) ? <VdsCertificateView /> : (id === 'issued' || id === 'received' ? <VdsCertificateList key={id} dir={id} /> : <Navigate to="/vds/certificates/issued" replace />);
+}
+
+function App() {
+    return (
+        <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route element={<Protected />}>
+                <Route index element={<Dashboard />} />
+                <Route path="masters/:res" element={<MasterPage />} />
+                <Route path="vouchers/:slug" element={<VoucherList />} />
+                <Route path="vouchers/:slug/new" element={<VoucherForm />} />
+                <Route path="vouchers/:slug/:id" element={<VoucherView />} />
+                <Route path="vouchers/:slug/:id/edit" element={<VoucherForm />} />
+                <Route path="reports/stock-summary" element={<StockSummary />} />
+                <Route path="reports/mushak/:form" element={<MushakBook />} />
+                <Route path="reports/vat-summary" element={<VatSummary />} />
+                <Route path="reports/ledger" element={<LedgerStatement />} />
+                <Route path="reports/outstanding" element={<Navigate to="/reports/outstanding/customer" replace />} />
+                <Route path="reports/outstanding/:type" element={<Outstanding />} />
+                <Route path="reports/trial-balance" element={<TrialBalance />} />
+                <Route path="vat-return" element={<VatReturnList />} />
+                <Route path="vat-return/:id" element={<VatReturnEdit />} />
+                <Route path="vat-return/:id/print" element={<VatReturnPrint />} />
+                <Route path="vds/register" element={<Navigate to="/vds/register/issued" replace />} />
+                <Route path="vds/register/:dir" element={<VdsRegister />} />
+                <Route path="vds/certificates" element={<Navigate to="/vds/certificates/issued" replace />} />
+                <Route path="vds/certificates/:dir/new" element={<VdsCertificateForm />} />
+                <Route path="vds/certificates/:id" element={<CertRoute />} />
+                <Route path="treasury-challans" element={<TreasuryList />} />
+                <Route path="treasury-challans/new" element={<TreasuryForm />} />
+                <Route path="treasury-challans/:id" element={<TreasuryView />} />
+                <Route path="treasury-challans/:id/edit" element={<TreasuryForm />} />
+                <Route path="settings/company" element={<CompanySettings />} />
+                <Route path="settings/users" element={<Users />} />
+                <Route path="settings/years" element={<Years />} />
+                <Route path="settings/password" element={<ChangePassword />} />
+                <Route path="*" element={<div className="p-10 text-center text-slate-400">Page not found</div>} />
+            </Route>
+        </Routes>
+    );
+}
+
+createRoot(document.getElementById('root')).render(
+    <StrictMode>
+        <BrowserRouter>
+            <ToastProvider>
+                <AuthProvider><App /></AuthProvider>
+            </ToastProvider>
+        </BrowserRouter>
+    </StrictMode>,
+);

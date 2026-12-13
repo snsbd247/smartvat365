@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\CompanyScoped;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Item extends Model
+{
+    use CompanyScoped;
+
+    protected $guarded = ['id', 'company_id'];
+    protected $casts = [
+        'sale_price' => 'decimal:2', 'purchase_price' => 'decimal:2', 'sd_rate' => 'decimal:2',
+        'vat_rate' => 'decimal:2', 'reorder_level' => 'decimal:3', 'opening_qty' => 'decimal:3',
+        'opening_rate' => 'decimal:2', 'is_active' => 'boolean',
+    ];
+
+    public function unit(): BelongsTo { return $this->belongsTo(Unit::class); }
+    public function group(): BelongsTo { return $this->belongsTo(ItemGroup::class, 'item_group_id'); }
+    public function lines(): HasMany { return $this->hasMany(VoucherLine::class); }
+
+    /** Current stock = opening + every non-cancelled movement (optionally up to a date / at a location). */
+    public function stockBalance(?string $upto = null, ?int $locationId = null): float
+    {
+        $q = $this->lines()->join('vouchers', 'vouchers.id', '=', 'voucher_lines.voucher_id')
+            ->where('vouchers.status', '!=', 'cancelled');
+        if ($upto) $q->where('vouchers.date', '<=', $upto);
+        if ($locationId) $q->where('vouchers.location_id', $locationId);
+
+        return (float) $this->opening_qty + (float) $q->sum('voucher_lines.stock_qty');
+    }
+}

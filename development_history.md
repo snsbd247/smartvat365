@@ -1,0 +1,47 @@
+# Development History
+
+SmartVAT365 was built in December 2026 in a series of phases. Each phase was tested on a local demo company (no real client data).
+
+## Phase 0 - Study (2026-12-13)
+- An existing Bangladesh VAT system that the owner uses was studied **read-only**: every module and form was opened and documented (no data was entered there). The notes became the feature list: masters, sales chain, purchase, import, accounts, VDS, treasury, Mushak forms and the full Mushak-9.1 structure (notes 1-68).
+- Stack decided by the owner: Laravel backend, React frontend, MySQL; must run on shared cPanel and on a Windows 10 PC.
+
+## Phase 1 - Foundation (2026-12-13)
+- Laravel 12 project pinned to PHP 8.2; React 19 + Vite 7 + Tailwind 4.
+- JSON API inside `routes/web.php` (session + CSRF) so cPanel needs no extra domain config.
+- Multi-company data model with `CompanyScoped`, roles, financial years, `CompanySetup` defaults.
+- Masters, Sales Invoice Mushak-6.3, Local Purchase with rebate, draft/approve/cancel, posting to `ledger_entries`, stock by location.
+- INSTALL.md for cPanel and Windows (XAMPP), `smartvat:install` command, demo seeder.
+
+## Phase 2 - Notes and books (2026-12-13)
+- Credit Note 6.7 and Debit Note 6.8 against invoices; Mushak-6.1 purchase book, 6.2 sales book; VAT summary; stock summary; ledger statement; trial balance; dashboard.
+
+## Phase 3 - Mushak-9.1 and English UI (2026-12-13)
+- Full VAT return: classification by supply type / party type / item VAT type / rate, sub-forms, manual notes, treasury challans, declaration, submit with snapshot, month lock, amended returns, carry-forward of notes 52-55, A4 print.
+- Owner instruction: the software must be English only. All Bangla text, Bangla fields and the Bangla font were removed; Mushak prints are in English.
+- Bug fixed: a PHP arrow function captured the notes array by value, giving a wrong note 34.
+
+## Phase 4 - Import and accounts (2026-12-13)
+- Import Purchase with Bill of Entry and duties (CD, RD, SD, VAT, AT, AIT); posting to AT Paid / AIT Paid / Customs Duty Payable.
+- Payment, Receipt, Journal, Contra with bill-wise reference and VDS/TDS lines; rules per voucher type (cash/bank side, contra only cash/bank, journal no cash/bank).
+- Imports feed 9.1 notes 11-22 and 30, Mushak-6.1 and stock average cost.
+- Bug fixed: identical route URIs overwrote each other; merged into one slug regex.
+
+## Phase 5 - VDS and TR-6 (2026-12-14)
+- VDS Register, Mushak-6.6 certificates (issued/received), T.R. Form 6 treasury challans posting their own payment vouchers.
+- 9.1 notes 58-64 filled from TR-6 and frozen on submit; amended returns do not double count; VDS warnings; sub-forms show certificates and deposits.
+- Bugs fixed: missing optional fields caused a 500 on challan save; a newly prepared amended return had no figures until reload.
+
+## Phase 6 - Party Outstanding (2026-12-14)
+- Receivable/payable as on a date with bill-wise dues, ageing buckets, opening/on-account column, advances, credit-limit flag, print.
+
+## Test approach
+- Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
+- Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.
+
+## Known gaps / next steps
+- Import Debit Note; Custom House master; default CD/RD/AT/AIT rates per item.
+- Sales Order → Challan → Invoice chain, price levels, POS.
+- Mushak 4.3 (input-output coefficient), 6.4/6.5 transfers, 6.10, 9.3/9.4, service-sector forms.
+- PDF/Excel export; automated tests; VDS refund/correction; treasury reconciliation report.
+- Enforce the 30% limit for notes 56/57; test carry-forward across months.
