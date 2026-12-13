@@ -332,6 +332,13 @@ class Mushak91
         foreach (self::NOTES as $no => [, , , $src]) {
             if ($src === 'manual') $n[$no]['amount'] = (float) ($manual[$no] ?? 0);
         }
+        // VDS refunds of the month: issued ones reduce the VDS of note 24 (note 32), received ones reverse note 29 (note 27)
+        [$from, $to] = self::period($year, $month);
+        foreach (\App\Models\VdsRefund::where('status', 'active')->whereBetween('date', [$from, $to])->get() as $x) {
+            $no = \App\Models\VdsRefund::NOTE[$x->direction];
+            $n[$no]['amount'] += (float) $x->amount;
+            $n[$no]['auto'] = ($n[$no]['auto'] ?? 0) + (float) $x->amount;
+        }
         if (! $refund) { $n[67]['amount'] = 0.0; $n[68]['amount'] = 0.0; }
         $challans = array_merge(array_filter($challans, fn ($c) => ($c['source'] ?? null) !== 'tr6'), self::treasuryRows($year, $month));
         foreach ($challans as $c) {

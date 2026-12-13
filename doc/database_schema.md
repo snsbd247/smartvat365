@@ -29,6 +29,7 @@ Conventions: every table has `id` (bigint PK). `created_at`/`updated_at` timesta
 - `2026_12_15_000002_batches.php`
 - `2026_12_15_000003_cost_centres.php`
 - `2026_12_15_000004_fixed_assets.php`
+- `2026_12_15_000005_vds_refunds.php`
 
 ## account_groups
 
@@ -724,6 +725,26 @@ One line per payment/receipt voucher on the certificate, with the bill, value, V
 | bill_value | decimal(16,2) |  |  |
 | bill_vat | decimal(16,2) |  |  |
 | vds_amount | decimal(16,2) |  |  |
+
+## vds_refunds
+
+Excess VDS given back (`VR#serial/FY`). `direction` issued: we deducted too much from a supplier, the VDS is already deposited (TR-6); journal Dr VDS Payable, Cr Supplier; added to Mushak-9.1 note 32 of the refund month. received: a customer gives back what it deducted too much from us; journal Dr Customer, Cr VDS Receivable; added to note 27. `source_voucher_id` = the payment / receipt / journal that deducted the VDS; refunds never exceed its VDS. `voucher_id` = the journal; cancelling the refund cancels it.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned |  | companies |
+| financial_year_id | bigint(20) unsigned |  | financial_years |
+| serial | int(10) unsigned |  |  |
+| number | varchar(40) |  |  |
+| date | date |  |  |
+| direction | varchar(10) |  |  |
+| source_voucher_id | bigint(20) unsigned |  | vouchers |
+| party_id | bigint(20) unsigned |  | ledgers |
+| amount | decimal(16,2) |  |  |
+| reason | varchar(300) |  |  |
+| voucher_id | bigint(20) unsigned | yes | vouchers |
+| status | varchar(10) |  |  |
+| created_by | bigint(20) unsigned | yes | users |
 
 ## vouchers
 

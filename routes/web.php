@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\MasterController;
 use App\Http\Controllers\Api\FixedAssetController;
+use App\Http\Controllers\Api\VdsRefundController;
 use App\Http\Controllers\Api\ProductionController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SalesPriceController;
@@ -149,6 +150,13 @@ Route::prefix('api')->middleware(\App\Http\Middleware\AuditTrail::class)->group(
             Route::post('return-applications/{id}/submit', [ReturnApplicationController::class, 'submit'])->whereNumber('id');
             Route::post('return-applications/{id}/decide', [ReturnApplicationController::class, 'decide'])->whereNumber('id');
             Route::post('return-applications/{id}/cancel', [ReturnApplicationController::class, 'cancel'])->whereNumber('id');
+        });
+        // VDS refunds (excess VDS given back)
+        Route::get('vds-refunds', [VdsRefundController::class, 'index']);
+        Route::get('vds-refunds/sources', [VdsRefundController::class, 'sources']);
+        Route::middleware('role:manager')->group(function () {
+            Route::post('vds-refunds', [VdsRefundController::class, 'store']);
+            Route::post('vds-refunds/{id}/cancel', [VdsRefundController::class, 'cancel'])->whereNumber('id');
         });
         // Fixed assets and depreciation
         Route::get('fixed-assets', [FixedAssetController::class, 'index']);

@@ -23,7 +23,7 @@ React 19 single-page app (`resources/js`), Tailwind 4, built by Vite into `publi
 | Accounts | Payment / Receipt / Journal / Contra Voucher | `/vouchers/payment` ... `/vouchers/contra` |
 | Accounts | Ledgers / Account Groups / Ledger Statement / Party Outstanding / Fixed Asset Register / Depreciation Runs / Cost Centres / Cost Centre Summary / Trial Balance / Profit & Loss / Balance Sheet | `/masters/ledgers`, `/masters/account-groups`, `/reports/ledger`, `/reports/outstanding/:type`, `/fixed-assets`, `/depreciation`, `/masters/cost-centres`, `/reports/cost-centres`, `/reports/trial-balance`, `/reports/profit-loss`, `/reports/balance-sheet` |
 | Mushak | Mushak-6.1 / 6.2 / 6.2.1 books, Mushak-6.10, Mushak-4.3 (`/io-declarations`), Mushak-7.1, Mushak-10.1, Chak-Ka / Kha / 1 / 2 | `/reports/mushak/6.1`, `/reports/mushak/6.2`, `/reports/mushak-6.10`, `/mushak-7.1`, `/mushak-10.1`, `/reports/chak/ka` |
-| Mushak | VDS Register / VDS Certificate (6.6) / Treasury Challan (TR-6) | `/vds/register/:dir`, `/vds/certificates/:dir`, `/treasury-challans` |
+| Mushak | VDS Register / VDS Certificate (6.6) / VDS Refunds / Treasury Challan (TR-6) | `/vds/register/:dir`, `/vds/certificates/:dir`, `/vds/refunds`, `/treasury-challans` |
 | Mushak | Books 6.1 / 6.2 / 6.2.1, Mushak-6.10, VDS, Treasury, VAT Return (9.1) / Late Submission (9.3) / Return Correction (9.4) / VAT Summary | `/reports/mushak/6.1`, `/reports/mushak-6.10`, `/vat-return`, `/late-submissions`, `/return-corrections`, `/reports/vat-summary` |
 | Settings | Company / Branches / Locations / Users / Financial Years / Audit Log / Backup | `/settings/company`, `/masters/branches`, `/masters/locations`, `/settings/users`, `/settings/years`, `/settings/audit-log`, `/settings/backup` |
 

@@ -19,6 +19,7 @@ import { ProductionForm, ProductionList, ProductionView } from './pages/Producti
 import { SalesPriceList } from './pages/SalesPrice';
 import { DepreciationRuns, FixedAssetRegister } from './pages/FixedAssets';
 import { ChakForm, Mushak101, Mushak71 } from './pages/MushakForms';
+import { VdsRefundList } from './pages/VdsRefund';
 import { TransferForm, TransferList, TransferView } from './pages/StockTransfer';
 import { TreasuryForm, TreasuryList, TreasuryView } from './pages/Treasury';
 import { VatReturnEdit, VatReturnList, VatReturnPrint } from './pages/VatReturn';
@@ -99,6 +100,7 @@ function App() {
                 <Route path="fixed-assets" element={<FixedAssetRegister />} />
                 <Route path="reports/chak/:form" element={<ChakForm />} />
                 <Route path="mushak-7.1" element={<Mushak71 />} />
+                <Route path="vds/refunds" element={<VdsRefundList />} />
                 <Route path="mushak-10.1" element={<Mushak101 />} />
                 <Route path="depreciation" element={<DepreciationRuns />} />
                 <Route path="productions" element={<ProductionList />} />

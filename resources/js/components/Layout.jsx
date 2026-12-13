@@ -64,6 +64,7 @@ export const MENU = [
         ['Input-Output Coefficient (4.3)', '/io-declarations'],
         ['VDS Register', '/vds/register'],
         ['VDS Certificate (Mushak-6.6)', '/vds/certificates'],
+        ['VDS Refunds', '/vds/refunds'],
         ['Treasury Challan (TR-6)', '/treasury-challans'],
         ['VAT Return (Mushak-9.1)', '/vat-return'],
         ['Late Submission (Mushak-9.3)', '/late-submissions'],

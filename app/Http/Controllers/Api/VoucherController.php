@@ -344,6 +344,12 @@ class VoucherController extends Controller
         if ($paidAgainst) {
             return response()->json(['message' => 'Cancel the payments/receipts made against this bill first.'], 422);
         }
+        if (\App\Models\VdsRefund::where('voucher_id', $v->id)->where('status', 'active')->exists()) {
+            return response()->json(['message' => 'This journal belongs to a VDS refund. Cancel the refund from VDS Refunds.'], 422);
+        }
+        if (\App\Models\VdsRefund::where('source_voucher_id', $v->id)->where('status', 'active')->exists()) {
+            return response()->json(['message' => 'A VDS refund is recorded against this voucher. Cancel the refund first.'], 422);
+        }
         if (\App\Models\DepreciationRun::where('voucher_id', $v->id)->where('status', 'posted')->exists()) {
             return response()->json(['message' => 'This journal belongs to a depreciation run. Cancel the run from Fixed Assets.'], 422);
         }

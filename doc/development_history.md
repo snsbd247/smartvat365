@@ -108,6 +108,9 @@ SmartVAT365 was built in December 2026 in a series of phases. Each phase was tes
 ## Phase 28 - Mushak 7.1, 10.1 and Chak forms (2026-12-15)
 - `ReportController::chak` (`/reports/chak/{ka|kha|1|2}`) and `sdInputs`; `resources/js/pages/MushakForms.jsx`. No new tables. Form titles for 7.1 and 10.1 were taken from public NBR form lists; the Chak column layout is our own. Tests: 23 passed.
 
+## Phase 29 - VDS refund (2026-12-15)
+- `vds_refunds`; `VdsRefundController`; `Mushak91::compute` adds refunds to notes 27 / 32 (`auto` key). Tests: 25 passed.
+
 ## Test approach
 - Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
 - Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.

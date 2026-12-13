@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.29.0] - 2026-12-15
+### Added
+- **VDS refunds**: record excess VAT deducted at source that is given back. Issued (we deducted too much from a supplier, already deposited by TR-6): journal Dr VDS Payable, Cr Supplier, and the amount is added to Mushak-9.1 note 32. Received (a customer returns excess it deducted from us): journal Dr Customer, Cr VDS Receivable, added to note 27. The return screen shows the auto part under the typed amount. A VDS deduction with an active refund, and the refund's journal, cannot be cancelled on their own.
+
 ## [0.28.0] - 2026-12-15
 ### Added
 - **Mushak-7.1** (application for adjustment of supplementary duty, section 62 / rule 45(1)): pick a from date and an approved purchase or import that paid SD; prints the application with the inputs and SD claimed (portrait).

@@ -294,8 +294,11 @@ function NoteRows({ nos, defs, notes, form, locked, onManual, onSub, disabledNos
                                 {n.cols.map((k) => (
                                     <td key={k} className="num">
                                         {n.src === 'manual' && !locked ? (
-                                            <input type="number" min="0" step="0.01" className="input w-36 text-right" disabled={disabledNos.includes(n.no)}
-                                                value={form.manual[n.no] ?? ''} placeholder="0.00" onChange={(e) => onManual(n.no, e.target.value)} />
+                                            <>
+                                                <input type="number" min="0" step="0.01" className="input w-36 text-right" disabled={disabledNos.includes(n.no)}
+                                                    value={form.manual[n.no] ?? ''} placeholder="0.00" onChange={(e) => onManual(n.no, e.target.value)} />
+                                                {notes[n.no]?.auto > 0 && <div className="text-[11px] text-slate-500">+ VDS refund {money(notes[n.no].auto)}</div>}
+                                            </>
                                         ) : money(notes[n.no]?.[k] ?? 0)}
                                     </td>
                                 ))}
