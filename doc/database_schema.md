@@ -2,7 +2,7 @@
 
 MySQL / MariaDB, InnoDB, utf8mb4. Created by the migrations in `database/migrations`. Laravel's own tables (cache, jobs, sessions, password_reset_tokens, personal_access_tokens, migrations) are not listed.
 
-Conventions: every table has `id` (bigint PK). `created_at`/`updated_at` timestamps are omitted below. Money is `decimal(16,2)`, quantity `decimal(16,3)`, rates `decimal(6,2)`. `null` = nullable. FK = foreign key.
+Conventions: every table has `id` (bigint PK). `created_at`/`updated_at` timestamps are omitted below. Money is `decimal(16,2)`, quantity `decimal(16,3)`, rates `decimal(6,2)`.
 
 ## Migrations
 
@@ -15,11 +15,11 @@ Conventions: every table has `id` (bigint PK). `created_at`/`updated_at` timesta
 - `2026_12_14_000003_import_and_account_vouchers.php`
 - `2026_12_14_000004_vds_and_treasury.php`
 - `2026_12_14_000005_import_debit_note_ledger.php`
-
+- `2026_12_14_000006_item_duty_rates_and_custom_houses.php`
 
 ## account_groups
 
-Chart of accounts tree. `nature`: asset | liability | income | expense | equity.
+Chart of accounts tree. `nature`: asset | liability | income | expense.
 
 | Column | Type | Null | References |
 |---|---|---|---|
@@ -73,6 +73,18 @@ One row per client company (multi-company in one database).
 | authorized_person | varchar(100) | yes |  |
 | authorized_designation | varchar(100) | yes |  |
 
+## custom_houses
+
+Customs stations picked on Import Purchase (Bill of Entry).
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned |  | companies |
+| name | varchar(150) |  |  |
+| code | varchar(20) | yes |  |
+| address | varchar(300) | yes |  |
+| is_active | tinyint(1) |  |  |
+
 ## financial_years
 
 Bangladesh fiscal year 1 July - 30 June. Voucher numbers restart each year (`/26-27`).
@@ -86,7 +98,7 @@ Bangladesh fiscal year 1 July - 30 June. Voucher numbers restart each year (`/26
 
 ## items
 
-Stock items. `item_type`: raw | finished | trading | service. `vat_type`: standard | exempt | zero | mrp | specific | trade (drives Mushak-9.1 notes).
+Stock items. `item_type`: raw | finished | trading | service. `vat_type`: standard | exempt | zero | mrp | specific | trade (drives Mushak-9.1 notes). `cd/rd/at/ait_rate` are default import duty rates.
 
 | Column | Type | Null | References |
 |---|---|---|---|
@@ -102,6 +114,10 @@ Stock items. `item_type`: raw | finished | trading | service. `vat_type`: standa
 | purchase_price | decimal(16,2) |  |  |
 | sd_rate | decimal(6,2) |  |  |
 | vat_rate | decimal(6,2) |  |  |
+| ait_rate | decimal(6,2) |  |  |
+| at_rate | decimal(6,2) |  |  |
+| rd_rate | decimal(6,2) |  |  |
+| cd_rate | decimal(6,2) |  |  |
 | vat_type | varchar(12) |  |  |
 | reorder_level | decimal(16,3) |  |  |
 | opening_qty | decimal(16,3) |  |  |
@@ -299,7 +315,7 @@ One line per payment/receipt voucher on the certificate, with the bill, value, V
 
 ## vouchers
 
-Header of every voucher. `vtype`: SALES | PURCHASE | IMPORT | CREDIT_NOTE | DEBIT_NOTE | PAYMENT | RECEIPT | JOURNAL | CONTRA. `status`: draft | approved | cancelled. `supply_type`: local | export | deemed_export | import. `against_id`: invoice a credit/debit note is issued against. `meta` (JSON): import LC/BE/release order etc., or cheque/VDS/treasury details. `number` like `SI#000001/26-27`.
+Header of every voucher. `vtype`: SALES | PURCHASE | IMPORT | CREDIT_NOTE | DEBIT_NOTE | PAYMENT | RECEIPT | JOURNAL | CONTRA. `status`: draft | approved | cancelled. `supply_type`: local | export | deemed_export | import (a DEBIT_NOTE with `import` returns an import). `against_id`: bill a credit/debit note is issued against. `meta` (JSON): import LC/BE/release order/custom house etc., or cheque/VDS/treasury details. `number` like `SI#000001/26-27`.
 
 | Column | Type | Null | References |
 |---|---|---|---|
