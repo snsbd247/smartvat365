@@ -43,6 +43,8 @@ export const MENU = [
         ['Ledger Statement', '/reports/ledger'],
         ['Party Outstanding', '/reports/outstanding'],
         ['Trial Balance', '/reports/trial-balance'],
+        ['Cost Centres', '/masters/cost-centres'],
+        ['Cost Centre Summary', '/reports/cost-centres'],
         ['Profit & Loss', '/reports/profit-loss'],
         ['Balance Sheet', '/reports/balance-sheet'],
     ] },

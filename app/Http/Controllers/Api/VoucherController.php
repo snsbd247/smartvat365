@@ -65,7 +65,7 @@ class VoucherController extends Controller
         if ($a = $this->accounts($slug)) return $a->show($slug, $id);
         return Voucher::where('vtype', $this->type($slug))
             ->with(['lines.item.unit', 'lines.batch:id,batch_no,mfg_date,expiry_date', 'party', 'accountLedger:id,name', 'dutyLedger:id,name', 'branch', 'location:id,name',
-                'against:id,vtype,number,date,supplier_challan_no,supplier_challan_date', 'salesOrder:id,number,date,reference', 'creator:id,name', 'approver:id,name', 'company', 'financialYear'])
+                'against:id,vtype,number,date,supplier_challan_no,supplier_challan_date', 'salesOrder:id,number,date,reference', 'costCentre:id,name', 'creator:id,name', 'approver:id,name', 'company', 'financialYear'])
             ->findOrFail($id);
     }
 
@@ -85,6 +85,7 @@ class VoucherController extends Controller
             'account_ledger_id' => ['required', Rule::exists('ledgers', 'id')->where('company_id', $cid)->where('kind', $cfg['account'])],
             'sales_order_id' => ['nullable', Rule::exists('sales_orders', 'id')->where('company_id', $cid)],
             'price_level_id' => ['nullable', Rule::exists('price_levels', 'id')->where('company_id', $cid)],
+            'cost_centre_id' => ['nullable', Rule::exists('cost_centres', 'id')->where('company_id', $cid)],
             'against_id' => [isset($cfg['against']) ? 'required' : 'nullable',
                 Rule::exists('vouchers', 'id')->where('company_id', $cid)->whereIn('vtype', (array) ($cfg['against'] ?? ['-']))],
             'party_name' => 'nullable|string|max:200', 'party_address' => 'nullable|string|max:300',

@@ -27,6 +27,7 @@ Conventions: every table has `id` (bigint PK). `created_at`/`updated_at` timesta
 - `2026_12_14_000015_audit_logs.php`
 - `2026_12_15_000001_price_levels.php`
 - `2026_12_15_000002_batches.php`
+- `2026_12_15_000003_cost_centres.php`
 
 ## account_groups
 
@@ -49,6 +50,7 @@ Dr/Cr lines of payment/receipt/journal/contra. `against_id` = bill reference (bi
 | voucher_id | bigint(20) unsigned |  | vouchers |
 | sl | int(10) unsigned |  |  |
 | ledger_id | bigint(20) unsigned |  | ledgers |
+| cost_centre_id | bigint(20) unsigned | yes | cost_centres |
 | debit | decimal(16,2) |  |  |
 | credit | decimal(16,2) |  |  |
 | against_id | bigint(20) unsigned | yes | vouchers |
@@ -158,6 +160,17 @@ Items on a contract manufacturing challan.
 | rate | decimal(16,2) |  |  |
 | value | decimal(16,2) |  |  |
 | remarks | varchar(200) | yes |  |
+
+## cost_centres
+
+Departments / projects / units that income and expenses are booked to (`category` free text). Set per line on payment / receipt / journal / contra (`account_lines.cost_centre_id`) or once on a sales / purchase / import voucher (`vouchers.cost_centre_id`, applied to the sales / purchase ledger row). Posting copies it to `ledger_entries.cost_centre_id`.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned |  | companies |
+| name | varchar(150) |  |  |
+| category | varchar(100) | yes |  |
+| is_active | tinyint(1) |  |  |
 
 ## custom_houses
 
@@ -340,6 +353,7 @@ Double-entry postings rebuilt from each voucher by `VoucherService::post()`. Sou
 | company_id | bigint(20) unsigned |  | companies |
 | date | date |  |  |
 | ledger_id | bigint(20) unsigned |  | ledgers |
+| cost_centre_id | bigint(20) unsigned | yes | cost_centres |
 | debit | decimal(16,2) |  |  |
 | credit | decimal(16,2) |  |  |
 
@@ -685,6 +699,7 @@ Header of every voucher. `vtype`: SALES | PURCHASE | IMPORT | CREDIT_NOTE | DEBI
 | against_id | bigint(20) unsigned | yes | vouchers |
 | sales_order_id | bigint(20) unsigned | yes | sales_orders |
 | price_level_id | bigint(20) unsigned | yes | price_levels |
+| cost_centre_id | bigint(20) unsigned | yes | cost_centres |
 | supplier_challan_no | varchar(60) | yes |  |
 | supplier_challan_date | date | yes |  |
 | vehicle_no | varchar(40) | yes |  |

@@ -360,6 +360,29 @@ class ReportController extends Controller
             'total_assets' => $totalA, 'total_liabilities' => $totalL];
     }
 
+    /** Income and expense booked to each cost centre in a period, ledger by ledger. */
+    public function costCentres(Request $r)
+    {
+        [$from, $to] = $this->range($r);
+        $rows = DB::table('ledger_entries as e')->join('ledgers as l', 'l.id', '=', 'e.ledger_id')
+            ->join('account_groups as g', 'g.id', '=', 'l.account_group_id')
+            ->where('e.company_id', $r->user()->company_id)->whereNotNull('e.cost_centre_id')->whereBetween('e.date', [$from, $to])
+            ->groupBy('e.cost_centre_id', 'l.id', 'l.name', 'g.nature')
+            ->selectRaw('e.cost_centre_id, l.id ledger_id, l.name, g.nature, SUM(e.debit) dr, SUM(e.credit) cr')->get();
+        $centres = \App\Models\CostCentre::orderBy('name')->get(['id', 'name', 'category']);
+
+        return $centres->map(function ($c) use ($rows) {
+            $mine = $rows->where('cost_centre_id', $c->id);
+            $ledgers = $mine->map(fn ($x) => ['id' => $x->ledger_id, 'name' => $x->name, 'nature' => $x->nature,
+                'amount' => round($x->nature === 'income' ? $x->cr - $x->dr : $x->dr - $x->cr, 2)])->values();
+            $income = round($ledgers->where('nature', 'income')->sum('amount'), 2);
+            $expense = round($ledgers->where('nature', '!=', 'income')->sum('amount'), 2);
+
+            return ['id' => $c->id, 'name' => $c->name, 'category' => $c->category, 'income' => $income, 'expense' => $expense,
+                'net' => round($income - $expense, 2), 'ledgers' => $ledgers];
+        })->filter(fn ($c) => $c['ledgers']->isNotEmpty())->values();
+    }
+
     /** Batch-wise stock with expiry: expired, expiring within `days`, or all with stock. */
     public function batches(Request $r)
     {

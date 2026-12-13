@@ -7,7 +7,7 @@ import { useToast } from '../lib/toast';
 import { Field, PageHeader, SearchSelect, Spinner } from '../components/ui';
 import { VTYPES } from './voucherTypes';
 
-const line = (side = 'Dr', ledger_id = '') => ({ key: Math.random(), side, ledger_id, amount: '', against_id: '', note: '' });
+const line = (side = 'Dr', ledger_id = '') => ({ key: Math.random(), side, ledger_id, amount: '', against_id: '', note: '', cost_centre_id: '' });
 const isCash = (l) => l && (l.kind === 'cash' || l.kind === 'bank');
 const HINT = {
     payment: 'Debit the party / expense paid, credit the cash or bank account. Deductions (VDS, TDS) are extra credit lines.',
@@ -44,7 +44,7 @@ export default function AccountForm() {
                 const { data: v } = await api.get(`/vouchers/${slug}/${id}`);
                 if (v.status !== 'draft') { toast('Only draft vouchers can be edited', 'error'); nav(`/vouchers/${slug}/${id}`); return; }
                 setH({ date: v.date, branch_id: v.branch_id, reference: v.reference || '', narration: v.narration || '', meta: v.meta || {} });
-                setLines(v.account_lines.map((l) => ({ key: l.id, side: +l.debit > 0 ? 'Dr' : 'Cr', ledger_id: l.ledger_id, amount: +l.debit > 0 ? l.debit : l.credit, against_id: l.against_id || '', note: l.note || '' })));
+                setLines(v.account_lines.map((l) => ({ key: l.id, side: +l.debit > 0 ? 'Dr' : 'Cr', ledger_id: l.ledger_id, amount: +l.debit > 0 ? l.debit : l.credit, against_id: l.against_id || '', note: l.note || '', cost_centre_id: l.cost_centre_id || '' })));
             } else {
                 setH({ date: today(), branch_id: me.user.branch_id || L.branches[0]?.id, reference: '', narration: '', meta: {} });
                 const c = cash?.id || '';
@@ -87,7 +87,7 @@ export default function AccountForm() {
             ...h, meta: h.meta,
             lines: lines.filter((l) => l.ledger_id && +l.amount).map((l) => ({
                 ledger_id: l.ledger_id, debit: l.side === 'Dr' ? +l.amount : 0, credit: l.side === 'Cr' ? +l.amount : 0,
-                against_id: l.against_id || null, note: l.note || null,
+                against_id: l.against_id || null, note: l.note || null, cost_centre_id: l.cost_centre_id || null,
             })),
         };
         try {
@@ -135,7 +135,7 @@ export default function AccountForm() {
                 <table className="tbl min-w-[1100px]">
                     <thead><tr>
                         <th className="w-8">SL</th><th className="w-20">Dr / Cr</th><th className="w-80">Ledger</th><th className="w-72">Against Bill</th>
-                        <th>Line Note</th><th className="num w-32">Debit</th><th className="num w-32">Credit</th><th className="w-8"></th>
+                        {lk.cost_centres?.length > 0 && <th className="w-44">Cost Centre</th>}<th>Line Note</th><th className="num w-32">Debit</th><th className="num w-32">Credit</th><th className="w-8"></th>
                     </tr></thead>
                     <tbody>
                         {lines.map((l, i) => {
@@ -167,6 +167,11 @@ export default function AccountForm() {
                                             </select>
                                         ) : <span className="text-xs text-slate-400">—</span>}
                                     </td>
+                                    {lk.cost_centres?.length > 0 && (
+                                        <td><select className="input" value={l.cost_centre_id || ''} onChange={(e) => setLine(i, { cost_centre_id: e.target.value })}>
+                                            <option value="">—</option>{lk.cost_centres.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                                        </select></td>
+                                    )}
                                     <td><input className="input" value={l.note} onChange={(e) => setLine(i, { note: e.target.value })} /></td>
                                     {['Dr', 'Cr'].map((s) => (
                                         <td key={s}>
@@ -183,7 +188,7 @@ export default function AccountForm() {
                     </tbody>
                     <tfoot className="bg-slate-50 font-semibold">
                         <tr>
-                            <td colSpan="5" className="px-3 py-2">
+                            <td colSpan={lk.cost_centres?.length > 0 ? 6 : 5} className="px-3 py-2">
                                 <div className="flex flex-wrap gap-2">
                                     <button className="btn-light" onClick={() => setLines((ls) => [...ls, line(diff > 0 ? 'Cr' : 'Dr')])}>+ Add line</button>
                                     {slug === 'payment' && <>

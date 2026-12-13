@@ -198,7 +198,7 @@ class VoucherService
             case Voucher::RECEIPT:
             case Voucher::JOURNAL:
             case Voucher::CONTRA:
-                $rows = $v->accountLines()->get()->map(fn ($l) => [$l->ledger_id, (float) $l->debit, (float) $l->credit])->all();
+                $rows = $v->accountLines()->get()->map(fn ($l) => [$l->ledger_id, (float) $l->debit, (float) $l->credit, $l->cost_centre_id])->all();
                 break;
             case Voucher::DEBIT_NOTE: // purchase return
                 if ($v->supply_type === 'import') {
@@ -223,13 +223,16 @@ class VoucherService
                 break;
         }
 
-        foreach ($rows as [$ledgerId, $dr, $cr]) {
+        foreach ($rows as $row) {
+            [$ledgerId, $dr, $cr] = $row;
             if (round($dr, 2) == 0 && round($cr, 2) == 0) {
                 continue;
             }
+            // cost centre: per line on account vouchers; on goods vouchers the header one, on the sales / purchase ledger
+            $centre = array_key_exists(3, $row) ? $row[3] : ((int) $ledgerId === (int) $v->account_ledger_id ? $v->cost_centre_id : null);
             LedgerEntry::create([
                 'voucher_id' => $v->id, 'company_id' => $v->company_id, 'date' => $v->date,
-                'ledger_id' => $ledgerId, 'debit' => self::r2($dr), 'credit' => self::r2($cr),
+                'ledger_id' => $ledgerId, 'cost_centre_id' => $centre, 'debit' => self::r2($dr), 'credit' => self::r2($cr),
             ]);
         }
     }

@@ -82,6 +82,10 @@ export const MASTERS = {
             { name: 'remarks', label: 'Remarks', span: 3 },
         ],
     },
+    'cost-centres': {
+        title: 'Cost Centres', cols: [['name', 'Name'], ['category', 'Category'], ['is_active', 'Active']],
+        fields: [{ name: 'name', label: 'Name', required: true }, { name: 'category', label: 'Category (e.g. Department, Project)' }, { name: 'is_active', label: 'Active', type: 'check', default: true }],
+    },
     'price-levels': {
         title: 'Price Levels', cols: [['name', 'Name'], ['description', 'Description']],
         fields: [{ name: 'name', label: 'Name', required: true }, { name: 'description', label: 'Description', span: 2 }, { name: 'is_active', label: 'Active', type: 'check', default: true }],

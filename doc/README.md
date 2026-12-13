@@ -13,7 +13,7 @@ The whole user interface and every printed form is in **English**.
 | Sales | Price levels with date-wise price list and quantity slabs, Sales Order → Sales Invoice **Mushak-6.3** (local / export / deemed export) with Delivery Challan print, Credit Note **Mushak-6.7** |
 | Purchase | Local Purchase (rebate), **Import Purchase** (Bill of Entry, CD, RD, SD, VAT, AT, AIT), Debit Note **Mushak-6.8** against a local purchase or an import |
 | Stock & production | Batch / expiry tracking with expiry report, stock per location, Production voucher (inputs per Mushak-4.3), Stock Transfer **Mushak-6.5**, Contract Manufacturing **Mushak-6.4**, Input-Output Coefficient **Mushak-4.3**, Unused Raw Materials **Mushak-4.4**, Finished Goods Damage **Mushak-4.5**, Wastage Settlement **Mushak-4.6** |
-| Accounts | Payment, Receipt, Journal and Contra vouchers with bill-wise reference, VDS/TDS deduction lines |
+| Accounts | Cost centres with summary report, Payment, Receipt, Journal and Contra vouchers with bill-wise reference, VDS/TDS deduction lines |
 | VDS | VDS Register, **Mushak-6.6** certificates (issued to suppliers / received from customers) |
 | Treasury | **T.R. Form 6** treasury challans for VAT, SD, VDS, surcharges; each posts its own payment voucher |
 | VAT return | Full **Mushak-9.1** (notes 1-68, sub-forms, challans, declaration, submit and month lock, amended returns), **Mushak-9.3** late submission and **Mushak-9.4** return correction applications |

@@ -197,6 +197,13 @@ function VoucherForm() {
                                 ...orders.map((o) => ({ value: o.id, label: o.number, sub: `${o.party_name} · pending ${fq(o.pending_qty)}${o.reference ? ` · PO ${o.reference}` : ''}` }))]} />
                     </Field>
                 )}
+                {!t.note && lk.cost_centres?.length > 0 && (
+                    <Field label="Cost Centre" error={E('cost_centre_id')}>
+                        <select className="input" value={h.cost_centre_id || ''} onChange={(e) => set('cost_centre_id', e.target.value)}>
+                            <option value="">None</option>{lk.cost_centres.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                        </select>
+                    </Field>
+                )}
                 {slug === 'sales' && lk.price_levels?.length > 0 && (
                     <Field label="Price Level" error={E('price_level_id')}>
                         <select className="input" value={h.price_level_id || ''} onChange={(e) => changeLevel(e.target.value)}>

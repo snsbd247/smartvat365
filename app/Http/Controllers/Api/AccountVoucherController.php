@@ -46,6 +46,7 @@ class AccountVoucherController extends VoucherController
             'lines.*.debit' => 'nullable|numeric|min:0', 'lines.*.credit' => 'nullable|numeric|min:0',
             'lines.*.against_id' => ['nullable', Rule::exists('vouchers', 'id')->where('company_id', $cid)],
             'lines.*.note' => 'nullable|string|max:300',
+            'lines.*.cost_centre_id' => ['nullable', Rule::exists('cost_centres', 'id')->where('company_id', $cid)],
         ]);
         $data['financial_year_id'] = $yearId;
         $data['meta'] = array_filter($data['meta'] ?? [], fn ($x) => $x !== null && $x !== '');

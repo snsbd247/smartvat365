@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.26.0] - 2026-12-15
+### Added
+- **Cost centres**: master (name, category); choose a cost centre per line on payment / receipt / journal / contra, or once on a sales / purchase / import voucher (booked on the sales / purchase ledger). Report **Cost Centre Summary**: income, expense and net per centre for a period, with the ledgers behind each.
+
 ## [0.25.0] - 2026-12-15
 ### Added
 - **Batch and expiry**: stock items can be set to maintain batches; Batches master (batch no, manufacture / expiry date, status). On purchase / import / sales return a new batch no is created with its expiry; a sale or debit note must use an existing batch that is not suspended or expired and holds enough quantity. Batch and expiry print on Mushak-6.3 / 6.7 / 6.8 and the delivery challan. Report **Batch Stock & Expiry** (all, expiring within N days, expired with stock).

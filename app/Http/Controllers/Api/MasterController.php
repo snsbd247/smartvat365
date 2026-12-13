@@ -76,6 +76,9 @@ class MasterController extends Controller
                 'mfg_date' => 'nullable|date', 'expiry_date' => 'nullable|date|after_or_equal:mfg_date',
                 'status' => 'required|in:active,suspended,complete', 'remarks' => 'nullable|string|max:255',
             ]],
+            'cost-centres' => ['model' => \App\Models\CostCentre::class, 'fixed' => [], 'search' => ['name', 'category'], 'with' => [], 'rules' => [
+                'name' => ['required', 'string', 'max:150', $unique('cost_centres')], 'category' => 'nullable|string|max:100', 'is_active' => 'boolean',
+            ]],
             'price-levels' => ['model' => \App\Models\PriceLevel::class, 'fixed' => [], 'search' => ['name'], 'with' => [], 'rules' => [
                 'name' => ['required', 'string', 'max:100', $unique('price_levels')], 'description' => 'nullable|string|max:255', 'is_active' => 'boolean',
             ]],
@@ -177,6 +180,7 @@ class MasterController extends Controller
             'purchase_ledgers' => $ledgers->where('kind', 'purchase')->values(),
             'ledgers' => $ledgers->map->only('id', 'name', 'kind', 'system_key')->values(),
             'branches' => Branch::orderBy('name')->get(['id', 'name']),
+            'cost_centres' => \App\Models\CostCentre::where('is_active', true)->orderBy('name')->get(['id', 'name', 'category']),
             'price_levels' => \App\Models\PriceLevel::where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'custom_houses' => CustomHouse::where('is_active', true)->orderBy('name')->get(['id', 'name', 'code']),
             'locations' => Location::orderBy('name')->get(['id', 'name', 'branch_id']),

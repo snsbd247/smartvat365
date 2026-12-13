@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { VTYPE_SLUG } from './voucherTypes';
 import api, { errorOf } from '../lib/api';
@@ -567,6 +567,44 @@ export function BatchReport() {
                                 </tr>
                             ))}
                         </tbody>
+                    </table>
+                </div>
+            )}
+        </>
+    );
+}
+
+/* ---------------- Cost centre summary ---------------- */
+export function CostCentreReport() {
+    const { me } = useAuth();
+    const fy = fyOf(me);
+    const [p, setP] = useState({ from: fy.start, to: today() < fy.end ? today() : fy.end });
+    const [d, err] = useReport('/reports/cost-centres', p);
+    const [open, setOpen] = useState({});
+    return (
+        <>
+            <PageHeader title="Cost Centre Summary"><ExportBtn name="cost-centres" /><PrintBtn /></PageHeader>
+            <DateRange from={p.from} to={p.to} onChange={setP} />
+            {err ? <div className="card p-4 text-rose-600">{err}</div> : !d ? <Spinner /> : d.length === 0 ? <Empty /> : (
+                <div className="card overflow-x-auto">
+                    <table className="tbl">
+                        <thead><tr><th>Cost Centre</th><th>Category</th><th className="num">Income</th><th className="num">Expense</th><th className="num">Net</th></tr></thead>
+                        <tbody>
+                            {d.map((c) => (
+                                <Fragment key={c.id}>
+                                    <tr className="cursor-pointer font-medium" onClick={() => setOpen({ ...open, [c.id]: !open[c.id] })}>
+                                        <td>{open[c.id] ? '▾' : '▸'} {c.name}</td><td className="text-slate-500">{c.category}</td>
+                                        <td className="num">{money(c.income)}</td><td className="num">{money(c.expense)}</td><td className={`num ${c.net < 0 ? 'text-rose-700' : ''}`}>{amt(c.net)}</td>
+                                    </tr>
+                                    {open[c.id] && c.ledgers.map((l) => (
+                                        <tr key={`${c.id}-${l.id}`} className="text-slate-600"><td className="pl-8">{l.name}</td><td>{l.nature}</td>
+                                            <td className="num">{l.nature === 'income' ? money(l.amount) : ''}</td><td className="num">{l.nature !== 'income' ? money(l.amount) : ''}</td><td></td></tr>
+                                    ))}
+                                </Fragment>
+                            ))}
+                        </tbody>
+                        <tfoot className="bg-slate-50 font-semibold"><tr><td colSpan="2" className="px-3 py-2">Total</td>
+                            <td className="num px-3">{money(d.reduce((a, c) => a + c.income, 0))}</td><td className="num px-3">{money(d.reduce((a, c) => a + c.expense, 0))}</td><td className="num px-3">{amt(d.reduce((a, c) => a + c.net, 0))}</td></tr></tfoot>
                     </table>
                 </div>
             )}

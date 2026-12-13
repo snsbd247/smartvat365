@@ -39,7 +39,7 @@ class AccountVoucherService
             $v->accountLines()->delete();
             foreach (array_values($lines) as $i => $l) {
                 $v->accountLines()->create([
-                    'sl' => $i + 1, 'ledger_id' => $l['ledger_id'],
+                    'sl' => $i + 1, 'ledger_id' => $l['ledger_id'], 'cost_centre_id' => $l['cost_centre_id'] ?? null,
                     'debit' => round((float) ($l['debit'] ?? 0), 2), 'credit' => round((float) ($l['credit'] ?? 0), 2),
                     'against_id' => $l['against_id'] ?? null, 'note' => $l['note'] ?? null,
                 ]);
