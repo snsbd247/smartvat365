@@ -2,6 +2,11 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.12.0] - 2026-12-14
+### Added
+- Input-Output Coefficient (Mushak-4.3): price declaration of a finished good / service with raw materials (qty, wastage %, price), value-addition heads and the proposed price. Draft → submit (rejected when the price is below cost per unit) → cancel. Mushak-4.3 print.
+- Sales Invoice warns when a line rate is below the Mushak-4.3 price in force on the invoice date.
+
 ## [0.11.0] - 2026-12-14
 ### Added
 - Stock Transfer (Mushak-6.5): move goods between stores / branches. Draft → approve (checks stock at the sending location on the date) → cancel (blocked if the receiving location already used the goods). No ledger posting, not in the VAT return. Mushak-6.5 print with sending / receiving branch, value and applicable tax.

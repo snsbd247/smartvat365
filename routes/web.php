@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\MasterController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\StockTransferController;
+use App\Http\Controllers\Api\IoDeclarationController;
 use App\Http\Controllers\Api\TreasuryChallanController;
 use App\Http\Controllers\Api\VdsController;
 use App\Http\Controllers\Api\VatReturnController;
@@ -80,6 +81,17 @@ Route::prefix('api')->group(function () {
         Route::get('reports/trial-balance', [ReportController::class, 'trialBalance']);
         Route::get('reports/outstanding', [ReportController::class, 'outstanding']);
         Route::get('reports/mushak-6-10', [ReportController::class, 'mushak610']);
+        Route::get('io-declarations', [IoDeclarationController::class, 'index']);
+        Route::get('io-declarations/current', [IoDeclarationController::class, 'current']);
+        Route::get('io-declarations/{id}', [IoDeclarationController::class, 'show'])->whereNumber('id');
+        Route::middleware('role:operator')->group(function () {
+            Route::post('io-declarations', [IoDeclarationController::class, 'store']);
+            Route::put('io-declarations/{id}', [IoDeclarationController::class, 'update'])->whereNumber('id');
+        });
+        Route::middleware('role:manager')->group(function () {
+            Route::post('io-declarations/{id}/submit', [IoDeclarationController::class, 'submit'])->whereNumber('id');
+            Route::post('io-declarations/{id}/cancel', [IoDeclarationController::class, 'cancel'])->whereNumber('id');
+        });
         Route::get('stock-transfers', [StockTransferController::class, 'index']);
         Route::get('stock-transfers/stock', [StockTransferController::class, 'stockAt']);
         Route::get('stock-transfers/{id}', [StockTransferController::class, 'show'])->whereNumber('id');

@@ -26,8 +26,16 @@ function VoucherForm() {
     const [h, setH] = useState(null);
     const [lines, setLines] = useState([blankLine()]);
     const [againstList, setAgainstList] = useState([]);
+    const [declared, setDeclared] = useState({});   // Mushak-4.3 price in force per item (sales only)
     const [errs, setErrs] = useState({});
     const [busy, setBusy] = useState(false);
+
+    // Mushak-4.3 price in force on the invoice date
+    const invDate = h?.date;
+    useEffect(() => {
+        if (slug !== 'sales' || !invDate) return;
+        api.get('/io-declarations/current', { params: { date: invDate } }).then((r) => setDeclared(r.data || {}));
+    }, [slug, invDate]);
 
     useEffect(() => {
         (async () => {
@@ -212,7 +220,9 @@ function VoucherForm() {
                                 <td><input className="input" style={{ minWidth: '9rem' }} value={l.description || ''} onChange={(e) => setLine(i, { description: e.target.value })} /></td>
                                 <td><input className="input text-right" style={{ minWidth: '5.5rem' }} type="number" step="any" value={l.qty} onChange={(e) => setLine(i, { qty: e.target.value })} /></td>
                                 <td className="pt-3 text-xs text-slate-500">{l.unit}</td>
-                                <td><input className="input text-right" style={{ minWidth: '6.5rem' }} type="number" step="any" value={l.rate} onChange={(e) => setLine(i, { rate: e.target.value })} /></td>
+                                <td><input className="input text-right" style={{ minWidth: '6.5rem' }} type="number" step="any" value={l.rate} onChange={(e) => setLine(i, { rate: e.target.value })} />
+                                    {declared[l.item_id] && l.rate !== '' && Number(l.rate) + 0.005 < Number(declared[l.item_id].sale_price) && (
+                                        <div className="text-xs text-amber-700" title={declared[l.item_id].number}>Below Mushak-4.3 price {money(declared[l.item_id].sale_price)}</div>)}</td>
                                 <td><input className="input text-right" style={{ minWidth: '5.5rem' }} type="number" step="any" value={l.discount_amount} onChange={(e) => setLine(i, { discount_amount: e.target.value })} /></td>
                                 <td className="num pt-3">{money(calc[i].base)}</td>
                                 {imp && DUTIES.slice(0, 2).map(([k]) => (

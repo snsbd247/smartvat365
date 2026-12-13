@@ -17,6 +17,7 @@ Conventions: every table has `id` (bigint PK). `created_at`/`updated_at` timesta
 - `2026_12_14_000005_import_debit_note_ledger.php`
 - `2026_12_14_000006_item_duty_rates_and_custom_houses.php`
 - `2026_12_14_000007_stock_transfers.php`
+- `2026_12_14_000008_input_output_coefficients.php`
 
 ## account_groups
 
@@ -96,6 +97,38 @@ Bangladesh fiscal year 1 July - 30 June. Voucher numbers restart each year (`/26
 | start_date | date |  |  |
 | end_date | date |  |  |
 | is_active | tinyint(1) |  |  |
+
+## io_declarations
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned |  | companies |
+| financial_year_id | bigint(20) unsigned |  | financial_years |
+| serial | int(10) unsigned |  |  |
+| number | varchar(40) |  |  |
+| date | date |  |  |
+| effective_date | date |  |  |
+| item_id | bigint(20) unsigned |  | items |
+| output_qty | decimal(16,3) |  |  |
+| sale_price | decimal(16,2) |  |  |
+| value_additions | longtext | yes |  |
+| material_cost | decimal(16,2) |  |  |
+| value_addition | decimal(16,2) |  |  |
+| status | varchar(12) |  |  |
+| note | varchar(500) | yes |  |
+| created_by | bigint(20) unsigned | yes | users |
+
+## io_declaration_inputs
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| io_declaration_id | bigint(20) unsigned |  | io_declarations |
+| sl | smallint(5) unsigned |  |  |
+| item_id | bigint(20) unsigned |  | items |
+| qty | decimal(16,4) |  |  |
+| wastage_pct | decimal(6,2) |  |  |
+| rate | decimal(16,2) |  |  |
+| value | decimal(16,2) |  |  |
 
 ## items
 
