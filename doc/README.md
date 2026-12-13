@@ -36,7 +36,7 @@ Open http://127.0.0.1:8000. The seeder creates a demo company and writes the dem
 
 For a real company use `php artisan smartvat:install` (asks for the company and admin details).
 
-Full steps for cPanel and Windows: see [INSTALL.md](INSTALL.md).
+Full steps for cPanel and Windows: see [INSTALL.md](../INSTALL.md).
 
 ## Documentation
 
@@ -49,7 +49,7 @@ Full steps for cPanel and Windows: see [INSTALL.md](INSTALL.md).
 | [database_schema.md](database_schema.md) | Every table and column |
 | [UI.md](UI.md) | Screens, menu, routes and print layouts |
 | [chat_history.md](chat_history.md) | Summary of the requirement discussion |
-| [INSTALL.md](INSTALL.md) | Installation on cPanel and Windows |
+| [INSTALL.md](../INSTALL.md) | Installation on cPanel and Windows |
 
 ## Tech stack
 
