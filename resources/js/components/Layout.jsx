@@ -24,6 +24,8 @@ export const MENU = [
         ['Stock Transfer (6.5)', '/stock-transfers'],
         ['Contract Manufacturing (6.4)', '/contract-challans'],
         ['Unused Raw Materials (4.4)', '/disposals'],
+        ['Finished Goods Damage (4.5)', '/fg-damages'],
+        ['Wastage Settlement (4.6)', '/wastage-settlements'],
         ['Stock Summary', '/reports/stock-summary'],
     ] },
     { title: 'Accounts', items: [

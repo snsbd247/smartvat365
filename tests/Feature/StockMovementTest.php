@@ -51,4 +51,33 @@ class StockMovementTest extends VatTestCase
             'reason' => 'Too many', 'lines' => [['item_id' => $this->ids['raw'], 'qty' => 41, 'rate' => 100]],
         ])->assertStatus(422);
     }
+
+    public function test_finished_goods_damage_writes_off_but_wastage_settlement_does_not(): void
+    {
+        $this->purchase($this->ids['fg'], 10, 600);
+        $done = ['approval_no' => 'A1', 'approval_date' => $this->date(), 'disposal_date' => $this->date()];
+        $base = ['date' => $this->date(), 'branch_id' => $this->ids['branch'], 'location_id' => $this->ids['store'], 'reason' => 'Broken'];
+
+        $fd = $this->postJson('/api/disposals', $base + ['form' => '4.5', 'source' => 'stock', 'lines' => [['item_id' => $this->ids['fg'], 'qty' => 2, 'rate' => 600]]])
+            ->assertCreated()->assertJsonPath('form', '4.5')->json();
+        $this->assertStringStartsWith('FD#000001', $fd['number']);
+        $this->postJson("/api/disposals/{$fd['id']}/apply")->assertOk();
+        $this->postJson("/api/disposals/{$fd['id']}/dispose", $done)->assertOk();
+        $this->assertEquals(8, $this->stock($this->ids['fg']));
+
+        // 4.6 needs a sales invoice and is a register only
+        $this->postJson('/api/disposals', $base + ['form' => '4.6', 'lines' => [['item_id' => $this->ids['fg'], 'qty' => 1, 'rate' => 1]]])
+            ->assertStatus(422)->assertJsonValidationErrors('against_id');
+        $si = $this->postJson('/api/vouchers/sales', $this->salesBody([['item_id' => $this->ids['fg'], 'qty' => 3, 'rate' => 1000, 'sd_rate' => 0, 'vat_rate' => 15]]))->json('id');
+        $this->postJson("/api/vouchers/sales/{$si}/approve")->assertOk();
+        $ws = $this->postJson('/api/disposals', $base + ['form' => '4.6', 'against_id' => $si, 'lines' => [['item_id' => $this->ids['fg'], 'qty' => 3, 'rate' => 1000]]])
+            ->assertCreated()->json();
+        $this->assertStringStartsWith('WS#000001', $ws['number']);
+        $this->postJson("/api/disposals/{$ws['id']}/apply")->assertOk();
+        $this->postJson("/api/disposals/{$ws['id']}/dispose", $done)->assertOk();
+        $this->assertEquals(5, $this->stock($this->ids['fg']));
+
+        $this->getJson('/api/disposals?form=4.5')->assertJsonCount(1);
+        $this->getJson('/api/disposals?form=4.4')->assertJsonCount(0);
+    }
 }

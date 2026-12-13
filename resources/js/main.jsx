@@ -78,6 +78,14 @@ function App() {
                 <Route path="disposals/new" element={<DisposalForm />} />
                 <Route path="disposals/:id" element={<DisposalView />} />
                 <Route path="disposals/:id/edit" element={<DisposalForm />} />
+                <Route path="fg-damages" element={<DisposalList key="4.5" form="4.5" />} />
+                <Route path="fg-damages/new" element={<DisposalForm key="4.5n" form="4.5" />} />
+                <Route path="fg-damages/:id" element={<DisposalView form="4.5" />} />
+                <Route path="fg-damages/:id/edit" element={<DisposalForm key="4.5e" form="4.5" />} />
+                <Route path="wastage-settlements" element={<DisposalList key="4.6" form="4.6" />} />
+                <Route path="wastage-settlements/new" element={<DisposalForm key="4.6n" form="4.6" />} />
+                <Route path="wastage-settlements/:id" element={<DisposalView form="4.6" />} />
+                <Route path="wastage-settlements/:id/edit" element={<DisposalForm key="4.6e" form="4.6" />} />
                 <Route path="stock-transfers" element={<TransferList />} />
                 <Route path="stock-transfers/new" element={<TransferForm />} />
                 <Route path="stock-transfers/:id" element={<TransferView />} />

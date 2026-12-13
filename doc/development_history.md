@@ -75,6 +75,9 @@ SmartVAT365 was built in December 2026 in a series of phases. Each phase was tes
 ## Phase 17 - Automated tests (2026-12-14)
 - `phpunit.xml` points to MySQL `smartvat365_test` (same SQL as production). `tests/Feature/VatTestCase.php` builds a fresh company with `CompanySetup::create`, an admin, a customer, a supplier, a raw material and a finished good. `php artisan test` → 10 passed, 69 assertions.
 
+## Phase 18 - Mushak-4.5 and 4.6 (2026-12-14)
+- `disposals.form` = 4.4 / 4.5 / 4.6; `Disposal::FORMS` holds prefix, allowed sources and whether it moves stock. Only 4.4 and 4.5 reduce stock. One React page set (`Disposal.jsx`) serves all three under `/disposals`, `/fg-damages`, `/wastage-settlements`. Tests: 11 passed.
+
 ## Test approach
 - Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
 - Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.

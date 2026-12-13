@@ -93,7 +93,7 @@ function Book621({ d, from }) {
                             <td className="text-center">{i + 1}</td><td>{dmy(r.date)}</td>
                             <td className="text-right">{qty(oq)}</td><td className="text-right">{money(ov)}</td>
                             {r.vtype === 'DISPOSAL'
-                                ? <td colSpan="16" className="italic"><Link className="no-underline" to={`/disposals/${r.voucher_id}`}>{r.number}</Link> · Unused raw materials disposed (Mushak-4.4) · {qty(Math.abs(r.qty))}</td>
+                                ? <td colSpan="16" className="italic"><Link className="no-underline" to={`/disposals/${r.voucher_id}`}>{r.number}</Link> · Disposed (Mushak-4.4 / 4.5) · {qty(Math.abs(r.qty))}</td>
                                 : <>{purchase ? side(r) : blank(8)}{purchase ? blank(8) : side(r)}</>}
                             <td className="text-right">{qty(r.balance)}</td><td className="text-right">{money(r.stock_value)}</td>
                         </tr>
@@ -150,10 +150,10 @@ export function MushakBook() {
                             {d.rows.map((r, i) => (
                                 <tr key={i} className={r.in_book ? '' : 'text-gray-500 italic'}>
                                     <td className="text-center">{i + 1}</td><td>{dmy(r.date)}</td><td className="text-right">{qty(r.balance - r.qty)}</td>
-                                    <td>{r.in_book ? r.party_name : ({ SALES: 'Sales', PURCHASE: 'Purchase', IMPORT: 'Import', CREDIT_NOTE: 'Sales Return', DEBIT_NOTE: 'Purchase Return', DISPOSAL: 'Disposal (4.4)' })[r.vtype]}</td>
+                                    <td>{r.in_book ? r.party_name : ({ SALES: 'Sales', PURCHASE: 'Purchase', IMPORT: 'Import', CREDIT_NOTE: 'Sales Return', DEBIT_NOTE: 'Purchase Return', DISPOSAL: 'Disposal / Damage' })[r.vtype]}</td>
                                     <td>{r.in_book ? r.party_address : ''}</td><td>{r.in_book ? (r.party_bin || '') : ''}</td>
                                     <td><Link className="no-underline" to={r.vtype === 'DISPOSAL' ? `/disposals/${r.voucher_id}` : `/vouchers/${SLUG[r.vtype]}/${r.voucher_id}`}>{r.challan_no}</Link></td><td>{dmy(r.challan_date)}</td>
-                                    <td>{({ SALES: 'Sales', PURCHASE: 'Purchase', IMPORT: 'Import', CREDIT_NOTE: 'Credit Note', DEBIT_NOTE: 'Debit Note', DISPOSAL: 'Unused Raw Materials (4.4)' })[r.vtype]}</td>
+                                    <td>{({ SALES: 'Sales', PURCHASE: 'Purchase', IMPORT: 'Import', CREDIT_NOTE: 'Credit Note', DEBIT_NOTE: 'Debit Note', DISPOSAL: 'Disposal / Damage (4.4 / 4.5)' })[r.vtype]}</td>
                                     <td className="text-right">{qty(Math.abs(r.qty))}</td>
                                     <td className="text-right">{r.in_book ? money(r.value) : ''}</td>
                                     <td className="text-right">{r.in_book ? money(r.sd) : ''}</td>

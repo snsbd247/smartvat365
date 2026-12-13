@@ -21,6 +21,7 @@ Conventions: every table has `id` (bigint PK). `created_at`/`updated_at` timesta
 - `2026_12_14_000009_sales_orders.php`
 - `2026_12_14_000010_contract_challans.php`
 - `2026_12_14_000011_disposals.php`
+- `2026_12_14_000012_disposal_forms.php`
 
 ## account_groups
 
@@ -142,10 +143,13 @@ Mushak-4.4 unused raw materials. `status`: draft | applied | disposed | cancelle
 | financial_year_id | bigint(20) unsigned |  | financial_years |
 | serial | int(10) unsigned |  |  |
 | number | varchar(40) |  |  |
+| form | varchar(5) |  |  |
+| source | varchar(10) |  |  |
 | date | date |  |  |
 | branch_id | bigint(20) unsigned |  | branches |
 | location_id | bigint(20) unsigned |  | locations |
 | against_id | bigint(20) unsigned | yes | vouchers |
+| transfer_id | bigint(20) unsigned | yes | stock_transfers |
 | reason | varchar(500) |  |  |
 | method | varchar(200) | yes |  |
 | status | varchar(12) |  |  |

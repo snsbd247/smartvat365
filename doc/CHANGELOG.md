@@ -2,6 +2,12 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.18.0] - 2026-12-14
+### Added
+- **Mushak-4.5 Finished Goods Damage** (FD#): from stock, against a sales invoice (goods returned damaged) or a stock transfer (damaged in transit). Apply → approval → disposed; stock is written off on the disposal date.
+- **Mushak-4.6 Wastage Settlement** (WS#): wastage / by-products sold through a sales invoice. Register only: the invoice already moved the stock.
+- Both share the `disposals` table with Mushak-4.4 (new columns `form`, `source`, `transfer_id`; serials per form).
+
 ## [0.17.0] - 2026-12-14
 ### Added
 - Automated feature tests (`tests/Feature`, 10 tests): balanced postings, stock checks, cancel, company isolation, viewer role, sales order pending limit, stock transfer, Mushak-4.4 disposal, Mushak-4.3 price checks. They run on the separate MySQL database `smartvat365_test`.
