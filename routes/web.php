@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\MasterController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\StockTransferController;
+use App\Http\Controllers\Api\ContractChallanController;
 use App\Http\Controllers\Api\SalesOrderController;
 use App\Http\Controllers\Api\IoDeclarationController;
 use App\Http\Controllers\Api\TreasuryChallanController;
@@ -103,6 +104,16 @@ Route::prefix('api')->group(function () {
             Route::post('sales-orders/{id}/approve', [SalesOrderController::class, 'approve'])->whereNumber('id');
             Route::post('sales-orders/{id}/close', [SalesOrderController::class, 'close'])->whereNumber('id');
             Route::post('sales-orders/{id}/cancel', [SalesOrderController::class, 'cancel'])->whereNumber('id');
+        });
+        Route::get('contract-challans', [ContractChallanController::class, 'index']);
+        Route::get('contract-challans/{id}', [ContractChallanController::class, 'show'])->whereNumber('id');
+        Route::middleware('role:operator')->group(function () {
+            Route::post('contract-challans', [ContractChallanController::class, 'store']);
+            Route::put('contract-challans/{id}', [ContractChallanController::class, 'update'])->whereNumber('id');
+        });
+        Route::middleware('role:manager')->group(function () {
+            Route::post('contract-challans/{id}/approve', [ContractChallanController::class, 'approve'])->whereNumber('id');
+            Route::post('contract-challans/{id}/cancel', [ContractChallanController::class, 'cancel'])->whereNumber('id');
         });
         Route::get('stock-transfers', [StockTransferController::class, 'index']);
         Route::get('stock-transfers/stock', [StockTransferController::class, 'stockAt']);

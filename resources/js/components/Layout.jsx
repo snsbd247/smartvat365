@@ -22,6 +22,7 @@ export const MENU = [
         ['Stock Groups', '/masters/item-groups'],
         ['Units', '/masters/units'],
         ['Stock Transfer (6.5)', '/stock-transfers'],
+        ['Contract Manufacturing (6.4)', '/contract-challans'],
         ['Stock Summary', '/reports/stock-summary'],
     ] },
     { title: 'Accounts', items: [

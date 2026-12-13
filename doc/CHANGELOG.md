@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.15.0] - 2026-12-14
+### Added
+- Contract Manufacturing Challan (Mushak-6.4): inputs sent to a contract manufacturer, or produced goods returned to their owner; party, contract no/date, vehicle, items with value. Draft → approve → cancel. A4 portrait print. Register only: no stock or ledger effect.
+
 ## [0.14.0] - 2026-12-14
 ### Added
 - Mushak-6.2.1 Purchase-Sales Book (for traders), item-wise, A4 landscape: opening stock, purchase side, sale side, closing stock with quantity and value.

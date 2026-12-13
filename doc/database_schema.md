@@ -19,6 +19,7 @@ Conventions: every table has `id` (bigint PK). `created_at`/`updated_at` timesta
 - `2026_12_14_000007_stock_transfers.php`
 - `2026_12_14_000008_input_output_coefficients.php`
 - `2026_12_14_000009_sales_orders.php`
+- `2026_12_14_000010_contract_challans.php`
 
 ## account_groups
 
@@ -75,6 +76,48 @@ One row per client company (multi-company in one database).
 | economic_activity | varchar(100) | yes |  |
 | authorized_person | varchar(100) | yes |  |
 | authorized_designation | varchar(100) | yes |  |
+
+## contract_challans
+
+Mushak-6.4 challans. `direction`: send (inputs to contract manufacturer) | return (produced goods back to owner). `status`: draft | approved | cancelled. Number like `CM#000001/26-27`. No stock or ledger effect.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned |  | companies |
+| financial_year_id | bigint(20) unsigned |  | financial_years |
+| serial | int(10) unsigned |  |  |
+| number | varchar(40) |  |  |
+| direction | varchar(10) |  |  |
+| date | date |  |  |
+| issue_time | varchar(10) | yes |  |
+| branch_id | bigint(20) unsigned |  | branches |
+| party_id | bigint(20) unsigned |  | ledgers |
+| party_name | varchar(200) |  |  |
+| party_address | varchar(300) | yes |  |
+| party_bin | varchar(20) | yes |  |
+| contract_no | varchar(100) | yes |  |
+| contract_date | date | yes |  |
+| vehicle_no | varchar(100) | yes |  |
+| note | varchar(500) | yes |  |
+| status | varchar(12) |  |  |
+| total_qty | decimal(16,3) |  |  |
+| total_value | decimal(16,2) |  |  |
+| created_by | bigint(20) unsigned | yes | users |
+
+## contract_challan_lines
+
+Items on a contract manufacturing challan.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| contract_challan_id | bigint(20) unsigned |  | contract_challans |
+| sl | smallint(5) unsigned |  |  |
+| item_id | bigint(20) unsigned |  | items |
+| description | varchar(300) | yes |  |
+| qty | decimal(16,3) |  |  |
+| rate | decimal(16,2) |  |  |
+| value | decimal(16,2) |  |  |
+| remarks | varchar(200) | yes |  |
 
 ## custom_houses
 

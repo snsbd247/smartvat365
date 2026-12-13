@@ -64,12 +64,15 @@ SmartVAT365 was built in December 2026 in a series of phases. Each phase was tes
 ## Phase 14 - Mushak-6.2.1 (2026-12-14)
 - `GET /api/reports/mushak/6.2.1`; `Book621` in `Reports.jsx`. Tested RM-001 for December: opening 1,000 = 1,55,000; + PL 500 = 2,35,000; + IP 1,000 (AV 1,50,000 + CD 7,500) = 3,92,500; − DN 100 @157 = 3,76,800 (matches Stock Summary average 157).
 
+## Phase 15 - Mushak-6.4 (2026-12-14)
+- Tables `contract_challans`, `contract_challan_lines`; `ContractChallanController`; pages in `ContractChallan.jsx` (menu Stock). Number `CM#000001/26-27`. Tested: 200 kg RM-001 @157 = 31,400 sent to a supplier; bad type / bank ledger as party / no lines rejected; approved challan cannot be edited.
+
 ## Test approach
 - Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
 - Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.
 
 ## Known gaps / next steps
 - Price levels, POS.
-- 6.4 contract manufacturing, 9.3/9.4, service-sector forms.
+- 9.3/9.4, service-sector forms.
 - PDF export (use the browser's Print → Save as PDF); automated tests; VDS refund/correction; treasury reconciliation report.
 - Enforce the 30% limit for notes 56/57; test carry-forward across months.

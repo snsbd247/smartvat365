@@ -12,6 +12,7 @@ import { LedgerStatement, Mushak610, MushakBook, Outstanding, StockSummary, Tria
 import { ChangePassword, CompanySettings, Users, Years } from './pages/Settings';
 import { IoForm, IoList, IoView } from './pages/IoDeclaration';
 import { OrderForm, OrderList, OrderView } from './pages/SalesOrder';
+import { ContractForm, ContractList, ContractView } from './pages/ContractChallan';
 import { TransferForm, TransferList, TransferView } from './pages/StockTransfer';
 import { TreasuryForm, TreasuryList, TreasuryView } from './pages/Treasury';
 import { VatReturnEdit, VatReturnList, VatReturnPrint } from './pages/VatReturn';
@@ -68,6 +69,10 @@ function App() {
                 <Route path="io-declarations/new" element={<IoForm />} />
                 <Route path="io-declarations/:id" element={<IoView />} />
                 <Route path="io-declarations/:id/edit" element={<IoForm />} />
+                <Route path="contract-challans" element={<ContractList />} />
+                <Route path="contract-challans/new" element={<ContractForm />} />
+                <Route path="contract-challans/:id" element={<ContractView />} />
+                <Route path="contract-challans/:id/edit" element={<ContractForm />} />
                 <Route path="stock-transfers" element={<TransferList />} />
                 <Route path="stock-transfers/new" element={<TransferForm />} />
                 <Route path="stock-transfers/:id" element={<TransferView />} />
