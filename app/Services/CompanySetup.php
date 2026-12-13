@@ -51,6 +51,8 @@ class CompanySetup
         ['Advance Income Tax (AIT) Paid', 'Duties & Taxes (Assets)', 'vat', 'ait_paid'],
         ['TDS Payable', 'Duties & Taxes', 'vat', 'tds_payable'],
         ['Customs Duty Payable', 'Current Liabilities', 'general', 'customs_payable'],
+        // duties paid on imported goods that are sent back to the foreign supplier
+        ['Import Duty on Returned Goods', 'Indirect Expenses', 'general', 'import_duty_loss'],
     ];
 
     public const UNITS = [['Pcs', null], ['Kg', null], ['Ltr', null], ['Box', null],

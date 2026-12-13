@@ -237,7 +237,9 @@ class ReportController extends Controller
         $billIds = $bills->pluck('id');
         // credit / debit notes reduce the invoice they are issued against
         $notes = Voucher::where('vtype', $noteType)->whereIn('against_id', $billIds)->where('status', '!=', 'cancelled')
-            ->where('date', '<=', $asOn)->groupBy('against_id')->selectRaw('against_id, SUM(net_amount) a')->pluck('a', 'against_id');
+            ->where('date', '<=', $asOn)->groupBy('against_id')
+            // an import debit note gives back only the assessable value to the supplier
+            ->selectRaw("against_id, SUM(CASE WHEN supply_type = 'import' THEN total_value + add_amount - less_amount ELSE net_amount END) a")->pluck('a', 'against_id');
         $settled = \App\Models\AccountLine::query()->join('vouchers as v', 'v.id', '=', 'account_lines.voucher_id')
             ->where('v.status', '!=', 'cancelled')->where('v.date', '<=', $asOn)->whereIn('account_lines.against_id', $billIds)
             ->groupBy('account_lines.against_id')

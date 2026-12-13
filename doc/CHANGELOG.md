@@ -2,6 +2,12 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.7.0] - 2026-12-14
+### Added
+- Import Debit Note: a Debit Note (Mushak-6.8) can now be issued against an Import Purchase. Duty rates are taken from the Bill of Entry; the supplier owes back the assessable value; the input VAT credit is reversed (Mushak-9.1 note 26); CD/RD/SD/VAT paid at customs go to the new system ledger "Import Duty on Returned Goods"; AT/AIT stay as advance taxes.
+- Mushak-6.8 print shows the Bill of Entry and an import duty summary for import returns.
+- Party Outstanding and bill-wise reference count an import debit note at its assessable value.
+
 ## [0.6.0] - 2026-12-14
 ### Added
 - Party Outstanding report (receivable / payable) with bill-wise dues, ageing buckets 0-30 / 31-60 / 61-90 / 91-180 / 180+, opening/on-account column, credit-limit flag, print.

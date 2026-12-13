@@ -122,7 +122,7 @@ class AccountVoucherController extends VoucherController
     {
         $id = (int) $r->validate(['ledger_id' => 'required|integer'])['ledger_id'];
         $bills = Voucher::whereIn('vtype', Voucher::BILLS)->where('party_id', $id)->where('status', '!=', 'cancelled')
-            ->orderBy('date')->get(['id', 'vtype', 'number', 'date', 'net_amount', 'total_value']);
+            ->orderBy('date')->get(['id', 'vtype', 'number', 'date', 'net_amount', 'total_value', 'supply_type', 'add_amount', 'less_amount']);
         $settled = AccountLine::query()->join('vouchers as v', 'v.id', '=', 'account_lines.voucher_id')
             ->where('v.status', '!=', 'cancelled')->whereIn('account_lines.against_id', $bills->pluck('id'))
             ->when($r->query('except'), fn ($q, $x) => $q->where('v.id', '!=', $x))
@@ -131,7 +131,9 @@ class AccountVoucherController extends VoucherController
 
         return $bills->map(function ($b) use ($settled) {
             // amount owed on an import bill is the supplier's part (assessable value), not the duties
-            $amount = $b->vtype === Voucher::IMPORT ? (float) $b->total_value : (float) $b->net_amount;
+            $amount = $b->vtype === Voucher::IMPORT ? (float) $b->total_value
+                : ($b->vtype === Voucher::DEBIT_NOTE && $b->supply_type === 'import'
+                    ? (float) $b->total_value + (float) $b->add_amount - (float) $b->less_amount : (float) $b->net_amount);
             $s = $settled[$b->id] ?? null;
             $paid = $s ? (in_array($b->vtype, [Voucher::SALES, Voucher::DEBIT_NOTE], true) ? $s->cr - $s->dr : $s->dr - $s->cr) : 0;
 

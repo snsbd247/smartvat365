@@ -105,7 +105,8 @@ class VoucherService
             $calc = [];
             foreach (array_values($lines) as $i => $l) {
                 $item = Item::findOrFail($l['item_id']);
-                $row = self::calcLine($l, $purchaseSide, ! empty($cfg['import']));
+                $import = ! empty($cfg['import']) || ($vtype === Voucher::DEBIT_NOTE && ($header['supply_type'] ?? $v->supply_type) === 'import');
+                $row = self::calcLine($l, $purchaseSide, $import);
                 $row['sl'] = $i + 1;
                 $row['description'] = $l['description'] ?? $item->description;
                 $row['stock_qty'] = $item->item_type === 'service' ? 0 : $l['qty'] * $cfg['stock'];
@@ -199,6 +200,19 @@ class VoucherService
                 $rows = $v->accountLines()->get()->map(fn ($l) => [$l->ledger_id, (float) $l->debit, (float) $l->credit])->all();
                 break;
             case Voucher::DEBIT_NOTE: // purchase return
+                if ($v->supply_type === 'import') {
+                    // goods go back abroad: the supplier owes back the assessable value; the input VAT credit is
+                    // reversed; CD/RD/SD/VAT paid at customs are not refunded here, so they become an expense.
+                    // AT and AIT stay as advance taxes.
+                    $cost = $v->total_value + $v->total_cd + $v->total_rd + $v->total_sd + ($v->total_vat - $v->total_rebate) + $adj;
+                    $rows = [
+                        [$v->party_id, $v->total_value + $adj, 0],
+                        [Ledger::system('import_duty_loss')->id, $v->total_cd + $v->total_rd + $v->total_sd + $v->total_vat, 0],
+                        [$v->account_ledger_id, 0, $cost],
+                        [$vatIn->id, 0, $v->total_rebate],
+                    ];
+                    break;
+                }
                 $cost = $v->total_amount - $v->total_rebate + $adj;
                 $rows = [
                     [$v->party_id, $v->net_amount, 0],

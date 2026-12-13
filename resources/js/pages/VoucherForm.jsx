@@ -33,7 +33,12 @@ function VoucherForm() {
         (async () => {
             const { data: L } = await api.get('/lookups');
             setLk(L);
-            if (t.against) api.get(`/vouchers/${t.against}`, { params: { status: 'approved' } }).then((r) => setAgainstList(r.data));
+            if (t.against) {
+                // a debit note can return goods of a local purchase or of an import
+                const from = slug === 'debit-note' ? ['purchase', 'import'] : [t.against];
+                Promise.all(from.map((s) => api.get(`/vouchers/${s}`, { params: { status: 'approved' } })))
+                    .then((rs) => setAgainstList(rs.flatMap((r) => r.data)));
+            }
             if (id) {
                 const { data: v } = await api.get(`/vouchers/${slug}/${id}`);
                 if (v.status !== 'draft') { toast('Only draft vouchers can be edited', 'error'); nav(`/vouchers/${slug}/${id}`); return; }
@@ -75,12 +80,17 @@ function VoucherForm() {
     const pickAgainst = async (val) => {
         set('against_id', val);
         if (!val) return;
-        const { data: v } = await api.get(`/vouchers/${t.against}/${val}`);
-        setH((x) => ({ ...x, against_id: val, party_id: v.party_id, party_name: v.party_name, party_address: v.party_address, party_bin: v.party_bin, account_ledger_id: v.account_ledger_id }));
-        setLines(v.lines.map((l) => ({ ...blankLine(), item_id: l.item_id, description: l.description, qty: l.qty, rate: l.rate, discount_amount: l.discount_amount, sd_rate: l.sd_rate, vat_rate: l.vat_rate, rebatable: l.rebatable, unit: l.item?.unit?.name })));
+        const src = againstList.find((x) => String(x.id) === String(val));
+        const { data: v } = await api.get(`/vouchers/${src?.vtype === 'IMPORT' ? 'import' : t.against}/${val}`);
+        setH((x) => ({ ...x, against_id: val, party_id: v.party_id, party_name: v.party_name, party_address: v.party_address, party_bin: v.party_bin, account_ledger_id: v.account_ledger_id,
+            supply_type: v.vtype === 'IMPORT' ? 'import' : 'local' }));
+        setLines(v.lines.map((l) => ({ ...blankLine(), item_id: l.item_id, description: l.description, qty: l.qty, rate: l.rate, discount_amount: l.discount_amount, sd_rate: l.sd_rate, vat_rate: l.vat_rate,
+            cd_rate: l.cd_rate, rd_rate: l.rd_rate, at_rate: l.at_rate, ait_rate: l.ait_rate, rebatable: l.rebatable, unit: l.item?.unit?.name })));
     };
 
-    const calc = lines.map((l) => (t.imp ? calcImportLine(l) : calcLine(l, t.purchaseSide)));
+    // import debit note: same duty maths as the import it returns
+    const imp = t.imp || (slug === 'debit-note' && h.supply_type === 'import');
+    const calc = lines.map((l) => (imp ? calcImportLine(l) : calcLine(l, t.purchaseSide)));
     const setMeta = (k, v) => setH((x) => ({ ...x, meta: { ...(x.meta || {}), [k]: v } }));
     const tot = (k) => round2(calc.reduce((a, c) => a + c[k], 0));
     const totalAmount = tot('net');
@@ -118,9 +128,9 @@ function VoucherForm() {
                     <select className="input" value={h.location_id} onChange={(e) => set('location_id', e.target.value)}>{lk.locations.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
                 </Field>
                 {t.against && (
-                    <Field label={`Against ${t.against === 'sales' ? 'Sales Invoice' : 'Purchase'}`} required error={E('against_id')} className="md:col-span-2">
+                    <Field label={`Against ${t.against === 'sales' ? 'Sales Invoice' : 'Purchase / Import'}`} required error={E('against_id')} className="md:col-span-2">
                         <SearchSelect value={h.against_id} onChange={pickAgainst}
-                            options={againstList.map((v) => ({ value: v.id, label: v.number, sub: `${v.party_name} · ${money(v.net_amount)}` }))} />
+                            options={againstList.map((v) => ({ value: v.id, label: v.number, sub: `${v.vtype === 'IMPORT' ? `Import · BE ${v.supplier_challan_no || ''} · ` : ''}${v.party_name} · ${money(v.net_amount)}` }))} />
                     </Field>
                 )}
                 <Field label={t.partyLabel} required error={E('party_id')} className="md:col-span-2">
@@ -173,13 +183,13 @@ function VoucherForm() {
             </div>
 
             <div className="card mb-3 overflow-x-auto">
-                <table className={`tbl ${t.imp ? 'min-w-[1800px]' : 'min-w-[1350px]'}`}>
+                <table className={`tbl ${imp ? 'min-w-[1800px]' : 'min-w-[1350px]'}`}>
                     <thead><tr>
                         <th className="w-8">SL</th><th className="w-72">Item</th><th>Description</th><th className="num w-24">Qty</th><th className="w-14">Unit</th>
-                        <th className="num w-28">Rate</th><th className="num w-24">Discount</th><th className="num w-28">{t.imp ? 'Assessable Value' : 'Value'}</th>
-                        {t.imp && DUTIES.slice(0, 2).map(([k, l]) => <th key={k} className="num w-24">{l} %</th>)}
+                        <th className="num w-28">Rate</th><th className="num w-24">Discount</th><th className="num w-28">{imp ? 'Assessable Value' : 'Value'}</th>
+                        {imp && DUTIES.slice(0, 2).map(([k, l]) => <th key={k} className="num w-24">{l} %</th>)}
                         <th className="num w-16">SD %</th><th className="num w-24">SD</th><th className="num w-16">VAT %</th><th className="num w-24">VAT</th>
-                        {t.imp && DUTIES.slice(2).map(([k, l]) => <th key={k} className="num w-24">{l} %</th>)}
+                        {imp && DUTIES.slice(2).map(([k, l]) => <th key={k} className="num w-24">{l} %</th>)}
                         {t.purchaseSide && <th className="w-16 text-center">Rebate</th>}
                         <th className="num w-28">Net</th><th className="w-8"></th>
                     </tr></thead>
@@ -197,7 +207,7 @@ function VoucherForm() {
                                 <td><input className="input text-right" style={{ minWidth: '6.5rem' }} type="number" step="any" value={l.rate} onChange={(e) => setLine(i, { rate: e.target.value })} /></td>
                                 <td><input className="input text-right" style={{ minWidth: '5.5rem' }} type="number" step="any" value={l.discount_amount} onChange={(e) => setLine(i, { discount_amount: e.target.value })} /></td>
                                 <td className="num pt-3">{money(calc[i].base)}</td>
-                                {t.imp && DUTIES.slice(0, 2).map(([k]) => (
+                                {imp && DUTIES.slice(0, 2).map(([k]) => (
                                     <td key={k}>
                                         <input className="input text-right" style={{ minWidth: '4.5rem' }} type="number" step="any" value={l[`${k}_rate`]} onChange={(e) => setLine(i, { [`${k}_rate`]: e.target.value })} />
                                         <div className="mt-0.5 text-right text-xs text-slate-500">{money(calc[i][k])}</div>
@@ -207,7 +217,7 @@ function VoucherForm() {
                                 <td className="num pt-3">{money(calc[i].sd)}</td>
                                 <td><input className="input text-right" style={{ minWidth: '4.5rem' }} type="number" step="any" value={l.vat_rate} onChange={(e) => setLine(i, { vat_rate: e.target.value })} /></td>
                                 <td className="num pt-3">{money(calc[i].vat)}</td>
-                                {t.imp && DUTIES.slice(2).map(([k]) => (
+                                {imp && DUTIES.slice(2).map(([k]) => (
                                     <td key={k}>
                                         <input className="input text-right" style={{ minWidth: '4.5rem' }} type="number" step="any" value={l[`${k}_rate`]} onChange={(e) => setLine(i, { [`${k}_rate`]: e.target.value })} />
                                         <div className="mt-0.5 text-right text-xs text-slate-500">{money(calc[i][k])}</div>
@@ -224,10 +234,10 @@ function VoucherForm() {
                             <td colSpan="3" className="px-3 py-2"><button className="btn-light" onClick={() => setLines((ls) => [...ls, blankLine()])}>+ Add line</button></td>
                             <td className="num px-3">{fq(lines.reduce((a, l) => a + (+l.qty || 0), 0))}</td><td colSpan="3"></td>
                             <td className="num px-3">{money(tot('base'))}</td>
-                            {t.imp && DUTIES.slice(0, 2).map(([k]) => <td key={k} className="num px-3 text-xs">{money(tot(k))}</td>)}
+                            {imp && DUTIES.slice(0, 2).map(([k]) => <td key={k} className="num px-3 text-xs">{money(tot(k))}</td>)}
                             <td></td><td className="num px-3">{money(tot('sd'))}</td><td></td>
                             <td className="num px-3">{money(tot('vat'))}</td>
-                            {t.imp && DUTIES.slice(2).map(([k]) => <td key={k} className="num px-3 text-xs">{money(tot(k))}</td>)}{t.purchaseSide && <td className="num px-3 text-xs">{money(tot('rebate'))}</td>}
+                            {imp && DUTIES.slice(2).map(([k]) => <td key={k} className="num px-3 text-xs">{money(tot(k))}</td>)}{t.purchaseSide && <td className="num px-3 text-xs">{money(tot('rebate'))}</td>}
                             <td className="num px-3">{money(totalAmount)}</td><td></td>
                         </tr>
                     </tfoot>

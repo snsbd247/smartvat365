@@ -35,12 +35,16 @@ SmartVAT365 was built in December 2026 in a series of phases. Each phase was tes
 ## Phase 6 - Party Outstanding (2026-12-14)
 - Receivable/payable as on a date with bill-wise dues, ageing buckets, opening/on-account column, advances, credit-limit flag, print.
 
+## Phase 7 - Import Debit Note (2026-12-14)
+- Debit Note against Import Purchase (`against` = PURCHASE or IMPORT; `supply_type = import` marks it). Duty rates forced from the original Bill of Entry lines.
+- Posting: Dr supplier (AV), Dr Import Duty on Returned Goods (CD+RD+SD+VAT), Cr purchase (landed cost), Cr VAT Input (rebate). Tested: 100 of 1,000 kg returned → AV 15,000, CD 750, VAT 2,362.50; note 26 = 2,362.50; trial balance unchanged apart from the known opening difference.
+
 ## Test approach
 - Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
 - Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.
 
 ## Known gaps / next steps
-- Import Debit Note; Custom House master; default CD/RD/AT/AIT rates per item.
+- Custom House master; default CD/RD/AT/AIT rates per item.
 - Sales Order → Challan → Invoice chain, price levels, POS.
 - Mushak 4.3 (input-output coefficient), 6.4/6.5 transfers, 6.10, 9.3/9.4, service-sector forms.
 - PDF/Excel export; automated tests; VDS refund/correction; treasury reconciliation report.

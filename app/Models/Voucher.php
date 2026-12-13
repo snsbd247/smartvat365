@@ -25,7 +25,7 @@ class Voucher extends Model
         self::SALES => ['prefix' => 'SI', 'stock' => -1, 'party' => 'customer', 'account' => 'sales', 'title' => 'Sales Invoice (Mushak-6.3)'],
         self::PURCHASE => ['prefix' => 'PL', 'stock' => 1, 'party' => 'supplier', 'account' => 'purchase', 'title' => 'Local Purchase'],
         self::CREDIT_NOTE => ['prefix' => 'CN', 'stock' => 1, 'party' => 'customer', 'account' => 'sales', 'title' => 'Credit Note (Mushak-6.7)', 'against' => self::SALES],
-        self::DEBIT_NOTE => ['prefix' => 'DN', 'stock' => -1, 'party' => 'supplier', 'account' => 'purchase', 'title' => 'Debit Note (Mushak-6.8)', 'against' => self::PURCHASE],
+        self::DEBIT_NOTE => ['prefix' => 'DN', 'stock' => -1, 'party' => 'supplier', 'account' => 'purchase', 'title' => 'Debit Note (Mushak-6.8)', 'against' => [self::PURCHASE, self::IMPORT]],
         self::IMPORT => ['prefix' => 'IP', 'stock' => 1, 'party' => 'supplier', 'account' => 'purchase', 'title' => 'Import Purchase', 'import' => true],
         // accounting vouchers (no items): lines are in account_lines
         self::PAYMENT => ['prefix' => 'PV', 'accounts' => true, 'title' => 'Payment Voucher'],

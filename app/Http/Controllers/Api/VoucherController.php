@@ -64,7 +64,7 @@ class VoucherController extends Controller
         if ($a = $this->accounts($slug)) return $a->show($slug, $id);
         return Voucher::where('vtype', $this->type($slug))
             ->with(['lines.item.unit', 'party', 'accountLedger:id,name', 'dutyLedger:id,name', 'branch', 'location:id,name',
-                'against:id,number,date', 'creator:id,name', 'approver:id,name', 'company', 'financialYear'])
+                'against:id,vtype,number,date,supplier_challan_no,supplier_challan_date', 'creator:id,name', 'approver:id,name', 'company', 'financialYear'])
             ->findOrFail($id);
     }
 
@@ -83,7 +83,7 @@ class VoucherController extends Controller
             'party_id' => ['required', Rule::exists('ledgers', 'id')->where('company_id', $cid)->where('kind', $cfg['party'])],
             'account_ledger_id' => ['required', Rule::exists('ledgers', 'id')->where('company_id', $cid)->where('kind', $cfg['account'])],
             'against_id' => [isset($cfg['against']) ? 'required' : 'nullable',
-                Rule::exists('vouchers', 'id')->where('company_id', $cid)->where('vtype', $cfg['against'] ?? '-')],
+                Rule::exists('vouchers', 'id')->where('company_id', $cid)->whereIn('vtype', (array) ($cfg['against'] ?? ['-']))],
             'party_name' => 'nullable|string|max:200', 'party_address' => 'nullable|string|max:300',
             'party_bin' => 'nullable|string|max:20', 'party_nid' => 'nullable|string|max:30',
             'supplier_challan_no' => 'nullable|string|max:60', 'supplier_challan_date' => 'nullable|date',
@@ -131,6 +131,21 @@ class VoucherController extends Controller
             }
             if ((int) $orig->party_id !== (int) $data['party_id']) {
                 throw ValidationException::withMessages(['party_id' => 'Party must be the same as on the original invoice.']);
+            }
+            if ($vtype === Voucher::DEBIT_NOTE) {
+                // returning imported goods: same assessable value basis and duty rates as the Bill of Entry
+                $isImport = $orig->vtype === Voucher::IMPORT;
+                $data['supply_type'] = $isImport ? 'import' : 'local';
+                if ($isImport) {
+                    foreach ($data['lines'] as &$l) {
+                        $o = $orig->lines->firstWhere('item_id', $l['item_id']);
+                        if ($o) {
+                            foreach (['cd_rate', 'rd_rate', 'sd_rate', 'vat_rate', 'at_rate', 'ait_rate'] as $k) $l[$k] = (float) $o->$k;
+                            $l['rebatable'] = (bool) $o->rebatable;
+                        }
+                    }
+                    unset($l);
+                }
             }
             $already = \App\Models\VoucherLine::query()
                 ->join('vouchers', 'vouchers.id', '=', 'voucher_lines.voucher_id')

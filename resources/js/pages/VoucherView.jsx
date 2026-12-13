@@ -5,7 +5,7 @@ import { useAuth } from '../lib/auth';
 import { dmy, money, qty, takaInWords } from '../lib/format';
 import { useToast } from '../lib/toast';
 import { PageHeader, Spinner, StatusBadge } from '../components/ui';
-import { VTYPES } from './voucherTypes';
+import { VTYPES, VTYPE_SLUG } from './voucherTypes';
 
 const pct = (v) => Number(v).toString() + '%';
 const time12 = (t) => {
@@ -119,6 +119,7 @@ function NoteForm({ v, form }) {
     const c = v.company;
     const credit = form === '6.7';
     const ag = v.against;
+    const imp = v.supply_type === 'import' && !credit;   // goods of an import returned to the foreign supplier
     return (
         <div className="print-sheet">
             <GovHeader form={form} title={credit ? 'CREDIT NOTE' : 'DEBIT NOTE'} rule={`See clause (${credit ? 'g' : 'h'}) of sub-rule (1) of rule 40`} />
@@ -140,7 +141,7 @@ function NoteForm({ v, form }) {
                 <thead>
                     <tr>
                         <th rowSpan="2">SL No</th>
-                        <th colSpan="2">{credit ? 'Tax Invoice' : 'Purchase Invoice'}</th>
+                        <th colSpan="2">{credit ? 'Tax Invoice' : imp ? 'Bill of Entry' : 'Purchase Invoice'}</th>
                         <th rowSpan="2">Reason for Return</th>
                         <th rowSpan="2">Description of Goods</th>
                         <th colSpan="4">Supply as Stated in the Invoice</th>
@@ -158,7 +159,7 @@ function NoteForm({ v, form }) {
                         return (
                             <tr key={l.id}>
                                 <td className="text-center">{l.sl}</td>
-                                <td>{ag?.number}</td><td>{dmy(ag?.date)}</td><td>{v.reason}</td><td>{l.item.name}</td>
+                                <td>{imp ? <>{ag?.supplier_challan_no}<div className="text-[10px]">{ag?.number}</div></> : ag?.number}</td><td>{dmy(imp ? ag?.supplier_challan_date || ag?.date : ag?.date)}</td><td>{v.reason}</td><td>{l.item.name}</td>
                                 <td className="text-right">{orig ? money(orig.base_amount) : ''}</td>
                                 <td className="text-right">{orig ? qty(orig.qty) : ''}</td>
                                 <td className="text-right">{orig ? money(orig.vat_amount) : ''}</td>
@@ -177,6 +178,13 @@ function NoteForm({ v, form }) {
                     </tr>
                 </tbody>
             </table>
+            {imp && (
+                <div className="mt-2 text-xs">
+                    Import duties on the returned goods (assessable value {money(v.total_value)}): CD {money(v.total_cd)}, RD {money(v.total_rd)}, SD {money(v.total_sd)},
+                    VAT {money(v.total_vat)} (input credit reversed {money(v.total_rebate)}), AT {money(v.total_at)}, AIT {money(v.total_ait)}.
+                    Amount due back from the supplier: {money(Number(v.total_value) + Number(v.add_amount) - Number(v.less_amount))}.
+                </div>
+            )}
             <Signature company={c} />
         </div>
     );
@@ -302,7 +310,7 @@ export default function VoucherView() {
     const load = async () => {
         const { data } = await api.get(`/vouchers/${slug}/${id}`);
         if (data.against_id && t.against) {
-            data.against = (await api.get(`/vouchers/${t.against}/${data.against_id}`)).data;
+            data.against = (await api.get(`/vouchers/${VTYPE_SLUG[data.against?.vtype] || t.against}/${data.against_id}`)).data;
         }
         setV(data);
     };

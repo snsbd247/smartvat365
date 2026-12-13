@@ -30,7 +30,7 @@ companies ─┬─ users
 | PURCHASE | PL | voucher_lines | +1 | supplier |
 | IMPORT | IP | voucher_lines (+CD/RD/AT/AIT) | +1 | supplier |
 | CREDIT_NOTE | CN | voucher_lines, `against_id` = SALES | +1 | customer |
-| DEBIT_NOTE | DN | voucher_lines, `against_id` = PURCHASE | -1 | supplier |
+| DEBIT_NOTE | DN | voucher_lines, `against_id` = PURCHASE or IMPORT (`supply_type = import`) | -1 | supplier |
 | PAYMENT / RECEIPT / JOURNAL / CONTRA | PV / RV / JV / CV | account_lines | - | - |
 
 - Numbers: `PREFIX#000001/26-27`, serial per type per financial year (`VoucherService::number`, row lock on max serial).
@@ -44,6 +44,7 @@ companies ─┬─ users
   - Sales: Dr party net / Cr sales value / Cr VAT Output / Cr SD Payable.
   - Purchase: Dr purchase (+SD, +non-rebatable VAT) / Dr VAT Input (rebate) / Cr party.
   - Import: Dr purchase (AV+CD+RD+SD+non-rebate VAT) / Dr VAT Input / Dr AT Paid / Dr AIT Paid; Cr foreign supplier (AV) / Cr duties-paid-by ledger or Customs Duty Payable (all duties).
+  - Import debit note: Dr supplier (AV) / Dr Import Duty on Returned Goods (CD+RD+SD+VAT) / Cr purchase (landed cost) / Cr VAT Input (rebate).
   - Account vouchers: each `account_lines` row becomes one entry; total Dr = total Cr is validated.
 - Reports (ledger, trial balance, outstanding) read `ledger_entries`; stock reads `voucher_lines.stock_qty`.
 

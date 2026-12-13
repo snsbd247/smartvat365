@@ -14,6 +14,7 @@ Conventions: every table has `id` (bigint PK). `created_at`/`updated_at` timesta
 - `2026_12_14_000002_create_vat_returns.php`
 - `2026_12_14_000003_import_and_account_vouchers.php`
 - `2026_12_14_000004_vds_and_treasury.php`
+- `2026_12_14_000005_import_debit_note_ledger.php`
 
 
 ## account_groups
@@ -119,7 +120,7 @@ Stock groups (tree).
 
 ## ledgers
 
-All ledgers incl. customers/suppliers/cash/bank. `kind`: general | customer | supplier | cash | bank | sales | purchase | vat. `system_key` marks system ledgers: vat_output, vat_input, sd_payable, vds_receivable, vds_payable, at_paid, ait_paid, tds_payable, customs_payable. `party_type`: registered | enlisted | unregistered | export.
+All ledgers incl. customers/suppliers/cash/bank. `kind`: general | customer | supplier | cash | bank | sales | purchase | vat. `system_key` marks system ledgers: vat_output, vat_input, sd_payable, vds_receivable, vds_payable, at_paid, ait_paid, tds_payable, customs_payable, import_duty_loss. `party_type`: registered | enlisted | unregistered | export.
 
 | Column | Type | Null | References |
 |---|---|---|---|
