@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AccountGroup;
 use App\Models\Branch;
 use App\Models\Company;
+use App\Models\CustomHouse;
 use App\Models\FinancialYear;
 use App\Models\Ledger;
 use App\Models\Location;
@@ -55,6 +56,10 @@ class CompanySetup
         ['Import Duty on Returned Goods', 'Indirect Expenses', 'general', 'import_duty_loss'],
     ];
 
+    /** Common customs stations; codes are left for the user to fill in. */
+    public const CUSTOM_HOUSES = ['Custom House Chattogram', 'Custom House Dhaka', 'Custom House ICD Kamalapur',
+        'Custom House Benapole', 'Custom House Mongla', 'Custom House Pangaon'];
+
     public const UNITS = [['Pcs', null], ['Kg', null], ['Ltr', null], ['Box', null],
         ['Carton', null], ['Mtr', null], ['Set', null], ['Service', null]];
 
@@ -89,6 +94,11 @@ class CompanySetup
                 $u = new Unit(['name' => $name, 'name_bn' => $bn]);
                 $u->company_id = $cid;
                 $u->save();
+            }
+            foreach (self::CUSTOM_HOUSES as $name) {
+                $h = new CustomHouse(['name' => $name]);
+                $h->company_id = $cid;
+                $h->save();
             }
             $b = new Branch(['name' => 'Head Office', 'address' => $c->address, 'bin' => $c->bin, 'is_head_office' => true]);
             $b->company_id = $cid;

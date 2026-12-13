@@ -51,6 +51,8 @@ export const MASTERS = {
             { name: 'hs_code', label: 'HS / Service Code' },
             { name: 'sale_price', label: 'Sale Price', type: 'number' }, { name: 'purchase_price', label: 'Purchase Price', type: 'number' },
             { name: 'sd_rate', label: 'SD %', type: 'number', default: 0 }, { name: 'vat_rate', label: 'VAT %', type: 'number', default: 15 },
+            { name: 'cd_rate', label: 'Import CD %', type: 'number', default: 0 }, { name: 'rd_rate', label: 'Import RD %', type: 'number', default: 0 },
+            { name: 'at_rate', label: 'Import AT %', type: 'number', default: 0 }, { name: 'ait_rate', label: 'Import AIT %', type: 'number', default: 0 },
             { name: 'vat_type', label: 'VAT Treatment (Mushak-9.1)', type: 'select', required: true, default: 'standard', opts: [['standard', 'Standard / reduced rate (by VAT %)'], ['exempt', 'Exempted'], ['zero', 'Zero rated'], ['mrp', 'MRP based'], ['specific', 'Specific VAT'], ['trade', 'Trade VAT (retail/wholesale)']] },
             { name: 'reorder_level', label: 'Reorder Level', type: 'number' },
             { name: 'opening_qty', label: 'Opening Qty', type: 'number' }, { name: 'opening_rate', label: 'Opening Rate', type: 'number' },
@@ -68,6 +70,11 @@ export const MASTERS = {
     branches: {
         title: 'Branches', cols: [['name', 'Name'], ['bin', 'BIN'], ['address', 'Address']],
         fields: [{ name: 'name', label: 'Name', required: true }, { name: 'bin', label: 'Branch BIN' }, { name: 'address', label: 'Address', span: 3 }, { name: 'is_head_office', label: 'Head Office', type: 'check' }],
+    },
+    'custom-houses': {
+        title: 'Custom Houses', cols: [['name', 'Name'], ['code', 'Code'], ['address', 'Address']],
+        fields: [{ name: 'name', label: 'Name', required: true, span: 2 }, { name: 'code', label: 'Code' }, { name: 'address', label: 'Address', span: 3 },
+            { name: 'is_active', label: 'Active', type: 'check', default: true }],
     },
     locations: {
         title: 'Locations / Stores', cols: [['name', 'Name'], ['branch.name', 'Branch']],

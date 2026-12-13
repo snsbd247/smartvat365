@@ -14,7 +14,7 @@ class Item extends Model
     protected $guarded = ['id', 'company_id'];
     protected $casts = [
         'sale_price' => 'decimal:2', 'purchase_price' => 'decimal:2', 'sd_rate' => 'decimal:2',
-        'vat_rate' => 'decimal:2', 'reorder_level' => 'decimal:3', 'opening_qty' => 'decimal:3',
+        'vat_rate' => 'decimal:2', 'cd_rate' => 'decimal:2', 'rd_rate' => 'decimal:2', 'at_rate' => 'decimal:2', 'ait_rate' => 'decimal:2', 'reorder_level' => 'decimal:3', 'opening_qty' => 'decimal:3',
         'opening_rate' => 'decimal:2', 'is_active' => 'boolean',
     ];
 

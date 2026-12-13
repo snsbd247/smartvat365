@@ -14,6 +14,7 @@ export const MENU = [
         ['Local Purchase', '/vouchers/purchase'],
         ['Import Purchase', '/vouchers/import'],
         ['Debit Note (6.8)', '/vouchers/debit-note'],
+        ['Custom Houses', '/masters/custom-houses'],
     ] },
     { title: 'Stock', items: [
         ['Stock Items', '/masters/items'],

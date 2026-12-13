@@ -13,7 +13,7 @@ React 19 single-page app (`resources/js`), Tailwind 4, built by Vite into `publi
 |---|---|---|
 | Dashboard | Dashboard | `/` |
 | Sales | Customers / Sales Invoice (6.3) / Credit Note (6.7) | `/masters/customers`, `/vouchers/sales`, `/vouchers/credit-note` |
-| Purchase | Suppliers / Local Purchase / Import Purchase / Debit Note (6.8, against local purchase or import) | `/masters/suppliers`, `/vouchers/purchase`, `/vouchers/import`, `/vouchers/debit-note` |
+| Purchase | Suppliers / Local Purchase / Import Purchase / Debit Note (6.8, against local purchase or import) / Custom Houses | `/masters/suppliers`, `/vouchers/purchase`, `/vouchers/import`, `/vouchers/debit-note` |
 | Stock | Stock Items / Groups / Units / Stock Summary | `/masters/items`, `/masters/item-groups`, `/masters/units`, `/reports/stock-summary` |
 | Accounts | Payment / Receipt / Journal / Contra Voucher | `/vouchers/payment` ... `/vouchers/contra` |
 | Accounts | Ledgers / Account Groups / Ledger Statement / Party Outstanding / Trial Balance | `/masters/ledgers`, `/masters/account-groups`, `/reports/ledger`, `/reports/outstanding/:type`, `/reports/trial-balance` |

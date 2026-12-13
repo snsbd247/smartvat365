@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\AccountGroup;
 use App\Models\Branch;
+use App\Models\CustomHouse;
 use App\Models\Item;
 use App\Models\ItemGroup;
 use App\Models\Ledger;
@@ -51,6 +52,8 @@ class MasterController extends Controller
                 'hs_code' => 'nullable|string|max:20', 'unit_id' => ['required', $exists('units')],
                 'sale_price' => 'nullable|numeric|min:0', 'purchase_price' => 'nullable|numeric|min:0',
                 'sd_rate' => 'nullable|numeric|min:0|max:500', 'vat_rate' => 'nullable|numeric|min:0|max:100',
+                'cd_rate' => 'nullable|numeric|min:0|max:1000', 'rd_rate' => 'nullable|numeric|min:0|max:1000',
+                'at_rate' => 'nullable|numeric|min:0|max:100', 'ait_rate' => 'nullable|numeric|min:0|max:100',
                 'vat_type' => 'required|in:standard,exempt,zero,mrp,specific,trade',
                 'reorder_level' => 'nullable|numeric|min:0', 'opening_qty' => 'nullable|numeric',
                 'opening_rate' => 'nullable|numeric|min:0', 'is_active' => 'boolean',
@@ -65,6 +68,10 @@ class MasterController extends Controller
             'branches' => ['model' => Branch::class, 'fixed' => [], 'search' => ['name'], 'with' => [], 'rules' => [
                 'name' => 'required|string|max:150', 'address' => 'nullable|string|max:300',
                 'bin' => 'nullable|string|max:20', 'is_head_office' => 'boolean',
+            ]],
+            'custom-houses' => ['model' => CustomHouse::class, 'fixed' => [], 'search' => ['name', 'code'], 'with' => [], 'rules' => [
+                'name' => ['required', 'string', 'max:150', $unique('custom_houses')],
+                'code' => 'nullable|string|max:20', 'address' => 'nullable|string|max:300', 'is_active' => 'boolean',
             ]],
             'locations' => ['model' => Location::class, 'fixed' => [], 'search' => ['name'], 'with' => ['branch:id,name'], 'rules' => [
                 'name' => 'required|string|max:150', 'branch_id' => ['required', $exists('branches')],
@@ -152,13 +159,14 @@ class MasterController extends Controller
             'units' => Unit::orderBy('name')->get(['id', 'name']),
             'item_groups' => ItemGroup::orderBy('name')->get(['id', 'name']),
             'items' => Item::where('is_active', true)->with('unit:id,name')->orderBy('name')
-                ->get(['id', 'code', 'name', 'description', 'hs_code', 'unit_id', 'item_type', 'sale_price', 'purchase_price', 'sd_rate', 'vat_rate']),
+                ->get(['id', 'code', 'name', 'description', 'hs_code', 'unit_id', 'item_type', 'sale_price', 'purchase_price', 'sd_rate', 'vat_rate', 'cd_rate', 'rd_rate', 'at_rate', 'ait_rate']),
             'customers' => $ledgers->where('kind', 'customer')->values(),
             'suppliers' => $ledgers->where('kind', 'supplier')->values(),
             'sales_ledgers' => $ledgers->where('kind', 'sales')->values(),
             'purchase_ledgers' => $ledgers->where('kind', 'purchase')->values(),
             'ledgers' => $ledgers->map->only('id', 'name', 'kind', 'system_key')->values(),
             'branches' => Branch::orderBy('name')->get(['id', 'name']),
+            'custom_houses' => CustomHouse::where('is_active', true)->orderBy('name')->get(['id', 'name', 'code']),
             'locations' => Location::orderBy('name')->get(['id', 'name', 'branch_id']),
         ];
     }

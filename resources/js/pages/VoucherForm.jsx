@@ -69,7 +69,9 @@ function VoucherForm() {
     const setLine = (i, patch) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
     const pickItem = async (i, val, o) => {
         const it = o.item;
-        setLine(i, { item_id: val, description: it.description || '', rate: it[t.priceKey] || '', sd_rate: it.sd_rate, vat_rate: it.vat_rate, unit: it.unit?.name, stock: null });
+        // an import takes the item's default duty rates (CD, RD, AT, AIT) from the stock item master
+        const duty = t.imp ? { cd_rate: it.cd_rate, rd_rate: it.rd_rate, at_rate: it.at_rate, ait_rate: it.ait_rate } : {};
+        setLine(i, { item_id: val, description: it.description || '', rate: it[t.priceKey] || '', sd_rate: it.sd_rate, vat_rate: it.vat_rate, ...duty, unit: it.unit?.name, stock: null });
         if (it.item_type !== 'service') {
             const { data } = await api.get(`/items/${val}/stock`);
             setLine(i, { stock: data.stock });
@@ -156,7 +158,13 @@ function VoucherForm() {
                     <Field label="Release Order No"><input className="input" value={h.meta?.release_order_no || ''} onChange={(e) => setMeta('release_order_no', e.target.value)} /></Field>
                     <Field label="Release Order Date"><input type="date" className="input" value={h.meta?.release_order_date || ''} onChange={(e) => setMeta('release_order_date', e.target.value)} /></Field>
                     <Field label="Imported From (Country)"><input className="input" value={h.meta?.import_from || ''} onChange={(e) => setMeta('import_from', e.target.value)} /></Field>
-                    <Field label="Custom House"><input className="input" value={h.meta?.custom_house || ''} onChange={(e) => setMeta('custom_house', e.target.value)} placeholder="e.g. Chattogram" /></Field>
+                    <Field label="Custom House">
+                        <select className="input" value={h.meta?.custom_house || ''} onChange={(e) => setMeta('custom_house', e.target.value)}>
+                            <option value="">Select…</option>
+                            {lk.custom_houses.map((x) => <option key={x.id} value={x.name}>{x.name}{x.code ? ` (${x.code})` : ''}</option>)}
+                            {h.meta?.custom_house && !lk.custom_houses.some((x) => x.name === h.meta.custom_house) && <option value={h.meta.custom_house}>{h.meta.custom_house}</option>}
+                        </select>
+                    </Field>
                     <Field label="CPC"><input className="input" value={h.meta?.cpc || ''} onChange={(e) => setMeta('cpc', e.target.value)} /></Field>
                     <Field label="Duties & Taxes Paid By" error={E('duty_ledger_id')} className="md:col-span-2">
                         <select className="input" value={h.duty_ledger_id || ''} onChange={(e) => set('duty_ledger_id', e.target.value)}>

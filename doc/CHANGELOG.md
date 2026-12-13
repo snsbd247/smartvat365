@@ -2,6 +2,11 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.8.0] - 2026-12-14
+### Added
+- Default import duty rates on stock items (Import CD %, RD %, AT %, AIT %); an Import Purchase line fills them (with SD % and VAT %) when the item is picked.
+- Custom House master (name, code, address, active), seeded with six common customs stations; the Import Purchase form picks the Custom House from this list.
+
 ## [0.7.0] - 2026-12-14
 ### Added
 - Import Debit Note: a Debit Note (Mushak-6.8) can now be issued against an Import Purchase. Duty rates are taken from the Bill of Entry; the supplier owes back the assessable value; the input VAT credit is reversed (Mushak-9.1 note 26); CD/RD/SD/VAT paid at customs go to the new system ledger "Import Duty on Returned Goods"; AT/AIT stay as advance taxes.
