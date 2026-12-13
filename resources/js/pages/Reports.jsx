@@ -428,3 +428,109 @@ export function Mushak610() {
         </>
     );
 }
+
+/* ---------------- Final accounts ---------------- */
+const amt = (v) => (v < 0 ? `(${money(-v)})` : money(v));
+function fyOf(me) {
+    const y = me.years?.find((x) => String(x.id) === String(me.year_id)) || me.years?.[0];
+    const local = (v) => (v ? new Date(v).toLocaleDateString('en-CA') : null);   // dates come as UTC timestamps
+    return { start: local(y?.start_date) || monthStart(), end: local(y?.end_date) || today() };
+}
+function StatementHead({ title, sub }) {
+    const { me } = useAuth();
+    return (
+        <div className="mb-3 text-center">
+            <div className="text-lg font-bold">{me.company?.name}</div>
+            <div className="text-xs">{me.company?.address}</div>
+            <div className="mt-1 font-semibold">{title}</div>
+            <div className="text-xs">{sub}</div>
+        </div>
+    );
+}
+function Block({ title, rows, total }) {
+    if (!rows?.length) return null;
+    return (
+        <>
+            <tr className="bg-slate-50"><td className="font-semibold" colSpan="2">{title}</td><td className="num font-semibold">{amt(total)}</td></tr>
+            {rows.map((r) => (
+                <tr key={r.id}><td className="pl-8">{r.name}</td><td className="num">{amt(r.amount)}</td><td></td></tr>
+            ))}
+        </>
+    );
+}
+const sum = (rows) => (rows || []).reduce((a, r) => a + Number(r.amount), 0);
+
+export function ProfitLoss() {
+    const { me } = useAuth();
+    const fy = fyOf(me);
+    const [p, setP] = useState({ from: fy.start, to: today() < fy.end ? today() : fy.end });
+    const [d, err] = useReport('/reports/profit-loss', p);
+    return (
+        <>
+            <PageHeader title="Profit & Loss Account"><ExportBtn name="profit-loss" /><PrintBtn /></PageHeader>
+            <DateRange from={p.from} to={p.to} onChange={setP} />
+            {err ? <div className="card p-4 text-rose-600">{err}</div> : !d ? <Spinner /> : (
+                <div className="overflow-x-auto"><div className="print-sheet portrait">
+                    <StatementHead title="Trading and Profit & Loss Account" sub={`For the period ${dmy(d.from)} to ${dmy(d.to)}`} />
+                    <table className="grid-tbl">
+                        <thead><tr><th className="text-left">Particulars</th><th className="w-36">Amount (Tk)</th><th className="w-36">Amount (Tk)</th></tr></thead>
+                        <tbody>
+                            <Block title="Sales" rows={d.sales} total={sum(d.sales)} />
+                            <Block title="Direct Incomes" rows={d.directInc} total={sum(d.directInc)} />
+                            <tr><td className="font-semibold" colSpan="2">Less: Cost of goods sold</td><td></td></tr>
+                            <tr><td className="pl-8">Opening stock</td><td className="num">{amt(d.opening_stock)}</td><td></td></tr>
+                            {d.purchases.map((r) => <tr key={r.id}><td className="pl-8">Add: {r.name}</td><td className="num">{amt(r.amount)}</td><td></td></tr>)}
+                            {d.direct.map((r) => <tr key={r.id}><td className="pl-8">Add: {r.name}</td><td className="num">{amt(r.amount)}</td><td></td></tr>)}
+                            <tr><td className="pl-8">Less: Closing stock</td><td className="num">({money(d.closing_stock)})</td><td></td></tr>
+                            <tr><td className="pl-8 italic">Cost of goods sold</td><td></td><td className="num">({money(d.opening_stock + sum(d.purchases) + sum(d.direct) - d.closing_stock)})</td></tr>
+                            <tr className="bg-slate-100 font-bold"><td colSpan="2">Gross {d.gross < 0 ? 'Loss' : 'Profit'}</td><td className="num">{amt(d.gross)}</td></tr>
+                            <Block title="Add: Indirect Incomes" rows={d.indirectInc} total={sum(d.indirectInc)} />
+                            <Block title="Less: Indirect Expenses" rows={d.indirectExp} total={-sum(d.indirectExp)} />
+                            <tr className="bg-slate-100 font-bold"><td colSpan="2">Net {d.net < 0 ? 'Loss' : 'Profit'}</td><td className="num">{amt(d.net)}</td></tr>
+                        </tbody>
+                    </table>
+                    <p className="mt-2 text-xs text-slate-500">Stock is valued at weighted average cost. Amounts in brackets are negative.</p>
+                </div></div>
+            )}
+        </>
+    );
+}
+
+export function BalanceSheet() {
+    const { me } = useAuth();
+    const fy = fyOf(me);
+    const [to, setTo] = useState(today() < fy.end ? today() : fy.end);
+    const [d, err] = useReport('/reports/balance-sheet', { to });
+    const diff = d ? Math.round((d.total_assets - d.total_liabilities) * 100) / 100 : 0;
+    const group = (g) => <Block key={g.group} title={g.group} rows={g.ledgers} total={g.total} />;
+    return (
+        <>
+            <PageHeader title="Balance Sheet"><ExportBtn name="balance-sheet" /><PrintBtn /></PageHeader>
+            <div className="no-print card mb-4 flex gap-3 p-3"><Field label="As on"><input type="date" className="input" value={to} onChange={(e) => setTo(e.target.value)} /></Field></div>
+            {err ? <div className="card p-4 text-rose-600">{err}</div> : !d ? <Spinner /> : (
+                <div className="overflow-x-auto"><div className="print-sheet portrait">
+                    <StatementHead title="Balance Sheet" sub={`As on ${dmy(d.to)}`} />
+                    <table className="grid-tbl">
+                        <thead><tr><th className="text-left">Particulars</th><th className="w-36">Amount (Tk)</th><th className="w-36">Amount (Tk)</th></tr></thead>
+                        <tbody>
+                            <tr className="bg-slate-200 font-bold"><td colSpan="3">CAPITAL AND LIABILITIES</td></tr>
+                            {d.liabilities.map(group)}
+                            <tr className="bg-slate-50"><td className="font-semibold" colSpan="2">Profit & Loss Account</td><td className="num font-semibold">{amt(d.profit_before + d.profit_year)}</td></tr>
+                            <tr><td className="pl-8">Up to the start of this fiscal year</td><td className="num">{amt(d.profit_before)}</td><td></td></tr>
+                            <tr><td className="pl-8">This fiscal year ({dmy(d.fy_start)} - {dmy(d.to)})</td><td className="num">{amt(d.profit_year)}</td><td></td></tr>
+                            {d.opening_difference > 0 && <tr className="bg-slate-50"><td className="font-semibold" colSpan="2">Difference in opening balances (incl. opening stock)</td><td className="num font-semibold">{money(d.opening_difference)}</td></tr>}
+                            <tr className="bg-slate-100 font-bold"><td colSpan="2">Total</td><td className="num">{amt(d.total_liabilities)}</td></tr>
+                            <tr className="bg-slate-200 font-bold"><td colSpan="3">ASSETS</td></tr>
+                            {d.assets.map(group)}
+                            <tr className="bg-slate-50"><td className="font-semibold" colSpan="2">Closing Stock</td><td className="num font-semibold">{money(d.closing_stock)}</td></tr>
+                            {d.opening_difference < 0 && <tr className="bg-slate-50"><td className="font-semibold" colSpan="2">Difference in opening balances</td><td className="num font-semibold">{money(-d.opening_difference)}</td></tr>}
+                            <tr className="bg-slate-100 font-bold"><td colSpan="2">Total</td><td className="num">{amt(d.total_assets)}</td></tr>
+                        </tbody>
+                    </table>
+                    {diff !== 0 && <div className="mt-2 text-sm text-rose-600">Totals differ by {money(diff)}.</div>}
+                    {d.opening_difference !== 0 && <p className="no-print mt-2 text-xs text-slate-500">"Difference in opening balances" goes away once capital and other opening balances are entered so that debits equal credits (opening stock included).</p>}
+                </div></div>
+            )}
+        </>
+    );
+}

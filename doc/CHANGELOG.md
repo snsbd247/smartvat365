@@ -2,6 +2,11 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.20.0] - 2026-12-14
+### Added
+- **Profit & Loss Account** (trading + profit & loss) for any period: sales, opening stock, purchases, direct expenses, closing stock (weighted average cost), gross profit, indirect incomes / expenses, net profit.
+- **Balance Sheet** as on a date: liability and asset ledgers by top-level group, profit & loss (earlier years and this fiscal year), closing stock, and the difference left in opening balances (opening stock included) so both sides always agree.
+
 ## [0.19.0] - 2026-12-14
 ### Added
 - **Mushak-9.3 Late Submission** (LS#): application to submit a monthly return after the due date (15th of the next month). Only for a month whose return is not submitted; the proposed date must be after the due date.

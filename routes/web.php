@@ -83,6 +83,8 @@ Route::prefix('api')->group(function () {
         Route::get('reports/vat-summary', [ReportController::class, 'vatSummary']);
         Route::get('reports/ledger', [ReportController::class, 'ledgerStatement']);
         Route::get('reports/trial-balance', [ReportController::class, 'trialBalance']);
+        Route::get('reports/profit-loss', [ReportController::class, 'profitLoss']);
+        Route::get('reports/balance-sheet', [ReportController::class, 'balanceSheet']);
         Route::get('reports/outstanding', [ReportController::class, 'outstanding']);
         Route::get('reports/mushak-6-10', [ReportController::class, 'mushak610']);
         Route::get('io-declarations', [IoDeclarationController::class, 'index']);

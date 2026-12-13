@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AccountGroup;
 use App\Models\Disposal;
 use App\Models\Item;
 use App\Models\StockTransfer;
@@ -246,6 +247,104 @@ class ReportController extends Controller
 
         return ['to' => $to, 'rows' => $rows,
             'total_debit' => round($rows->sum('debit'), 2), 'total_credit' => round($rows->sum('credit'), 2)];
+    }
+
+    /** Value of all stock on a date (weighted average cost, as the stock summary). */
+    private function stockValueAt(string $date): float
+    {
+        if ($date < '1900-01-01') {   // before any movement: item opening stock
+            return round(Item::where('item_type', '!=', 'service')->get()->sum(fn ($i) => (float) $i->opening_qty * (float) $i->opening_rate), 2);
+        }
+
+        return round(collect($this->stockSummary(new Request(['from' => '1900-01-01', 'to' => $date])))->sum('value'), 2);
+    }
+
+    /** Ledgers with their top-level group (section) and movement / balance. */
+    private function ledgerBalances(?string $from, string $to)
+    {
+        $sums = LedgerEntry::where('date', '<=', $to)->when($from, fn ($q) => $q->where('date', '>=', $from))->groupBy('ledger_id')
+            ->select('ledger_id', DB::raw('SUM(debit) dr'), DB::raw('SUM(credit) cr'))->get()->keyBy('ledger_id');
+        $groups = AccountGroup::get(['id', 'name', 'parent_id', 'nature'])->keyBy('id');
+        $root = function ($id) use ($groups) {
+            $g = $groups[$id];
+            for ($i = 0; $g->parent_id && $i < 20; $i++) $g = $groups[$g->parent_id];
+
+            return $g;
+        };
+
+        return Ledger::orderBy('name')->get()->map(function ($l) use ($sums, $groups, $root, $from) {
+            // opening balances belong to the balance sheet; a P&L period only counts movement
+            $b = ($from ? 0 : $l->openingSigned()) + (float) ($sums[$l->id]->dr ?? 0) - (float) ($sums[$l->id]->cr ?? 0);
+            $r = $root($l->account_group_id);
+
+            return ['id' => $l->id, 'name' => $l->name, 'group' => $groups[$l->account_group_id]->name, 'root' => $r->name,
+                'nature' => $r->nature, 'balance' => round($b, 2)];
+        })->filter(fn ($x) => abs($x['balance']) >= 0.005)->values();
+    }
+
+    /** Trading and profit & loss figures for a period. */
+    private function pl(string $from, string $to): array
+    {
+        $rows = $this->ledgerBalances($from, $to)->whereIn('nature', ['income', 'expense']);
+        $pick = fn ($fn) => $rows->filter($fn)->map(fn ($x) => ['id' => $x['id'], 'name' => $x['name'], 'group' => $x['group'],
+            'amount' => $x['nature'] === 'income' ? -$x['balance'] : $x['balance']])->values();
+        $sales = $pick(fn ($x) => $x['root'] === 'Sales Accounts');
+        $purchases = $pick(fn ($x) => $x['root'] === 'Purchase Accounts');
+        $direct = $pick(fn ($x) => $x['root'] === 'Direct Expenses');
+        $directInc = $pick(fn ($x) => $x['root'] === 'Direct Incomes');
+        $indirectExp = $pick(fn ($x) => $x['nature'] === 'expense' && ! in_array($x['root'], ['Purchase Accounts', 'Direct Expenses']));
+        $indirectInc = $pick(fn ($x) => $x['nature'] === 'income' && ! in_array($x['root'], ['Sales Accounts', 'Direct Incomes']));
+
+        $opening = $this->stockValueAt(\Illuminate\Support\Carbon::parse($from)->subDay()->toDateString());
+        $closing = $this->stockValueAt($to);
+        $gross = round($sales->sum('amount') + $directInc->sum('amount') + $closing - $opening - $purchases->sum('amount') - $direct->sum('amount'), 2);
+        $net = round($gross + $indirectInc->sum('amount') - $indirectExp->sum('amount'), 2);
+
+        return compact('from', 'to', 'opening', 'closing', 'sales', 'purchases', 'direct', 'directInc', 'indirectExp', 'indirectInc', 'gross', 'net')
+            + ['opening_stock' => $opening, 'closing_stock' => $closing];
+    }
+
+    public function profitLoss(Request $r)
+    {
+        [$from, $to] = $this->range($r);
+        $p = $this->pl($from, $to);
+        unset($p['opening'], $p['closing']);
+
+        return $p;
+    }
+
+    /**
+     * Balance sheet as on a date: asset / liability ledgers by top-level group, closing stock, profit & loss
+     * (this fiscal year and earlier years) and the difference left in opening balances (opening stock is part of it).
+     */
+    public function balanceSheet(Request $r)
+    {
+        $to = $r->validate(['to' => 'required|date'])['to'];
+        $fy = \App\Models\FinancialYear::where('start_date', '<=', $to)->where('end_date', '>=', $to)->first();
+        $fyStart = $fy ? $fy->start_date->toDateString() : $to;
+
+        $rows = $this->ledgerBalances(null, $to);
+        $side = function ($nature, $sign) use ($rows) {
+            return $rows->where('nature', $nature)->groupBy('root')->map(fn ($g, $root) => [
+                'group' => $root, 'total' => round($g->sum('balance') * $sign, 2),
+                'ledgers' => $g->map(fn ($x) => ['id' => $x['id'], 'name' => $x['name'], 'amount' => round($x['balance'] * $sign, 2)])->values(),
+            ])->values();
+        };
+        $assets = $side('asset', 1);
+        $liabilities = $side('liability', -1);
+
+        $closingStock = $this->stockValueAt($to);
+        $profitAll = $this->pl('1900-01-01', $to)['net'];
+        $profitYear = $this->pl($fyStart, $to)['net'];
+        $openingStock = $this->stockValueAt('1899-12-31');
+        $openDiff = round(Ledger::get()->sum(fn ($l) => $l->openingSigned()) + $openingStock, 2);
+
+        $totalA = round($assets->sum('total') + $closingStock + ($openDiff < 0 ? -$openDiff : 0), 2);
+        $totalL = round($liabilities->sum('total') + $profitAll + ($openDiff > 0 ? $openDiff : 0), 2);
+
+        return ['to' => $to, 'fy_start' => $fyStart, 'assets' => $assets, 'liabilities' => $liabilities, 'closing_stock' => $closingStock,
+            'profit_year' => $profitYear, 'profit_before' => round($profitAll - $profitYear, 2), 'opening_difference' => $openDiff,
+            'total_assets' => $totalA, 'total_liabilities' => $totalL];
     }
 
     /** Ageing buckets in days from the bill date. */

@@ -8,7 +8,7 @@ import { ToastProvider } from './lib/toast';
 import Dashboard from './pages/Dashboard';
 import Login from './pages/Login';
 import MasterPage from './pages/MasterPage';
-import { LedgerStatement, Mushak610, MushakBook, Outstanding, StockSummary, TrialBalance, VatSummary } from './pages/Reports';
+import { BalanceSheet, LedgerStatement, Mushak610, MushakBook, Outstanding, ProfitLoss, StockSummary, TrialBalance, VatSummary } from './pages/Reports';
 import { ChangePassword, CompanySettings, Users, Years } from './pages/Settings';
 import { IoForm, IoList, IoView } from './pages/IoDeclaration';
 import { OrderForm, OrderList, OrderView } from './pages/SalesOrder';
@@ -55,6 +55,8 @@ function App() {
                 <Route path="reports/outstanding" element={<Navigate to="/reports/outstanding/customer" replace />} />
                 <Route path="reports/outstanding/:type" element={<Outstanding />} />
                 <Route path="reports/trial-balance" element={<TrialBalance />} />
+                <Route path="reports/profit-loss" element={<ProfitLoss />} />
+                <Route path="reports/balance-sheet" element={<BalanceSheet />} />
                 <Route path="vat-return" element={<VatReturnList />} />
                 <Route path="vat-return/:id" element={<VatReturnEdit />} />
                 <Route path="vat-return/:id/print" element={<VatReturnPrint />} />

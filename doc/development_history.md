@@ -81,6 +81,9 @@ SmartVAT365 was built in December 2026 in a series of phases. Each phase was tes
 ## Phase 19 - Mushak-9.3 and 9.4 (2026-12-14)
 - `ReturnApplicationController` + `return_applications`. Registers only: the return itself is still filed on Mushak-9.1 (after an approved 9.4, as an amended return). Menu Mushak → Late Submission (9.3) / Return Correction (9.4). Tests: 13 passed.
 
+## Phase 20 - Final accounts (2026-12-14)
+- `ReportController::profitLoss` / `balanceSheet`. Ledgers are classed by their top-level group: Sales Accounts, Purchase Accounts, Direct Expenses (and an optional Direct Incomes) make the trading part; other income / expense groups are indirect. Stock value comes from the stock summary at the day before the period and at its end. Tests: 14 passed (P&L figures and balance sheet totals).
+
 ## Test approach
 - Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
 - Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.

@@ -38,6 +38,8 @@ export const MENU = [
         ['Ledger Statement', '/reports/ledger'],
         ['Party Outstanding', '/reports/outstanding'],
         ['Trial Balance', '/reports/trial-balance'],
+        ['Profit & Loss', '/reports/profit-loss'],
+        ['Balance Sheet', '/reports/balance-sheet'],
     ] },
     { title: 'Mushak', items: [
         ['Mushak-6.1 Purchase Book', '/reports/mushak/6.1'],
