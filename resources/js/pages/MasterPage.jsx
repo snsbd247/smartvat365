@@ -53,7 +53,7 @@ export function MasterForm({ res, cfg, record, lookups, onSaved, onClose }) {
                                     <input type="checkbox" checked={!!v[f.name]} onChange={(e) => setV({ ...v, [f.name]: e.target.checked })} /> {f.label}
                                 </label>
                             ) : (
-                                <input className="input" type={f.type === 'number' ? 'number' : 'text'} step="any" value={v[f.name] ?? ''}
+                                <input className="input" type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'} step="any" value={v[f.name] ?? ''}
                                     onChange={(e) => setV({ ...v, [f.name]: e.target.value })} />
                             )}
                         </Field>

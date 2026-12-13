@@ -64,7 +64,7 @@ class VoucherController extends Controller
     {
         if ($a = $this->accounts($slug)) return $a->show($slug, $id);
         return Voucher::where('vtype', $this->type($slug))
-            ->with(['lines.item.unit', 'party', 'accountLedger:id,name', 'dutyLedger:id,name', 'branch', 'location:id,name',
+            ->with(['lines.item.unit', 'lines.batch:id,batch_no,mfg_date,expiry_date', 'party', 'accountLedger:id,name', 'dutyLedger:id,name', 'branch', 'location:id,name',
                 'against:id,vtype,number,date,supplier_challan_no,supplier_challan_date', 'salesOrder:id,number,date,reference', 'creator:id,name', 'approver:id,name', 'company', 'financialYear'])
             ->findOrFail($id);
     }
@@ -109,6 +109,9 @@ class VoucherController extends Controller
             'lines.*.qty' => 'required|numeric|gt:0',
             'lines.*.rate' => 'required|numeric|min:0',
             'lines.*.discount_amount' => 'nullable|numeric|min:0',
+            'lines.*.batch_no' => 'nullable|string|max:60',
+            'lines.*.mfg_date' => 'nullable|date',
+            'lines.*.expiry_date' => 'nullable|date',
             'lines.*.sd_rate' => 'nullable|numeric|min:0',
             'lines.*.vat_rate' => 'nullable|numeric|min:0',
             'lines.*.rebatable' => 'nullable|boolean',
@@ -174,6 +177,8 @@ class VoucherController extends Controller
             }
         }
 
+        $this->resolveBatches($data, $cfg, $r->route('id') ? (int) $r->route('id') : null);
+
         // Stock check for outgoing goods (sales, debit note)
         if ($cfg['stock'] < 0) {
             $need = [];
@@ -195,6 +200,52 @@ class VoucherController extends Controller
         }
 
         return $data;
+    }
+
+    /**
+     * Batches: required on items that maintain batches. Goods coming in (purchase, import, sales return) may name a
+     * new batch, which is created with its dates; goods going out must use an existing, not suspended, not expired
+     * batch with enough quantity in it.
+     */
+    private function resolveBatches(array &$data, array $cfg, ?int $voucherId): void
+    {
+        $date = $data['date'];
+        $need = [];
+        foreach ($data['lines'] as $i => &$l) {
+            $item = Item::find($l['item_id']);
+            $no = trim((string) ($l['batch_no'] ?? ''));
+            $l['batch_id'] = null;
+            if ($item->item_type === 'service') continue;
+            if ($no === '') {
+                if ($item->maintain_batch) throw ValidationException::withMessages(["lines.$i.batch_no" => "{$item->name} keeps batches: enter the batch no."]);
+                continue;
+            }
+            $b = \App\Models\Batch::where('item_id', $item->id)->where('batch_no', $no)->first();
+            if ($cfg['stock'] > 0) {
+                if (! $b) {
+                    $b = new \App\Models\Batch(['item_id' => $item->id, 'batch_no' => $no, 'mfg_date' => $l['mfg_date'] ?? null, 'expiry_date' => $l['expiry_date'] ?? null]);
+                    $b->save();
+                } elseif (empty($b->expiry_date) && ! empty($l['expiry_date'])) {
+                    $b->fill(['expiry_date' => $l['expiry_date'], 'mfg_date' => $b->mfg_date ?? ($l['mfg_date'] ?? null)])->save();
+                }
+            } else {
+                if (! $b) throw ValidationException::withMessages(["lines.$i.batch_no" => "Batch {$no} of {$item->name} does not exist."]);
+                if ($b->status === 'suspended') throw ValidationException::withMessages(["lines.$i.batch_no" => "Batch {$no} is suspended."]);
+                if ($b->expiry_date && $b->expiry_date->toDateString() < $date) {
+                    throw ValidationException::withMessages(["lines.$i.batch_no" => "Batch {$no} expired on ".$b->expiry_date->format('d/m/Y').'.']);
+                }
+                $need[$b->id] = ($need[$b->id] ?? 0) + (float) $l['qty'];
+            }
+            $l['batch_id'] = $b->id;
+        }
+        unset($l);
+        foreach ($need as $bid => $q) {
+            $b = \App\Models\Batch::with('item:id,name')->find($bid);
+            $have = $b->stock($voucherId);
+            if ($q > $have + 0.0005) {
+                throw ValidationException::withMessages(['lines' => sprintf('Batch %s of %s holds only %s.', $b->batch_no, $b->item->name, rtrim(rtrim(number_format($have, 3, '.', ''), '0'), '.'))]);
+            }
+        }
     }
 
     /** No changes inside a month whose VAT return (Mushak-9.1) is submitted. */

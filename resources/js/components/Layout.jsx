@@ -25,6 +25,8 @@ export const MENU = [
         ['Units', '/masters/units'],
         ['Stock Transfer (6.5)', '/stock-transfers'],
         ['Contract Manufacturing (6.4)', '/contract-challans'],
+        ['Batches', '/masters/batches'],
+        ['Batch Stock & Expiry', '/reports/batches'],
         ['Production', '/productions'],
         ['Unused Raw Materials (4.4)', '/disposals'],
         ['Finished Goods Damage (4.5)', '/fg-damages'],

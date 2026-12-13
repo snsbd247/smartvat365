@@ -2,13 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import api, { errorOf } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { calcImportLine, calcLine, money, qty as fq, round2, today } from '../lib/format';
+import { calcImportLine, calcLine, dmy, money, qty as fq, round2, today } from '../lib/format';
 import { useToast } from '../lib/toast';
 import { Field, PageHeader, SearchSelect, Spinner } from '../components/ui';
 import AccountForm from './AccountForm';
 import { VTYPES } from './voucherTypes';
 
-const blankLine = () => ({ key: Math.random(), item_id: '', description: '', qty: '', rate: '', discount_amount: '', sd_rate: 0, vat_rate: 15, rebatable: true, stock: null, unit: '', cd_rate: 0, rd_rate: 0, at_rate: 0, ait_rate: 0 });
+const blankLine = () => ({ key: Math.random(), item_id: '', description: '', qty: '', rate: '', discount_amount: '', sd_rate: 0, vat_rate: 15, rebatable: true, stock: null, unit: '', cd_rate: 0, rd_rate: 0, at_rate: 0, ait_rate: 0, batch_no: '', expiry_date: '' });
 const DUTIES = [['cd', 'CD'], ['rd', 'RD'], ['at', 'AT'], ['ait', 'AIT']];
 
 export default function VoucherFormSwitch() {
@@ -62,7 +62,7 @@ function VoucherForm() {
                 const { data: v } = await api.get(`/vouchers/${slug}/${id}`);
                 if (v.status !== 'draft') { toast('Only draft vouchers can be edited', 'error'); nav(`/vouchers/${slug}/${id}`); return; }
                 setH({ ...v, issue_time: v.issue_time?.slice(0, 5) || '', meta: v.meta || {}, duty_ledger_id: v.duty_ledger_id || '' });
-                setLines(v.lines.map((l) => ({ ...l, key: l.id, unit: l.item?.unit?.name, stock: null })));
+                setLines(v.lines.map((l) => ({ ...l, key: l.id, unit: l.item?.unit?.name, stock: null, batch_no: l.batch?.batch_no || '', expiry_date: l.batch?.expiry_date || '' })));
             } else {
                 const branch = me.user.branch_id || L.branches[0]?.id;
                 setH({
@@ -79,6 +79,7 @@ function VoucherForm() {
         })();
     }, [slug, id]);
 
+    const itemById = useMemo(() => Object.fromEntries((lk?.items || []).map((i) => [i.id, i])), [lk]);
     const items = useMemo(() => (lk?.items || []).map((i) => ({ value: i.id, label: `${i.code} - ${i.name}`, sub: i.hs_code ? `HS ${i.hs_code} · ${i.unit?.name}` : i.unit?.name, item: i })), [lk]);
     const parties = useMemo(() => (lk?.[t.party] || []).map((p) => ({ value: p.id, label: p.name, sub: [p.bin && `BIN ${p.bin}`, p.address].filter(Boolean).join(' · '), p })), [lk, t]);
 
@@ -140,7 +141,7 @@ function VoucherForm() {
         const { data: v } = await api.get(`/vouchers/${src?.vtype === 'IMPORT' ? 'import' : t.against}/${val}`);
         setH((x) => ({ ...x, against_id: val, party_id: v.party_id, party_name: v.party_name, party_address: v.party_address, party_bin: v.party_bin, account_ledger_id: v.account_ledger_id,
             supply_type: v.vtype === 'IMPORT' ? 'import' : 'local' }));
-        setLines(v.lines.map((l) => ({ ...blankLine(), item_id: l.item_id, description: l.description, qty: l.qty, rate: l.rate, discount_amount: l.discount_amount, sd_rate: l.sd_rate, vat_rate: l.vat_rate,
+        setLines(v.lines.map((l) => ({ ...blankLine(), batch_no: l.batch?.batch_no || '', item_id: l.item_id, description: l.description, qty: l.qty, rate: l.rate, discount_amount: l.discount_amount, sd_rate: l.sd_rate, vat_rate: l.vat_rate,
             cd_rate: l.cd_rate, rd_rate: l.rd_rate, at_rate: l.at_rate, ait_rate: l.ait_rate, rebatable: l.rebatable, unit: l.item?.unit?.name })));
     };
 
@@ -276,6 +277,20 @@ function VoucherForm() {
                                 <td>
                                     <SearchSelect value={l.item_id} options={items} onChange={(v, o) => pickItem(i, v, o)} placeholder="Select item…" />
                                     {l.stock !== null && <div className={`mt-0.5 text-xs ${t.outgoing && +l.qty > l.stock ? 'text-rose-600' : 'text-slate-400'}`}>In stock: {fq(l.stock)} {l.unit}</div>}
+                                    {(itemById[l.item_id]?.maintain_batch || l.batch_no) && (() => {
+                                        const bs = (lk.batches || []).filter((b) => String(b.item_id) === String(l.item_id));
+                                        const cur = bs.find((b) => b.batch_no === l.batch_no);
+                                        const expired = cur?.expiry_date && cur.expiry_date < h.date;
+                                        return (
+                                            <div className="mt-1 flex gap-1">
+                                                <input className="input py-0.5 text-xs" list={`batches-${i}`} placeholder={t.outgoing ? 'Batch no' : 'Batch no (new or existing)'} value={l.batch_no || ''} onChange={(e) => setLine(i, { batch_no: e.target.value })} />
+                                                <datalist id={`batches-${i}`}>{bs.map((b) => <option key={b.id} value={b.batch_no}>{b.expiry_date ? `exp ${dmy(b.expiry_date)}` : ''}</option>)}</datalist>
+                                                {!t.outgoing && !cur && <input type="date" className="input py-0.5 text-xs" title="Expiry date" value={l.expiry_date || ''} onChange={(e) => setLine(i, { expiry_date: e.target.value })} />}
+                                                {cur?.expiry_date && <span className={`self-center text-xs whitespace-nowrap ${expired ? 'font-semibold text-rose-600' : 'text-slate-500'}`}>{expired ? 'Expired' : 'Exp'} {dmy(cur.expiry_date)}</span>}
+                                            </div>
+                                        );
+                                    })()}
+                                    {E(`lines.${i}.batch_no`) && <div className="text-xs text-rose-600">{E(`lines.${i}.batch_no`)}</div>}
                                 </td>
                                 <td><input className="input" style={{ minWidth: '9rem' }} value={l.description || ''} onChange={(e) => setLine(i, { description: e.target.value })} /></td>
                                 <td><input className="input text-right" style={{ minWidth: '5.5rem' }} type="number" step="any" value={l.qty} onChange={(e) => setLines((ls) => ls.map((x, j) => (j !== i ? x : x.auto ? withPrice({ ...x, qty: e.target.value }) : { ...x, qty: e.target.value })))} /></td>

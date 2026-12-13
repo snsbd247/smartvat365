@@ -108,6 +108,7 @@ class VoucherService
                 $import = ! empty($cfg['import']) || ($vtype === Voucher::DEBIT_NOTE && ($header['supply_type'] ?? $v->supply_type) === 'import');
                 $row = self::calcLine($l, $purchaseSide, $import);
                 $row['sl'] = $i + 1;
+                $row['batch_id'] = $l['batch_id'] ?? null;
                 $row['description'] = $l['description'] ?? $item->description;
                 $row['stock_qty'] = $item->item_type === 'service' ? 0 : $l['qty'] * $cfg['stock'];
                 $calc[] = $row;
@@ -131,7 +132,7 @@ class VoucherService
             $v->lines()->delete();
             $keep = ['sl', 'item_id', 'description', 'qty', 'rate', 'amount', 'discount_amount', 'base_amount',
                 'cd_rate', 'cd_amount', 'rd_rate', 'rd_amount', 'ait_rate', 'ait_amount', 'at_rate', 'at_amount',
-                'sd_rate', 'sd_amount', 'vat_rate', 'vat_amount', 'rebatable', 'rebate_amount', 'net_amount', 'stock_qty'];
+                'sd_rate', 'sd_amount', 'vat_rate', 'vat_amount', 'rebatable', 'rebate_amount', 'net_amount', 'stock_qty', 'batch_id'];
             foreach ($calc as $row) {
                 $v->lines()->create(array_intersect_key($row, array_flip($keep)));
             }

@@ -17,4 +17,5 @@ class VoucherLine extends Model
 
     public function voucher(): BelongsTo { return $this->belongsTo(Voucher::class); }
     public function item(): BelongsTo { return $this->belongsTo(Item::class); }
+    public function batch(): BelongsTo { return $this->belongsTo(Batch::class); }
 }

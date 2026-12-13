@@ -49,6 +49,7 @@ export const MASTERS = {
             { name: 'item_group_id', label: 'Group', type: 'select', opts: 'item_groups' },
             { name: 'unit_id', label: 'Unit', type: 'select', opts: 'units', required: true },
             { name: 'hs_code', label: 'HS / Service Code' },
+            { name: 'maintain_batch', label: 'Maintain batch / expiry', type: 'check', default: false },
             { name: 'sale_price', label: 'Sale Price', type: 'number' }, { name: 'purchase_price', label: 'Purchase Price', type: 'number' },
             { name: 'sd_rate', label: 'SD %', type: 'number', default: 0 }, { name: 'vat_rate', label: 'VAT %', type: 'number', default: 15 },
             { name: 'cd_rate', label: 'Import CD %', type: 'number', default: 0 }, { name: 'rd_rate', label: 'Import RD %', type: 'number', default: 0 },
@@ -70,6 +71,16 @@ export const MASTERS = {
     branches: {
         title: 'Branches', cols: [['name', 'Name'], ['bin', 'BIN'], ['address', 'Address']],
         fields: [{ name: 'name', label: 'Name', required: true }, { name: 'bin', label: 'Branch BIN' }, { name: 'address', label: 'Address', span: 3 }, { name: 'is_head_office', label: 'Head Office', type: 'check' }],
+    },
+    batches: {
+        title: 'Batches', cols: [['item.name', 'Item'], ['batch_no', 'Batch No'], ['mfg_date', 'Mfg Date'], ['expiry_date', 'Expiry Date'], ['status', 'Status']],
+        fields: [
+            { name: 'item_id', label: 'Item', type: 'select', opts: 'items', required: true, span: 2 },
+            { name: 'batch_no', label: 'Batch No', required: true },
+            { name: 'mfg_date', label: 'Manufacture Date', type: 'date' }, { name: 'expiry_date', label: 'Expiry Date', type: 'date' },
+            { name: 'status', label: 'Status', type: 'select', required: true, default: 'active', opts: [['active', 'Active'], ['suspended', 'Suspended'], ['complete', 'Complete']] },
+            { name: 'remarks', label: 'Remarks', span: 3 },
+        ],
     },
     'price-levels': {
         title: 'Price Levels', cols: [['name', 'Name'], ['description', 'Description']],

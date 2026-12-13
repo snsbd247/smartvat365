@@ -57,7 +57,7 @@ class MasterController extends Controller
                 'at_rate' => 'nullable|numeric|min:0|max:100', 'ait_rate' => 'nullable|numeric|min:0|max:100',
                 'vat_type' => 'required|in:standard,exempt,zero,mrp,specific,trade',
                 'reorder_level' => 'nullable|numeric|min:0', 'opening_qty' => 'nullable|numeric',
-                'opening_rate' => 'nullable|numeric|min:0', 'is_active' => 'boolean',
+                'opening_rate' => 'nullable|numeric|min:0', 'is_active' => 'boolean', 'maintain_batch' => 'boolean',
             ]],
             'item-groups' => ['model' => ItemGroup::class, 'fixed' => [], 'search' => ['name'], 'with' => ['parent:id,name'], 'rules' => [
                 'name' => ['required', 'string', 'max:150', $unique('item_groups')],
@@ -69,6 +69,12 @@ class MasterController extends Controller
             'branches' => ['model' => Branch::class, 'fixed' => [], 'search' => ['name'], 'with' => [], 'rules' => [
                 'name' => 'required|string|max:150', 'address' => 'nullable|string|max:300',
                 'bin' => 'nullable|string|max:20', 'is_head_office' => 'boolean',
+            ]],
+            'batches' => ['model' => \App\Models\Batch::class, 'fixed' => [], 'search' => ['batch_no'], 'with' => ['item:id,code,name'], 'rules' => [
+                'item_id' => ['required', $exists('items')],
+                'batch_no' => ['required', 'string', 'max:60', Rule::unique('batches', 'batch_no')->where('company_id', $cid)->where('item_id', request('item_id'))->ignore(request()->route('id'))],
+                'mfg_date' => 'nullable|date', 'expiry_date' => 'nullable|date|after_or_equal:mfg_date',
+                'status' => 'required|in:active,suspended,complete', 'remarks' => 'nullable|string|max:255',
             ]],
             'price-levels' => ['model' => \App\Models\PriceLevel::class, 'fixed' => [], 'search' => ['name'], 'with' => [], 'rules' => [
                 'name' => ['required', 'string', 'max:100', $unique('price_levels')], 'description' => 'nullable|string|max:255', 'is_active' => 'boolean',
@@ -163,7 +169,8 @@ class MasterController extends Controller
             'units' => Unit::orderBy('name')->get(['id', 'name']),
             'item_groups' => ItemGroup::orderBy('name')->get(['id', 'name']),
             'items' => Item::where('is_active', true)->with('unit:id,name')->orderBy('name')
-                ->get(['id', 'code', 'name', 'description', 'hs_code', 'unit_id', 'item_type', 'sale_price', 'purchase_price', 'sd_rate', 'vat_rate', 'cd_rate', 'rd_rate', 'at_rate', 'ait_rate']),
+                ->get(['id', 'code', 'name', 'description', 'hs_code', 'unit_id', 'item_type', 'sale_price', 'purchase_price', 'sd_rate', 'vat_rate', 'cd_rate', 'rd_rate', 'at_rate', 'ait_rate', 'maintain_batch']),
+            'batches' => \App\Models\Batch::where('status', '!=', 'complete')->orderBy('expiry_date')->get(['id', 'item_id', 'batch_no', 'mfg_date', 'expiry_date', 'status']),
             'customers' => $ledgers->where('kind', 'customer')->values(),
             'suppliers' => $ledgers->where('kind', 'supplier')->values(),
             'sales_ledgers' => $ledgers->where('kind', 'sales')->values(),

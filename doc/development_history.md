@@ -96,6 +96,9 @@ SmartVAT365 was built in December 2026 in a series of phases. Each phase was tes
 ## Phase 24 - Price levels (2026-12-15)
 - `price_levels`, `sales_prices`, `ledgers.price_level_id`, `vouchers.price_level_id`; `SalesPriceController` (list, in-force, CRUD for managers); VoucherForm applies slabs. Tests: 19 passed.
 
+## Phase 25 - Batch and expiry (2026-12-15)
+- `batches`, `items.maintain_batch`, `voucher_lines.batch_id`; `VoucherController::resolveBatches`; `ReportController::batches`. Batches are tracked on vouchers only (production, transfers and disposals are not batch-wise yet). Tests: 20 passed.
+
 ## Test approach
 - Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
 - Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.

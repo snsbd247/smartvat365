@@ -536,3 +536,40 @@ export function BalanceSheet() {
         </>
     );
 }
+
+/* ---------------- Batch stock & expiry ---------------- */
+export function BatchReport() {
+    const [p, setP] = useState({ show: 'all', days: 90, as_on: today() });
+    const [d, err] = useReport('/reports/batches', p);
+    const tone = (x) => (x.days_left === null ? '' : x.days_left < 0 ? 'text-rose-700' : x.days_left <= p.days ? 'text-amber-700' : '');
+    return (
+        <>
+            <PageHeader title="Batch Stock & Expiry"><ExportBtn name="batch-expiry" /><PrintBtn /></PageHeader>
+            <div className="no-print card mb-4 flex flex-wrap items-end gap-3 p-3">
+                <Field label="As on"><input type="date" className="input" value={p.as_on} onChange={(e) => setP({ ...p, as_on: e.target.value })} /></Field>
+                <Field label="Show">
+                    <select className="input" value={p.show} onChange={(e) => setP({ ...p, show: e.target.value })}>
+                        <option value="all">All batches</option><option value="expiring">Expiring soon (with stock)</option><option value="expired">Expired (with stock)</option>
+                    </select>
+                </Field>
+                <Field label="Expiring within (days)"><input type="number" min="0" className="input w-28" value={p.days} onChange={(e) => setP({ ...p, days: e.target.value })} /></Field>
+            </div>
+            {err ? <div className="card p-4 text-rose-600">{err}</div> : !d ? <Spinner /> : d.length === 0 ? <Empty /> : (
+                <div className="card overflow-x-auto">
+                    <table className="tbl">
+                        <thead><tr><th>Item</th><th>Batch No</th><th>Mfg Date</th><th>Expiry Date</th><th className="num">Days Left</th><th className="num">Stock</th><th>Status</th></tr></thead>
+                        <tbody>
+                            {d.map((x) => (
+                                <tr key={x.id} className={tone(x)}>
+                                    <td>{x.code} - {x.item}</td><td>{x.batch_no}</td><td>{dmy(x.mfg_date)}</td><td>{dmy(x.expiry_date)}</td>
+                                    <td className="num">{x.days_left === null ? '' : x.days_left < 0 ? `Expired ${-x.days_left}d ago` : x.days_left}</td>
+                                    <td className="num">{qty(x.stock)} {x.unit}</td><td className="capitalize">{x.status}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
+        </>
+    );
+}

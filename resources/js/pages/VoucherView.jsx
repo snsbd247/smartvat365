@@ -77,7 +77,7 @@ function Mushak63({ v }) {
                     {v.lines.map((l) => (
                         <tr key={l.id}>
                             <td className="text-center">{l.sl}</td>
-                            <td>{l.item.name}{l.description ? ` - ${l.description}` : ''}</td>
+                            <td>{l.item.name}{l.description ? ` - ${l.description}` : ''}{l.batch ? <div className="text-[10px]">Batch {l.batch.batch_no}{l.batch.expiry_date ? `, exp ${dmy(l.batch.expiry_date)}` : ''}</div> : null}</td>
                             <td className="text-center">{l.item.unit?.name}</td>
                             <td className="text-right">{qty(l.qty)}</td>
                             <td className="text-right">{money(l.rate)}</td>
@@ -223,7 +223,7 @@ function PurchaseVoucher({ v }) {
                     {D.map(([k, l]) => <th key={k}>{l}</th>)}<th>Rebate</th><th>Total</th></tr></thead>
                 <tbody>
                     {v.lines.map((l) => (
-                        <tr key={l.id}><td>{l.sl}</td><td>{l.item.name}</td><td>{l.item.hs_code}</td>
+                        <tr key={l.id}><td>{l.sl}</td><td>{l.item.name}{l.batch ? <div className="text-[10px]">Batch {l.batch.batch_no}{l.batch.expiry_date ? `, exp ${dmy(l.batch.expiry_date)}` : ''}</div> : null}</td><td>{l.item.hs_code}</td>
                             <td className="text-right">{qty(l.qty)} {l.item.unit?.name}</td><td className="text-right">{money(l.rate)}</td>
                             <td className="text-right">{money(l.base_amount)}</td>
                             {D.map(([k]) => <td key={k} className="text-right">{money(l[`${k}_amount`])}<div className="text-[10px] text-gray-500">{Number(l[`${k}_rate`])}%</div></td>)}
@@ -331,7 +331,7 @@ function DeliveryChallan({ v }) {
                 <thead><tr><th className="w-10">SL</th><th>Description of Goods</th><th>Unit</th><th>Quantity</th><th>Remarks</th></tr></thead>
                 <tbody>
                     {v.lines.map((l, i) => (
-                        <tr key={l.id}><td className="text-center">{i + 1}</td><td>{l.item?.name}{l.description ? ` - ${l.description}` : ''}</td><td>{l.item?.unit?.name}</td><td className="text-right">{qty(l.qty)}</td><td></td></tr>
+                        <tr key={l.id}><td className="text-center">{i + 1}</td><td>{l.item?.name}{l.description ? ` - ${l.description}` : ''}{l.batch ? <div className="text-[10px]">Batch {l.batch.batch_no}{l.batch.expiry_date ? `, exp ${dmy(l.batch.expiry_date)}` : ''}</div> : null}</td><td>{l.item?.unit?.name}</td><td className="text-right">{qty(l.qty)}</td><td></td></tr>
                     ))}
                     <tr className="font-semibold"><td colSpan="3" className="text-right">Total</td><td className="text-right">{qty(v.lines.reduce((a, l) => a + Number(l.qty), 0))}</td><td></td></tr>
                 </tbody>

@@ -26,6 +26,7 @@ Conventions: every table has `id` (bigint PK). `created_at`/`updated_at` timesta
 - `2026_12_14_000014_productions.php`
 - `2026_12_14_000015_audit_logs.php`
 - `2026_12_15_000001_price_levels.php`
+- `2026_12_15_000002_batches.php`
 
 ## account_groups
 
@@ -71,6 +72,20 @@ Written by the `AuditTrail` middleware after every API request that is not a GET
 | status | smallint(5) unsigned |  |  |
 | ip | varchar(45) | yes |  |
 | payload | text | yes |  |
+
+## batches
+
+Lots of an item (`batch_no` unique per item) with manufacture and expiry dates; `status` active | suspended | complete. Created from the Batches master or on the fly when goods come in (purchase, import, sales return) with a new batch no. Batch stock = sum of `voucher_lines.stock_qty` with that `batch_id` (non-cancelled vouchers).
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned |  | companies |
+| item_id | bigint(20) unsigned |  | items |
+| batch_no | varchar(60) |  |  |
+| mfg_date | date | yes |  |
+| expiry_date | date | yes |  |
+| status | varchar(10) |  |  |
+| remarks | varchar(255) | yes |  |
 
 ## branches
 
@@ -262,6 +277,7 @@ Stock items. `item_type`: raw | finished | trading | service. `vat_type`: standa
 | description | varchar(300) | yes |  |
 | item_group_id | bigint(20) unsigned | yes | item_groups |
 | item_type | varchar(20) |  |  |
+| maintain_batch | tinyint(1) |  |  |
 | hs_code | varchar(20) | yes |  |
 | unit_id | bigint(20) unsigned |  | units |
 | sale_price | decimal(16,2) |  |  |
@@ -704,6 +720,7 @@ Item lines of bill vouchers with all duty/tax maths. `stock_qty` is signed (+in 
 | voucher_id | bigint(20) unsigned |  | vouchers |
 | sl | int(10) unsigned |  |  |
 | item_id | bigint(20) unsigned |  | items |
+| batch_id | bigint(20) unsigned | yes | batches |
 | description | varchar(300) | yes |  |
 | qty | decimal(16,3) |  |  |
 | rate | decimal(16,4) |  |  |

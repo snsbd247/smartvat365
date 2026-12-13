@@ -360,6 +360,31 @@ class ReportController extends Controller
             'total_assets' => $totalA, 'total_liabilities' => $totalL];
     }
 
+    /** Batch-wise stock with expiry: expired, expiring within `days`, or all with stock. */
+    public function batches(Request $r)
+    {
+        $d = $r->validate(['days' => 'nullable|integer|min:0|max:3650', 'show' => 'nullable|in:all,expiring,expired', 'as_on' => 'nullable|date']);
+        $asOn = $d['as_on'] ?? now()->toDateString();
+        $days = (int) ($d['days'] ?? 90);
+        $qty = DB::table('voucher_lines as l')->join('vouchers as v', 'v.id', '=', 'l.voucher_id')
+            ->where('v.company_id', $r->user()->company_id)->where('v.status', '!=', 'cancelled')->whereNotNull('l.batch_id')
+            ->where('v.date', '<=', $asOn)->groupBy('l.batch_id')->selectRaw('l.batch_id, SUM(l.stock_qty) q')->pluck('q', 'batch_id');
+
+        return \App\Models\Batch::with('item:id,code,name,unit_id', 'item.unit:id,name')->orderByRaw('expiry_date IS NULL')->orderBy('expiry_date')->get()
+            ->map(function ($b) use ($qty, $asOn) {
+                $left = $b->expiry_date ? (int) \Illuminate\Support\Carbon::parse($asOn)->diffInDays($b->expiry_date, false) : null;
+
+                return ['id' => $b->id, 'item' => $b->item->name, 'code' => $b->item->code, 'unit' => $b->item->unit?->name, 'batch_no' => $b->batch_no,
+                    'mfg_date' => $b->mfg_date?->toDateString(), 'expiry_date' => $b->expiry_date?->toDateString(), 'status' => $b->status,
+                    'stock' => round((float) ($qty[$b->id] ?? 0), 3), 'days_left' => $left];
+            })
+            ->filter(fn ($x) => match ($d['show'] ?? 'all') {
+                'expired' => $x['days_left'] !== null && $x['days_left'] < 0 && $x['stock'] > 0,
+                'expiring' => $x['days_left'] !== null && $x['days_left'] >= 0 && $x['days_left'] <= $days && $x['stock'] > 0,
+                default => true,
+            })->values();
+    }
+
     /** Ageing buckets in days from the bill date. */
     public const AGEING = [['0-30', 0, 30], ['31-60', 31, 60], ['61-90', 61, 90], ['91-180', 91, 180], ['180+', 181, PHP_INT_MAX]];
 

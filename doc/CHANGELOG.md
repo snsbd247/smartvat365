@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.25.0] - 2026-12-15
+### Added
+- **Batch and expiry**: stock items can be set to maintain batches; Batches master (batch no, manufacture / expiry date, status). On purchase / import / sales return a new batch no is created with its expiry; a sale or debit note must use an existing batch that is not suspended or expired and holds enough quantity. Batch and expiry print on Mushak-6.3 / 6.7 / 6.8 and the delivery challan. Report **Batch Stock & Expiry** (all, expiring within N days, expired with stock).
+
 ## [0.24.0] - 2026-12-15
 ### Added
 - **Price levels and sales price list**: price levels (master), date-wise prices per level with quantity slabs and discount %, a customer's default price level. On a sales invoice choosing the level (or a customer that has one) fills rate and discount from the list; changing the quantity moves to the right slab; typing a rate by hand keeps it.
