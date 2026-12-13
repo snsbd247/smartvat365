@@ -100,6 +100,8 @@ Bangladesh fiscal year 1 July - 30 June. Voucher numbers restart each year (`/26
 
 ## io_declarations
 
+Mushak-4.3 price declarations. `status`: draft | submitted | cancelled. `value_additions` JSON [{head, amount}] for `output_qty`. `sale_price` is per unit excl. SD and VAT.
+
 | Column | Type | Null | References |
 |---|---|---|---|
 | company_id | bigint(20) unsigned |  | companies |
@@ -119,6 +121,8 @@ Bangladesh fiscal year 1 July - 30 June. Voucher numbers restart each year (`/26
 | created_by | bigint(20) unsigned | yes | users |
 
 ## io_declaration_inputs
+
+Raw / packing materials of a declaration; `value` = qty x (1 + wastage %) x rate.
 
 | Column | Type | Null | References |
 |---|---|---|---|
