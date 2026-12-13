@@ -8,7 +8,7 @@ import { ToastProvider } from './lib/toast';
 import Dashboard from './pages/Dashboard';
 import Login from './pages/Login';
 import MasterPage from './pages/MasterPage';
-import { LedgerStatement, MushakBook, Outstanding, StockSummary, TrialBalance, VatSummary } from './pages/Reports';
+import { LedgerStatement, Mushak610, MushakBook, Outstanding, StockSummary, TrialBalance, VatSummary } from './pages/Reports';
 import { ChangePassword, CompanySettings, Users, Years } from './pages/Settings';
 import { TreasuryForm, TreasuryList, TreasuryView } from './pages/Treasury';
 import { VatReturnEdit, VatReturnList, VatReturnPrint } from './pages/VatReturn';
@@ -42,6 +42,7 @@ function App() {
                 <Route path="vouchers/:slug/:id" element={<VoucherView />} />
                 <Route path="vouchers/:slug/:id/edit" element={<VoucherForm />} />
                 <Route path="reports/stock-summary" element={<StockSummary />} />
+                <Route path="reports/mushak-6.10" element={<Mushak610 />} />
                 <Route path="reports/mushak/:form" element={<MushakBook />} />
                 <Route path="reports/vat-summary" element={<VatSummary />} />
                 <Route path="reports/ledger" element={<LedgerStatement />} />

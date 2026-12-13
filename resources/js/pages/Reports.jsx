@@ -329,3 +329,57 @@ export function Outstanding() {
         </>
     );
 }
+
+/** Mushak-6.10: purchase and sale invoices above Tk 2 lakh in the period */
+export function Mushak610() {
+    const { me } = useAuth();
+    const [p, setP] = useState({ from: monthStart(), to: today(), threshold: 200000 });
+    const [d, err] = useReport('/reports/mushak-6-10', p);
+    const c = me.company || {};
+    const Part = ({ title, who, rows }) => (
+        <>
+            <div className="mt-4 mb-1 font-semibold">{title}</div>
+            <table className="grid-tbl">
+                <thead>
+                    <tr><th className="w-8">SL</th><th>{who} Name</th><th>{who} BIN</th><th>{who} Address</th><th>Invoice No</th><th>Invoice Date</th>
+                        <th>Value incl. SD (Tk)</th><th>VAT (Tk)</th><th>Total Value (Tk)</th></tr>
+                    <tr className="text-[10px]">{[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => <th key={n}>({n})</th>)}</tr>
+                </thead>
+                <tbody>
+                    {rows.length === 0 && <tr><td colSpan="9" className="text-center">Nil</td></tr>}
+                    {rows.map((r, i) => (
+                        <tr key={r.voucher_id}>
+                            <td className="text-center">{i + 1}</td><td>{r.party_name}</td><td>{r.party_bin}</td><td>{r.party_address}</td>
+                            <td><Link className="no-underline" to={`/vouchers/${SLUG[r.vtype]}/${r.voucher_id}`}>{r.invoice_no}</Link></td><td>{dmy(r.invoice_date)}</td>
+                            <td className="text-right">{money(r.value)}</td><td className="text-right">{money(r.vat)}</td><td className="text-right">{money(r.total)}</td>
+                        </tr>
+                    ))}
+                    {rows.length > 0 && <tr className="font-semibold"><td colSpan="6" className="text-right">Total</td>
+                        {['value', 'vat', 'total'].map((k) => <td key={k} className="text-right">{money(rows.reduce((a, r) => a + r[k], 0))}</td>)}</tr>}
+                </tbody>
+            </table>
+        </>
+    );
+    return (
+        <>
+            <PageHeader title="Mushak-6.10" subtitle="Purchase and sale invoices above the limit in a single invoice (approved vouchers)">{d && <PrintBtn />}</PageHeader>
+            <DateRange from={p.from} to={p.to} onChange={(x) => setP({ ...p, ...x })}>
+                <Field label="Limit (Tk)"><input type="number" min="0" className="input w-36" value={p.threshold} onChange={(e) => setP({ ...p, threshold: e.target.value })} /></Field>
+            </DateRange>
+            {err ? <div className="text-rose-600">{err}</div> : !d ? <Spinner /> : (
+                <div className="overflow-x-auto"><div className="print-sheet">
+                    <div className="relative mb-3 text-center">
+                        <div className="absolute top-0 right-0 rounded border border-black px-2 py-0.5 font-semibold">MUSHAK-6.10</div>
+                        <div>Government of the People's Republic of Bangladesh, National Board of Revenue</div>
+                        <div className="text-lg font-bold">INFORMATION OF PURCHASE AND SALE INVOICES ABOVE TK {money(d.threshold).replace('.00', '')}</div>
+                        <div className="text-xs">[See rule 42]</div>
+                        <div className="mt-2">Name of Registered Person: {c.name} · BIN: {c.bin} · Tax period: {dmy(d.from)} to {dmy(d.to)}</div>
+                    </div>
+                    <Part title="Part 1: Purchase" who="Seller" rows={d.purchases} />
+                    <Part title="Part 2: Sale" who="Buyer" rows={d.sales} />
+                    <div className="mt-10 flex justify-end"><div className="w-56 border-t border-black pt-1 text-center text-xs">Signature &amp; Seal</div></div>
+                </div></div>
+            )}
+        </>
+    );
+}

@@ -43,12 +43,15 @@ SmartVAT365 was built in December 2026 in a series of phases. Each phase was tes
 - `items.cd_rate/rd_rate/at_rate/ait_rate`; `custom_houses` table and master screen (Purchase → Custom Houses).
 - Import form fills duty rates from the item and lists custom houses. Tested: RM-001 set to CD 5 / AT 5 / AIT 5 fills the line; duplicate custom house name rejected; negative rate rejected.
 
+## Phase 9 - Mushak-6.10 (2026-12-14)
+- `GET /api/reports/mushak-6-10` and page `/reports/mushak-6.10` (menu Mushak). The test is on the invoice total incl. SD and VAT; purchases use the seller's invoice number. Tested with limit 10,000 on demo data (one purchase, one sale) and the default 2 lakh (nil).
+
 ## Test approach
 - Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
 - Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.
 
 ## Known gaps / next steps
 - Sales Order → Challan → Invoice chain, price levels, POS.
-- Mushak 4.3 (input-output coefficient), 6.4/6.5 transfers, 6.10, 9.3/9.4, service-sector forms.
+- Mushak 4.3 (input-output coefficient), 6.4/6.5 transfers, 9.3/9.4, service-sector forms.
 - PDF/Excel export; automated tests; VDS refund/correction; treasury reconciliation report.
 - Enforce the 30% limit for notes 56/57; test carry-forward across months.

@@ -289,4 +289,30 @@ class ReportController extends Controller
 
         return ['type' => $d['type'], 'as_on' => $asOn, 'buckets' => array_column(self::AGEING, 0), 'rows' => $rows, 'total' => $tot];
     }
+
+    /**
+     * Mushak-6.10: purchase and sale invoices of a period whose single-invoice value is above the
+     * threshold (Tk 2,00,000 by default). Value tested = invoice total including SD and VAT.
+     */
+    public function mushak610(Request $r)
+    {
+        [$from, $to] = $this->range($r);
+        $limit = (float) ($r->validate(['threshold' => 'nullable|numeric|min:0'])['threshold'] ?? 200000);
+        $pick = fn (array $types) => Voucher::whereIn('vtype', $types)->where('status', 'approved')
+            ->whereBetween('date', [$from, $to])->where('net_amount', '>', $limit)
+            ->orderBy('date')->orderBy('id')
+            ->get(['id', 'vtype', 'number', 'date', 'party_name', 'party_bin', 'party_address', 'supplier_challan_no', 'supplier_challan_date',
+                'total_value', 'total_sd', 'total_vat', 'net_amount'])
+            ->map(fn ($v) => [
+                'voucher_id' => $v->id, 'vtype' => $v->vtype, 'number' => $v->number,
+                // a purchase is identified by the seller's own invoice / challan number
+                'invoice_no' => $v->vtype === Voucher::SALES ? $v->number : ($v->supplier_challan_no ?: $v->number),
+                'invoice_date' => ($v->vtype === Voucher::SALES ? $v->date : ($v->supplier_challan_date ?? $v->date))->toDateString(),
+                'party_name' => $v->party_name, 'party_bin' => $v->party_bin, 'party_address' => $v->party_address,
+                'value' => (float) $v->total_value + (float) $v->total_sd, 'vat' => (float) $v->total_vat, 'total' => (float) $v->net_amount,
+            ])->values();
+
+        return ['from' => $from, 'to' => $to, 'threshold' => $limit,
+            'purchases' => $pick([Voucher::PURCHASE]), 'sales' => $pick([Voucher::SALES])];
+    }
 }

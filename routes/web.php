@@ -78,6 +78,7 @@ Route::prefix('api')->group(function () {
         Route::get('reports/ledger', [ReportController::class, 'ledgerStatement']);
         Route::get('reports/trial-balance', [ReportController::class, 'trialBalance']);
         Route::get('reports/outstanding', [ReportController::class, 'outstanding']);
+        Route::get('reports/mushak-6-10', [ReportController::class, 'mushak610']);
 
         // Mushak-9.1 VAT return
         Route::get('vat-returns/defs', [VatReturnController::class, 'defs']);

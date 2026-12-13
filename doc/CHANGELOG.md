@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.9.0] - 2026-12-14
+### Added
+- Mushak-6.10: approved local purchase and sale invoices of a period above Tk 2,00,000 in a single invoice (limit adjustable), Part 1 purchases / Part 2 sales, A4 landscape print.
+
 ## [0.8.0] - 2026-12-14
 ### Added
 - Default import duty rates on stock items (Import CD %, RD %, AT %, AIT %); an Import Purchase line fills them (with SD % and VAT %) when the item is picked.

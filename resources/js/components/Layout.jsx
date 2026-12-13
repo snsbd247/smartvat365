@@ -36,6 +36,7 @@ export const MENU = [
     { title: 'Mushak', items: [
         ['Mushak-6.1 Purchase Book', '/reports/mushak/6.1'],
         ['Mushak-6.2 Sales Book', '/reports/mushak/6.2'],
+        ['Mushak-6.10 (above Tk 2 lakh)', '/reports/mushak-6.10'],
         ['VDS Register', '/vds/register'],
         ['VDS Certificate (Mushak-6.6)', '/vds/certificates'],
         ['Treasury Challan (TR-6)', '/treasury-challans'],
