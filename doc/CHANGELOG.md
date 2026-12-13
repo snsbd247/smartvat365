@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.17.0] - 2026-12-14
+### Added
+- Automated feature tests (`tests/Feature`, 10 tests): balanced postings, stock checks, cancel, company isolation, viewer role, sales order pending limit, stock transfer, Mushak-4.4 disposal, Mushak-4.3 price checks. They run on the separate MySQL database `smartvat365_test`.
+
 ## [0.16.0] - 2026-12-14
 ### Added
 - Unused Raw Materials (Mushak-4.4): application for disposal of purchased inputs that cannot be used, optionally against the purchase / import (items and quantity checked against it). Draft → applied → disposed (VAT office approval no / date and disposal date) → cancelled. VAT on the inputs and recommended scrap value shown. A4 portrait print.

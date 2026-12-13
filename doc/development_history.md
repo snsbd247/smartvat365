@@ -72,6 +72,9 @@ SmartVAT365 was built in December 2026 in a series of phases. Each phase was tes
 - Tested: 50 kg RM-001 against PL#000001 (value 8,000, VAT 1,200, scrap 500); item not on purchase / more than bought / dispose before apply / approval before application rejected; after disposal Main Store 2,000 → 1,950, company 2,400 → 2,350, 6.1 closing value 3,68,950 (−50 × 157).
 - Not done: accounting entry for the write-off and the input-VAT reversal in Mushak-9.1 (to be confirmed with the VAT consultant); Mushak-4.5 / 4.6.
 
+## Phase 17 - Automated tests (2026-12-14)
+- `phpunit.xml` points to MySQL `smartvat365_test` (same SQL as production). `tests/Feature/VatTestCase.php` builds a fresh company with `CompanySetup::create`, an admin, a customer, a supplier, a raw material and a finished good. `php artisan test` → 10 passed, 69 assertions.
+
 ## Test approach
 - Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
 - Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.
@@ -79,5 +82,5 @@ SmartVAT365 was built in December 2026 in a series of phases. Each phase was tes
 ## Known gaps / next steps
 - Price levels, POS.
 - 9.3/9.4, service-sector forms.
-- PDF export (use the browser's Print → Save as PDF); automated tests; VDS refund/correction; treasury reconciliation report.
+- PDF export (use the browser's Print → Save as PDF); VDS refund/correction; treasury reconciliation report.
 - Enforce the 30% limit for notes 56/57; test carry-forward across months.
