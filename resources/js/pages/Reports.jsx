@@ -4,7 +4,7 @@ import { VTYPE_SLUG } from './voucherTypes';
 import api, { errorOf } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { dmy, money, monthStart, qty, today } from '../lib/format';
-import { DateRange, Empty, Field, PageHeader, SearchSelect, Spinner } from '../components/ui';
+import { DateRange, Empty, ExportBtn, Field, PageHeader, SearchSelect, Spinner } from '../components/ui';
 
 const SLUG = VTYPE_SLUG;
 
@@ -31,7 +31,7 @@ export function StockSummary() {
     const total = (rows || []).reduce((a, r) => a + r.value, 0);
     return (
         <>
-            <PageHeader title="Stock Summary"><PrintBtn /></PageHeader>
+            <PageHeader title="Stock Summary"><ExportBtn name="stock-summary" /><PrintBtn /></PageHeader>
             <DateRange from={p.from} to={p.to} onChange={(x) => setP({ ...p, ...x })}>
                 <Field label="Location">
                     <select className="input" value={p.location_id} onChange={(e) => setP({ ...p, location_id: e.target.value })}>
@@ -76,7 +76,7 @@ export function MushakBook() {
 
     return (
         <>
-            <PageHeader title={is61 ? 'Mushak-6.1 Purchase Book' : 'Mushak-6.2 Sales Book'}>{d && <PrintBtn />}</PageHeader>
+            <PageHeader title={is61 ? 'Mushak-6.1 Purchase Book' : 'Mushak-6.2 Sales Book'}>{d && <><ExportBtn name={`mushak-${form}-${d.item.code}`} /><PrintBtn /></>}</PageHeader>
             <DateRange from={p.from} to={p.to} onChange={(x) => setP({ ...p, ...x })}>
                 <Field label="Item" className="w-80"><SearchSelect options={opts} value={p.item_id} onChange={(v) => setP({ ...p, item_id: v })} /></Field>
             </DateRange>
@@ -134,7 +134,7 @@ export function VatSummary() {
     const Row = ({ label, v, bold }) => <tr className={bold ? 'font-semibold' : ''}><td>{label}</td><td className="num">{money(v)}</td></tr>;
     return (
         <>
-            <PageHeader title="VAT Summary (Mushak-9.1 working)" subtitle="Quick summary — file the return from VAT Return (Mushak-9.1)"><PrintBtn /></PageHeader>
+            <PageHeader title="VAT Summary (Mushak-9.1 working)" subtitle="Quick summary — file the return from VAT Return (Mushak-9.1)"><ExportBtn name="vat-summary" /><PrintBtn /></PageHeader>
             <DateRange from={p.from} to={p.to} onChange={setP} />
             {!d ? <Spinner /> : (
                 <div className="grid gap-4 lg:grid-cols-2">
@@ -177,7 +177,7 @@ export function LedgerStatement() {
     const dc = (v) => `${money(Math.abs(v))} ${v >= 0 ? 'Dr' : 'Cr'}`;
     return (
         <>
-            <PageHeader title="Ledger Statement">{d && <PrintBtn />}</PageHeader>
+            <PageHeader title="Ledger Statement">{d && <><ExportBtn name={`ledger-${d.ledger?.name || ""}`} /><PrintBtn /></>}</PageHeader>
             <DateRange from={p.from} to={p.to} onChange={(x) => setP({ ...p, ...x })}>
                 <Field label="Ledger" className="w-80"><SearchSelect options={ledgers.map((l) => ({ value: l.id, label: l.name, sub: l.kind }))} value={p.ledger_id} onChange={(v) => setP({ ...p, ledger_id: v })} /></Field>
             </DateRange>
@@ -210,7 +210,7 @@ export function TrialBalance() {
     const diff = d ? Math.round((d.total_debit - d.total_credit) * 100) / 100 : 0;
     return (
         <>
-            <PageHeader title="Trial Balance"><PrintBtn /></PageHeader>
+            <PageHeader title="Trial Balance"><ExportBtn name="trial-balance" /><PrintBtn /></PageHeader>
             <div className="no-print card mb-4 flex gap-3 p-3"><Field label="As on"><input type="date" className="input" value={to} onChange={(e) => setTo(e.target.value)} /></Field></div>
             {!d ? <Spinner /> : (
                 <div className="card overflow-x-auto">
@@ -248,6 +248,7 @@ export function Outstanding() {
         <>
             <PageHeader title="Party Outstanding" subtitle="Balance as on a date, split into open bills (aged by bill date) and amounts not tied to a bill.">
                 <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={detail} onChange={(e) => setDetail(e.target.checked)} /> Bill-wise detail</label>
+                <ExportBtn name={`outstanding-${type}`} />
                 <PrintBtn />
             </PageHeader>
             <div className="no-print mb-3 flex gap-1 border-b border-slate-200">
@@ -362,7 +363,7 @@ export function Mushak610() {
     );
     return (
         <>
-            <PageHeader title="Mushak-6.10" subtitle="Purchase and sale invoices above the limit in a single invoice (approved vouchers)">{d && <PrintBtn />}</PageHeader>
+            <PageHeader title="Mushak-6.10" subtitle="Purchase and sale invoices above the limit in a single invoice (approved vouchers)">{d && <><ExportBtn name="mushak-6.10" /><PrintBtn /></>}</PageHeader>
             <DateRange from={p.from} to={p.to} onChange={(x) => setP({ ...p, ...x })}>
                 <Field label="Limit (Tk)"><input type="number" min="0" className="input w-36" value={p.threshold} onChange={(e) => setP({ ...p, threshold: e.target.value })} /></Field>
             </DateRange>

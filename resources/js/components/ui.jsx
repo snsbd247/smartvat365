@@ -119,3 +119,9 @@ export function DateRange({ from, to, onChange, children }) {
         </div>
     );
 }
+
+/** "Excel" button: downloads the tables on the page as CSV. */
+export function ExportBtn({ name }) {
+    const run = async () => (await import('../lib/exportCsv')).exportTables(name);
+    return <button className="btn-light" onClick={run} title="Download as CSV (opens in Excel)">Excel</button>;
+}

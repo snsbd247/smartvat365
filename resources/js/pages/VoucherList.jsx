@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import api from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { dmy, money } from '../lib/format';
-import { Empty, Field, PageHeader, Spinner, StatusBadge } from '../components/ui';
+import { Empty, ExportBtn, Field, PageHeader, Spinner, StatusBadge } from '../components/ui';
 import { VTYPES } from './voucherTypes';
 
 export default function VoucherList() {
@@ -24,6 +24,7 @@ export default function VoucherList() {
     return (
         <>
             <PageHeader title={`${t.title}${t.form ? ` (${t.form})` : ''}`}>
+                {rows?.length > 0 && <ExportBtn name={slug} />}
                 {can('operator') && <Link to={`/vouchers/${slug}/new`} className="btn-primary">+ New {t.title}</Link>}
             </PageHeader>
             <div className="card mb-3 flex flex-wrap items-end gap-3 p-3">

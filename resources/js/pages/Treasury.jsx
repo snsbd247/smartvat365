@@ -4,7 +4,7 @@ import api, { errorOf } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { dmy, money, round2, takaInWords, today } from '../lib/format';
 import { useToast } from '../lib/toast';
-import { Empty, Field, PageHeader, SearchSelect, Spinner, StatusBadge } from '../components/ui';
+import { Empty, ExportBtn, Field, PageHeader, SearchSelect, Spinner, StatusBadge } from '../components/ui';
 import { VTYPE_SLUG } from './voucherTypes';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -33,6 +33,7 @@ export function TreasuryList() {
     return (
         <>
             <PageHeader title="Treasury Challan (T.R. Form 6)" subtitle="Deposits of VAT, SD, VDS and other duties to the government treasury. Each challan posts a payment voucher.">
+                <ExportBtn name="treasury-challans" />
                 {can('operator') && <Link className="btn-primary" to="/treasury-challans/new">+ New Challan</Link>}
             </PageHeader>
             <div className="card mb-3 flex flex-wrap items-end gap-3 p-3">

@@ -2,6 +2,11 @@
 
 React 19 single-page app (`resources/js`), Tailwind 4, built by Vite into `public/build` and served by the Laravel view `app.blade.php`. All text is English.
 
+## Common buttons
+
+- **Print**: prints the page (A4); the browser's Save as PDF gives a PDF.
+- **Excel**: downloads the tables on the page as a CSV file that opens in Excel.
+
 ## Layout
 - Left sidebar menu (`components/Layout.jsx`, collapsible on mobile), top bar with company name + BIN, financial-year switcher, user, change password, logout.
 - Shared components (`components/ui.jsx`): `Field`, `PageHeader`, `StatusBadge`, `Spinner`, `Empty`, `SearchSelect` (type-to-search dropdown), `Modal`, `DateRange`.

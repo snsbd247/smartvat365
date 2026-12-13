@@ -4,7 +4,7 @@ import api, { errorOf } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { money } from '../lib/format';
 import { useToast } from '../lib/toast';
-import { Empty, Field, Modal, PageHeader, Spinner } from '../components/ui';
+import { Empty, ExportBtn, Field, Modal, PageHeader, Spinner } from '../components/ui';
 import { MASTERS } from './masterConfig';
 
 const get = (o, path) => path.split('.').reduce((a, k) => a?.[k], o);
@@ -98,6 +98,7 @@ export default function MasterPage() {
         <>
             <PageHeader title={cfg.title}>
                 <input className="input w-60" placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} />
+                {rows?.length > 0 && <ExportBtn name={res} />}
                 {can('operator') && <button className="btn-primary" onClick={() => setEdit({})}>+ New</button>}
             </PageHeader>
             <div className="card overflow-x-auto">

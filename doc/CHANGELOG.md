@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.10.0] - 2026-12-14
+### Added
+- "Excel" button on reports (stock summary, Mushak-6.1/6.2/6.10, VAT summary, ledger, trial balance, outstanding), voucher lists, masters, VDS register/certificates and TR-6 list. It downloads the tables on the screen as CSV (UTF-8 with BOM, opens in Excel); money becomes plain numbers, brackets become minus.
+
 ## [0.9.0] - 2026-12-14
 ### Added
 - Mushak-6.10: approved local purchase and sale invoices of a period above Tk 2,00,000 in a single invoice (limit adjustable), Part 1 purchases / Part 2 sales, A4 landscape print.

@@ -4,7 +4,7 @@ import api, { errorOf } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { dmy, money, round2, takaInWords, today } from '../lib/format';
 import { useToast } from '../lib/toast';
-import { Empty, Field, PageHeader, SearchSelect, Spinner } from '../components/ui';
+import { Empty, ExportBtn, Field, PageHeader, SearchSelect, Spinner } from '../components/ui';
 import { VTYPE_SLUG } from './voucherTypes';
 
 export const DIR = {
@@ -50,6 +50,7 @@ export function VdsRegister() {
     return (
         <>
             <PageHeader title="VDS Register" subtitle="Every VAT deducted at source in payment / receipt / journal vouchers, with its treasury deposit (TR-6) and Mushak-6.6 certificate.">
+                <ExportBtn name={`vds-register-${dir}`} />
                 {can('operator') && issued && <button className="btn-light" disabled={!canDeposit} title="Select approved, undeposited rows"
                     onClick={() => nav(`/treasury-challans/new?purpose=vds&ids=${sel.join(',')}`)}>Deposit selected (TR-6)</button>}
                 {can('operator') && <button className="btn-primary" disabled={!canCertify} title={issued ? 'Select deposited rows of one supplier' : 'Select rows of one customer'}
@@ -117,6 +118,7 @@ export function VdsCertificateList({ dir = 'issued' }) {
     return (
         <>
             <PageHeader title="VDS Certificates (Mushak-6.6)">
+                <ExportBtn name={`vds-certificates-${dir}`} />
                 {can('operator') && <Link className="btn-primary" to={`/vds/certificates/${dir}/new`}>{dir === 'issued' ? '+ Issue Certificate' : '+ Record Received Certificate'}</Link>}
             </PageHeader>
             <Tabs dir={dir} base="/vds/certificates" />
