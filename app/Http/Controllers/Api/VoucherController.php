@@ -84,6 +84,7 @@ class VoucherController extends Controller
             'party_id' => ['required', Rule::exists('ledgers', 'id')->where('company_id', $cid)->where('kind', $cfg['party'])],
             'account_ledger_id' => ['required', Rule::exists('ledgers', 'id')->where('company_id', $cid)->where('kind', $cfg['account'])],
             'sales_order_id' => ['nullable', Rule::exists('sales_orders', 'id')->where('company_id', $cid)],
+            'price_level_id' => ['nullable', Rule::exists('price_levels', 'id')->where('company_id', $cid)],
             'against_id' => [isset($cfg['against']) ? 'required' : 'nullable',
                 Rule::exists('vouchers', 'id')->where('company_id', $cid)->whereIn('vtype', (array) ($cfg['against'] ?? ['-']))],
             'party_name' => 'nullable|string|max:200', 'party_address' => 'nullable|string|max:300',
@@ -115,7 +116,7 @@ class VoucherController extends Controller
 
         $data['financial_year_id'] = $yearId;
         if ($vtype !== Voucher::SALES) {
-            unset($data['sales_order_id']);
+            unset($data['sales_order_id'], $data['price_level_id']);
         }
         $data['supply_type'] = ! empty($cfg['import']) ? 'import' : ($data['supply_type'] ?? 'local');
         if (empty($cfg['import'])) {

@@ -7,6 +7,8 @@ export const MENU = [
     { title: 'Sales', items: [
         ['Customers', '/masters/customers'],
         ['Sales Order', '/sales-orders'],
+        ['Price Levels', '/masters/price-levels'],
+        ['Sales Price List', '/sales-prices'],
         ['Sales Invoice (6.3)', '/vouchers/sales'],
         ['Credit Note (6.7)', '/vouchers/credit-note'],
     ] },

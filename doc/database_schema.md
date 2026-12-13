@@ -25,6 +25,7 @@ Conventions: every table has `id` (bigint PK). `created_at`/`updated_at` timesta
 - `2026_12_14_000013_return_applications.php`
 - `2026_12_14_000014_productions.php`
 - `2026_12_14_000015_audit_logs.php`
+- `2026_12_15_000001_price_levels.php`
 
 ## account_groups
 
@@ -297,6 +298,7 @@ All ledgers incl. customers/suppliers/cash/bank. `kind`: general | customer | su
 | name | varchar(200) |  |  |
 | account_group_id | bigint(20) unsigned |  | account_groups |
 | kind | varchar(20) |  |  |
+| price_level_id | bigint(20) unsigned | yes | price_levels |
 | party_type | varchar(20) | yes |  |
 | bin | varchar(20) | yes |  |
 | tin | varchar(20) | yes |  |
@@ -334,6 +336,17 @@ Stores / godowns under a branch; stock moves per location.
 | company_id | bigint(20) unsigned |  | companies |
 | branch_id | bigint(20) unsigned |  | branches |
 | name | varchar(150) |  |  |
+
+## price_levels
+
+Named sales price levels (e.g. Wholesale, Dealer). A customer ledger can carry a default `price_level_id`; a sales voucher records the level it used.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned |  | companies |
+| name | varchar(100) |  |  |
+| description | varchar(255) | yes |  |
+| is_active | tinyint(1) |  |  |
 
 ## productions
 
@@ -443,6 +456,20 @@ Items ordered (one line per item) with value, SD, VAT and amount.
 | sd_amount | decimal(16,2) |  |  |
 | vat_amount | decimal(16,2) |  |  |
 | amount | decimal(16,2) |  |  |
+
+## sales_prices
+
+Price list rows: item rate and discount % in a price level from `applicable_from`, for quantities of at least `min_qty` (slabs). In force = latest `applicable_from` not after the date, per item and slab.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned |  | companies |
+| price_level_id | bigint(20) unsigned |  | price_levels |
+| item_id | bigint(20) unsigned |  | items |
+| applicable_from | date |  |  |
+| min_qty | decimal(16,3) |  |  |
+| rate | decimal(16,2) |  |  |
+| discount_pct | decimal(6,2) |  |  |
 
 ## stock_transfers
 
@@ -641,6 +668,7 @@ Header of every voucher. `vtype`: SALES | PURCHASE | IMPORT | CREDIT_NOTE | DEBI
 | party_nid | varchar(30) | yes |  |
 | against_id | bigint(20) unsigned | yes | vouchers |
 | sales_order_id | bigint(20) unsigned | yes | sales_orders |
+| price_level_id | bigint(20) unsigned | yes | price_levels |
 | supplier_challan_no | varchar(60) | yes |  |
 | supplier_challan_date | date | yes |  |
 | vehicle_no | varchar(40) | yes |  |

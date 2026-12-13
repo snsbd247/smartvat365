@@ -15,7 +15,7 @@ const partyFields = (groupDefault) => [
 const partyCols = [['name', 'Name'], ['bin', 'BIN'], ['party_type', 'Type'], ['phone', 'Phone'], ['address', 'Address']];
 
 export const MASTERS = {
-    customers: { title: 'Customers', cols: partyCols, fields: partyFields('customer_group_id') },
+    customers: { title: 'Customers', cols: partyCols, fields: [...partyFields('customer_group_id').slice(0, 3), { name: 'price_level_id', label: 'Price Level', type: 'select', opts: 'price_levels' }, ...partyFields('customer_group_id').slice(3)] },
     suppliers: {
         title: 'Suppliers', cols: partyCols,
         fields: partyFields('supplier_group_id').map((f) => f.name === 'opening_is_debit' ? { ...f, label: 'Opening is Debit (advance paid)', default: false } : f),
@@ -70,6 +70,10 @@ export const MASTERS = {
     branches: {
         title: 'Branches', cols: [['name', 'Name'], ['bin', 'BIN'], ['address', 'Address']],
         fields: [{ name: 'name', label: 'Name', required: true }, { name: 'bin', label: 'Branch BIN' }, { name: 'address', label: 'Address', span: 3 }, { name: 'is_head_office', label: 'Head Office', type: 'check' }],
+    },
+    'price-levels': {
+        title: 'Price Levels', cols: [['name', 'Name'], ['description', 'Description']],
+        fields: [{ name: 'name', label: 'Name', required: true }, { name: 'description', label: 'Description', span: 2 }, { name: 'is_active', label: 'Active', type: 'check', default: true }],
     },
     'custom-houses': {
         title: 'Custom Houses', cols: [['name', 'Name'], ['code', 'Code'], ['address', 'Address']],

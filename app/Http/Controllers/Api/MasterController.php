@@ -32,6 +32,7 @@ class MasterController extends Controller
             'contact_person' => 'nullable|string|max:100', 'phone' => 'nullable|string|max:50',
             'email' => 'nullable|email|max:150', 'credit_limit' => 'nullable|numeric|min:0',
             'opening_balance' => 'nullable|numeric|min:0', 'opening_is_debit' => 'boolean', 'is_active' => 'boolean',
+            'price_level_id' => ['nullable', $exists('price_levels')],
         ];
 
         return match ($res) {
@@ -68,6 +69,9 @@ class MasterController extends Controller
             'branches' => ['model' => Branch::class, 'fixed' => [], 'search' => ['name'], 'with' => [], 'rules' => [
                 'name' => 'required|string|max:150', 'address' => 'nullable|string|max:300',
                 'bin' => 'nullable|string|max:20', 'is_head_office' => 'boolean',
+            ]],
+            'price-levels' => ['model' => \App\Models\PriceLevel::class, 'fixed' => [], 'search' => ['name'], 'with' => [], 'rules' => [
+                'name' => ['required', 'string', 'max:100', $unique('price_levels')], 'description' => 'nullable|string|max:255', 'is_active' => 'boolean',
             ]],
             'custom-houses' => ['model' => CustomHouse::class, 'fixed' => [], 'search' => ['name', 'code'], 'with' => [], 'rules' => [
                 'name' => ['required', 'string', 'max:150', $unique('custom_houses')],
@@ -150,7 +154,7 @@ class MasterController extends Controller
     public function lookups()
     {
         $ledgers = Ledger::where('is_active', true)->orderBy('name')
-            ->get(['id', 'name', 'kind', 'bin', 'nid', 'address', 'city', 'party_type', 'system_key']);
+            ->get(['id', 'name', 'kind', 'bin', 'nid', 'address', 'city', 'party_type', 'system_key', 'price_level_id']);
 
         return [
             'account_groups' => AccountGroup::orderBy('name')->get(['id', 'name', 'nature']),
@@ -166,6 +170,7 @@ class MasterController extends Controller
             'purchase_ledgers' => $ledgers->where('kind', 'purchase')->values(),
             'ledgers' => $ledgers->map->only('id', 'name', 'kind', 'system_key')->values(),
             'branches' => Branch::orderBy('name')->get(['id', 'name']),
+            'price_levels' => \App\Models\PriceLevel::where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'custom_houses' => CustomHouse::where('is_active', true)->orderBy('name')->get(['id', 'name', 'code']),
             'locations' => Location::orderBy('name')->get(['id', 'name', 'branch_id']),
         ];

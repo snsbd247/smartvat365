@@ -31,6 +31,7 @@ function VoucherForm() {
     const [qs] = useSearchParams();   // Mushak-4.3 price in force per item (sales only)
     const [errs, setErrs] = useState({});
     const [busy, setBusy] = useState(false);
+    const [prices, setPrices] = useState({});      // price-level prices in force: item_id => slabs (sales only)
 
     // Mushak-4.3 price in force on the invoice date
     const invDate = h?.date;
@@ -38,6 +39,13 @@ function VoucherForm() {
         if (slug !== 'sales' || !invDate) return;
         api.get('/io-declarations/current', { params: { date: invDate } }).then((r) => setDeclared(r.data || {}));
     }, [slug, invDate]);
+
+    // price list of the chosen price level on the invoice date
+    const level = h?.price_level_id;
+    useEffect(() => {
+        if (slug !== 'sales' || !level || !invDate) { setPrices({}); return; }
+        api.get('/sales-prices/in-force', { params: { price_level_id: level, date: invDate } }).then((r) => setPrices(r.data || {}));
+    }, [slug, level, invDate]);
 
     useEffect(() => {
         (async () => {
@@ -64,7 +72,7 @@ function VoucherForm() {
                     party_name: '', party_address: '', party_bin: '', party_nid: '',
                     vehicle_no: '', delivery_date: today(), destination: '', reference: '', reason: '',
                     supply_type: t.imp ? 'import' : 'local', meta: {}, duty_ledger_id: '', supplier_challan_no: '', supplier_challan_date: '', narration: '', less_amount: 0, add_amount: 0,
-                    sales_order_id: '',
+                    sales_order_id: '', price_level_id: '',
                 });
                 if (slug === 'sales' && qs.get('order')) loadOrder(qs.get('order'));
             }
@@ -77,14 +85,37 @@ function VoucherForm() {
     if (!lk || !h) return <Spinner />;
 
     const set = (k, v) => setH((x) => ({ ...x, [k]: v }));
-    const pickParty = (val, o) => setH((x) => ({ ...x, party_id: val, party_name: o.p.name, party_address: [o.p.address, o.p.city].filter(Boolean).join(', '), party_bin: o.p.bin || '', party_nid: o.p.nid || '' }));
+    const pickParty = (val, o) => {
+        setH((x) => ({ ...x, party_id: val, party_name: o.p.name, party_address: [o.p.address, o.p.city].filter(Boolean).join(', '), party_bin: o.p.bin || '', party_nid: o.p.nid || '' }));
+        if (slug === 'sales' && o.p.price_level_id && String(o.p.price_level_id) !== String(h.price_level_id || '')) changeLevel(o.p.price_level_id);
+    };
+
+    // price-level price for a quantity: the slab with the largest minimum quantity not above it
+    const priceOf = (map, itemId, q) => {
+        const slabs = map[itemId];
+        if (!slabs?.length) return null;
+        return slabs.find((s) => Number(q || 0) >= s.min_qty) || slabs[slabs.length - 1];
+    };
+    const withPrice = (l, map = prices) => {
+        const p = l.item_id && priceOf(map, l.item_id, l.qty);
+        if (!p) return l;
+        return { ...l, rate: p.rate, discount_amount: p.discount_pct ? Math.round(Number(l.qty || 0) * p.rate * p.discount_pct) / 100 : 0, auto: true };
+    };
+    // choosing a price level re-prices every line from its list
+    async function changeLevel(lv) {
+        setH((x) => ({ ...x, price_level_id: lv }));
+        if (!lv) return;
+        const { data } = await api.get('/sales-prices/in-force', { params: { price_level_id: lv, date: h.date } });
+        setPrices(data || {});
+        setLines((ls) => ls.map((l) => withPrice(l, data || {})));
+    }
 
     const setLine = (i, patch) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
     const pickItem = async (i, val, o) => {
         const it = o.item;
         // an import takes the item's default duty rates (CD, RD, AT, AIT) from the stock item master
         const duty = t.imp ? { cd_rate: it.cd_rate, rd_rate: it.rd_rate, at_rate: it.at_rate, ait_rate: it.ait_rate } : {};
-        setLine(i, { item_id: val, description: it.description || '', rate: it[t.priceKey] || '', sd_rate: it.sd_rate, vat_rate: it.vat_rate, ...duty, unit: it.unit?.name, stock: null });
+        setLines((ls) => ls.map((l, j) => (j !== i ? l : withPrice({ ...l, item_id: val, description: it.description || '', rate: it[t.priceKey] || '', sd_rate: it.sd_rate, vat_rate: it.vat_rate, ...duty, unit: it.unit?.name, stock: null, auto: false }))));
         if (it.item_type !== 'service') {
             const { data } = await api.get(`/items/${val}/stock`);
             setLine(i, { stock: data.stock });
@@ -123,7 +154,7 @@ function VoucherForm() {
 
     const save = async () => {
         setBusy(true); setErrs({});
-        const body = { ...h, lines: lines.filter((l) => l.item_id).map(({ key, stock, unit, item, ...l }) => l) };
+        const body = { ...h, lines: lines.filter((l) => l.item_id).map(({ key, stock, unit, item, auto, ...l }) => l) };
         try {
             const { data } = id ? await api.put(`/vouchers/${slug}/${id}`, body) : await api.post(`/vouchers/${slug}`, body);
             toast(`${t.title} ${data.number} saved`);
@@ -163,6 +194,13 @@ function VoucherForm() {
                         <SearchSelect value={h.sales_order_id || ''} onChange={loadOrder} placeholder="Direct invoice (no order)"
                             options={[{ value: '', label: 'Direct invoice (no order)' }, ...(h.sales_order && !orders.some((o) => o.id === h.sales_order.id) ? [{ value: h.sales_order.id, label: h.sales_order.number }] : []),
                                 ...orders.map((o) => ({ value: o.id, label: o.number, sub: `${o.party_name} · pending ${fq(o.pending_qty)}${o.reference ? ` · PO ${o.reference}` : ''}` }))]} />
+                    </Field>
+                )}
+                {slug === 'sales' && lk.price_levels?.length > 0 && (
+                    <Field label="Price Level" error={E('price_level_id')}>
+                        <select className="input" value={h.price_level_id || ''} onChange={(e) => changeLevel(e.target.value)}>
+                            <option value="">None (item price)</option>{lk.price_levels.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                        </select>
                     </Field>
                 )}
                 <Field label={t.partyLabel} required error={E('party_id')} className="md:col-span-2">
@@ -240,9 +278,9 @@ function VoucherForm() {
                                     {l.stock !== null && <div className={`mt-0.5 text-xs ${t.outgoing && +l.qty > l.stock ? 'text-rose-600' : 'text-slate-400'}`}>In stock: {fq(l.stock)} {l.unit}</div>}
                                 </td>
                                 <td><input className="input" style={{ minWidth: '9rem' }} value={l.description || ''} onChange={(e) => setLine(i, { description: e.target.value })} /></td>
-                                <td><input className="input text-right" style={{ minWidth: '5.5rem' }} type="number" step="any" value={l.qty} onChange={(e) => setLine(i, { qty: e.target.value })} /></td>
+                                <td><input className="input text-right" style={{ minWidth: '5.5rem' }} type="number" step="any" value={l.qty} onChange={(e) => setLines((ls) => ls.map((x, j) => (j !== i ? x : x.auto ? withPrice({ ...x, qty: e.target.value }) : { ...x, qty: e.target.value })))} /></td>
                                 <td className="pt-3 text-xs text-slate-500">{l.unit}</td>
-                                <td><input className="input text-right" style={{ minWidth: '6.5rem' }} type="number" step="any" value={l.rate} onChange={(e) => setLine(i, { rate: e.target.value })} />
+                                <td><input className="input text-right" style={{ minWidth: '6.5rem' }} type="number" step="any" value={l.rate} onChange={(e) => setLine(i, { rate: e.target.value, auto: false })} />
                                     {declared[l.item_id] && l.rate !== '' && Number(l.rate) + 0.005 < Number(declared[l.item_id].sale_price) && (
                                         <div className="text-xs text-amber-700" title={declared[l.item_id].number}>Below Mushak-4.3 price {money(declared[l.item_id].sale_price)}</div>)}</td>
                                 <td><input className="input text-right" style={{ minWidth: '5.5rem' }} type="number" step="any" value={l.discount_amount} onChange={(e) => setLine(i, { discount_amount: e.target.value })} /></td>

@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\MasterController;
 use App\Http\Controllers\Api\ProductionController;
 use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\SalesPriceController;
 use App\Http\Controllers\Api\ReturnApplicationController;
 use App\Http\Controllers\Api\StockTransferController;
 use App\Http\Controllers\Api\DisposalController;
@@ -143,6 +144,14 @@ Route::prefix('api')->middleware(\App\Http\Middleware\AuditTrail::class)->group(
             Route::post('return-applications/{id}/submit', [ReturnApplicationController::class, 'submit'])->whereNumber('id');
             Route::post('return-applications/{id}/decide', [ReturnApplicationController::class, 'decide'])->whereNumber('id');
             Route::post('return-applications/{id}/cancel', [ReturnApplicationController::class, 'cancel'])->whereNumber('id');
+        });
+        // Sales price list per price level
+        Route::get('sales-prices', [SalesPriceController::class, 'index']);
+        Route::get('sales-prices/in-force', [SalesPriceController::class, 'inForce']);
+        Route::middleware('role:manager')->group(function () {
+            Route::post('sales-prices', [SalesPriceController::class, 'store']);
+            Route::put('sales-prices/{id}', [SalesPriceController::class, 'update'])->whereNumber('id');
+            Route::delete('sales-prices/{id}', [SalesPriceController::class, 'destroy'])->whereNumber('id');
         });
         // Production (raw materials consumed, finished goods made)
         Route::get('productions', [ProductionController::class, 'index']);

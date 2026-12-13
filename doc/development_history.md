@@ -93,6 +93,9 @@ SmartVAT365 was built in December 2026 in a series of phases. Each phase was tes
 ## Phase 23 - Backup (2026-12-14)
 - `App\Services\Backup` (SHOW CREATE TABLE + batched INSERTs, gzip; session / cache / job rows left out), `AdminController::backup`, command `smartvat:backup`. INSTALL.md backup section rewritten. Tests: 18 passed.
 
+## Phase 24 - Price levels (2026-12-15)
+- `price_levels`, `sales_prices`, `ledgers.price_level_id`, `vouchers.price_level_id`; `SalesPriceController` (list, in-force, CRUD for managers); VoucherForm applies slabs. Tests: 19 passed.
+
 ## Test approach
 - Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
 - Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.

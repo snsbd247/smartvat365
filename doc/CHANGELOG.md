@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.24.0] - 2026-12-15
+### Added
+- **Price levels and sales price list**: price levels (master), date-wise prices per level with quantity slabs and discount %, a customer's default price level. On a sales invoice choosing the level (or a customer that has one) fills rate and discount from the list; changing the quantity moves to the right slab; typing a rate by hand keeps it.
+
 ## [0.23.0] - 2026-12-14
 ### Added
 - **Database backup**: Settings → Backup (admin) downloads the whole database as `.sql.gz`, written in plain PHP (no `mysqldump`, works on shared cPanel). Allowed only on an installation with one company. `php artisan smartvat:backup --keep=14` writes the same file to `storage/app/backups` for a daily cron / Task Scheduler job and removes older ones. A restore into an empty database gave the same row counts and ledger totals.
