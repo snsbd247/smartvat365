@@ -17,6 +17,7 @@ import { DisposalForm, DisposalList, DisposalView } from './pages/Disposal';
 import { ReturnAppForm, ReturnAppList, ReturnAppView } from './pages/ReturnApplication';
 import { ProductionForm, ProductionList, ProductionView } from './pages/Production';
 import { SalesPriceList } from './pages/SalesPrice';
+import { DepreciationRuns, FixedAssetRegister } from './pages/FixedAssets';
 import { TransferForm, TransferList, TransferView } from './pages/StockTransfer';
 import { TreasuryForm, TreasuryList, TreasuryView } from './pages/Treasury';
 import { VatReturnEdit, VatReturnList, VatReturnPrint } from './pages/VatReturn';
@@ -94,6 +95,8 @@ function App() {
                 <Route path="return-corrections/:id" element={<ReturnAppView form="9.4" />} />
                 <Route path="return-corrections/:id/edit" element={<ReturnAppForm key="9.4e" form="9.4" />} />
                 <Route path="sales-prices" element={<SalesPriceList />} />
+                <Route path="fixed-assets" element={<FixedAssetRegister />} />
+                <Route path="depreciation" element={<DepreciationRuns />} />
                 <Route path="productions" element={<ProductionList />} />
                 <Route path="productions/new" element={<ProductionForm key="new" />} />
                 <Route path="productions/:id" element={<ProductionView />} />

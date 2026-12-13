@@ -28,6 +28,7 @@ Conventions: every table has `id` (bigint PK). `created_at`/`updated_at` timesta
 - `2026_12_15_000001_price_levels.php`
 - `2026_12_15_000002_batches.php`
 - `2026_12_15_000003_cost_centres.php`
+- `2026_12_15_000004_fixed_assets.php`
 
 ## account_groups
 
@@ -184,6 +185,36 @@ Customs stations picked on Import Purchase (Bill of Entry).
 | address | varchar(300) | yes |  |
 | is_active | tinyint(1) |  |  |
 
+## depreciation_lines
+
+Per asset in a run: written-down value at the start of the period, days in use inside it, amount = base x rate x days / 365 (base: cost - salvage for straight line, WDV for reducing balance), never below the salvage value.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| depreciation_run_id | bigint(20) unsigned |  | depreciation_runs |
+| fixed_asset_id | bigint(20) unsigned |  | fixed_assets |
+| opening_wdv | decimal(16,2) |  |  |
+| days | smallint(5) unsigned |  |  |
+| amount | decimal(16,2) |  |  |
+
+## depreciation_runs
+
+One run per period (`DP#serial/FY`), periods of posted runs never overlap. Posts an approved journal (`voucher_id`): Dr Depreciation, Cr Accumulated Depreciation (system ledgers `depreciation`, `accum_depreciation`). Only the latest posted run can be cancelled; cancelling also cancels the journal.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned |  | companies |
+| financial_year_id | bigint(20) unsigned |  | financial_years |
+| serial | int(10) unsigned |  |  |
+| number | varchar(40) |  |  |
+| date | date |  |  |
+| period_from | date |  |  |
+| period_to | date |  |  |
+| total | decimal(16,2) |  |  |
+| voucher_id | bigint(20) unsigned | yes | vouchers |
+| status | varchar(10) |  |  |
+| created_by | bigint(20) unsigned | yes | users |
+
 ## disposals
 
 Mushak-4.4 unused raw materials (`form` 4.4, UR#), 4.5 finished goods damage (FD#, `source` stock / sales / transfer) and 4.6 wastage settlement (WS#, against a sales invoice). `status`: draft | applied | disposed | cancelled. 4.4 and 4.5 leave `location_id` on `disposal_date` once disposed; 4.6 is a register only.
@@ -241,6 +272,27 @@ Bangladesh fiscal year 1 July - 30 June. Voucher numbers restart each year (`/26
 | start_date | date |  |  |
 | end_date | date |  |  |
 | is_active | tinyint(1) |  |  |
+
+## fixed_assets
+
+Asset register: code (unique), category, branch, optional asset ledger, put-to-use date, cost, salvage value, method straight_line | reducing_balance, yearly `rate_pct`, depreciation charged before this software (`opening_depreciation`), disposal date (no depreciation after it). The cost itself is booked by the user's own purchase / payment voucher.
+
+| Column | Type | Null | References |
+|---|---|---|---|
+| company_id | bigint(20) unsigned |  | companies |
+| code | varchar(40) |  |  |
+| name | varchar(200) |  |  |
+| category | varchar(100) | yes |  |
+| branch_id | bigint(20) unsigned | yes | branches |
+| asset_ledger_id | bigint(20) unsigned | yes | ledgers |
+| purchase_date | date |  |  |
+| cost | decimal(16,2) |  |  |
+| salvage_value | decimal(16,2) |  |  |
+| method | varchar(20) |  |  |
+| rate_pct | decimal(6,2) |  |  |
+| opening_depreciation | decimal(16,2) |  |  |
+| disposal_date | date | yes |  |
+| remarks | varchar(255) | yes |  |
 
 ## io_declarations
 

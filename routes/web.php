@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AccountVoucherController;
 use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\MasterController;
+use App\Http\Controllers\Api\FixedAssetController;
 use App\Http\Controllers\Api\ProductionController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SalesPriceController;
@@ -146,6 +147,18 @@ Route::prefix('api')->middleware(\App\Http\Middleware\AuditTrail::class)->group(
             Route::post('return-applications/{id}/submit', [ReturnApplicationController::class, 'submit'])->whereNumber('id');
             Route::post('return-applications/{id}/decide', [ReturnApplicationController::class, 'decide'])->whereNumber('id');
             Route::post('return-applications/{id}/cancel', [ReturnApplicationController::class, 'cancel'])->whereNumber('id');
+        });
+        // Fixed assets and depreciation
+        Route::get('fixed-assets', [FixedAssetController::class, 'index']);
+        Route::get('depreciation-runs', [FixedAssetController::class, 'runs']);
+        Route::get('depreciation-runs/{id}', [FixedAssetController::class, 'showRun'])->whereNumber('id');
+        Route::get('depreciation-runs/preview', [FixedAssetController::class, 'preview']);
+        Route::middleware('role:manager')->group(function () {
+            Route::post('fixed-assets', [FixedAssetController::class, 'store']);
+            Route::put('fixed-assets/{id}', [FixedAssetController::class, 'update'])->whereNumber('id');
+            Route::delete('fixed-assets/{id}', [FixedAssetController::class, 'destroy'])->whereNumber('id');
+            Route::post('depreciation-runs', [FixedAssetController::class, 'post']);
+            Route::post('depreciation-runs/{id}/cancel', [FixedAssetController::class, 'cancelRun'])->whereNumber('id');
         });
         // Sales price list per price level
         Route::get('sales-prices', [SalesPriceController::class, 'index']);

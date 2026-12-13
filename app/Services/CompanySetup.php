@@ -54,6 +54,9 @@ class CompanySetup
         ['Customs Duty Payable', 'Current Liabilities', 'general', 'customs_payable'],
         // duties paid on imported goods that are sent back to the foreign supplier
         ['Import Duty on Returned Goods', 'Indirect Expenses', 'general', 'import_duty_loss'],
+        // fixed asset depreciation (posted by depreciation runs)
+        ['Accumulated Depreciation', 'Fixed Assets', 'general', 'accum_depreciation'],
+        ['Depreciation', 'Indirect Expenses', 'general', 'depreciation'],
     ];
 
     /** Common customs stations; codes are left for the user to fill in. */

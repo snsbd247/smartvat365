@@ -344,6 +344,9 @@ class VoucherController extends Controller
         if ($paidAgainst) {
             return response()->json(['message' => 'Cancel the payments/receipts made against this bill first.'], 422);
         }
+        if (\App\Models\DepreciationRun::where('voucher_id', $v->id)->where('status', 'posted')->exists()) {
+            return response()->json(['message' => 'This journal belongs to a depreciation run. Cancel the run from Fixed Assets.'], 422);
+        }
         if (\App\Models\TreasuryChallan::where('voucher_id', $v->id)->exists()) {
             return response()->json(['message' => 'This voucher belongs to a treasury challan (TR-6). Cancel it from the Treasury Challan screen.'], 422);
         }

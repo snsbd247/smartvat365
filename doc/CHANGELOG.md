@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.27.0] - 2026-12-15
+### Added
+- **Fixed assets and depreciation**: asset register (cost, salvage value, straight-line or reducing-balance rate, depreciation before this software, disposal date) with depreciation to date and written-down value as on any date. **Depreciation Runs**: calculate a period day by day, post it as one journal (Dr Depreciation, Cr Accumulated Depreciation), view or cancel the latest run. New system ledgers Depreciation and Accumulated Depreciation.
+
 ## [0.26.0] - 2026-12-15
 ### Added
 - **Cost centres**: master (name, category); choose a cost centre per line on payment / receipt / journal / contra, or once on a sales / purchase / import voucher (booked on the sales / purchase ledger). Report **Cost Centre Summary**: income, expense and net per centre for a period, with the ledgers behind each.
