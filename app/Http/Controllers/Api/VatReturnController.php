@@ -49,7 +49,7 @@ class VatReturnController extends Controller
     private function present(VatReturn $v): array
     {
         if ($v->status === 'draft') {
-            [$notes, $warnings] = Mushak91::compute($v->period_year, $v->period_month, $v->manual ?? [], $v->challans ?? [], $v->refund_requested);
+            [$notes, $warnings] = Mushak91::compute($v->period_year, $v->period_month, $v->manual ?? [], $v->challans ?? [], (bool) $v->refund_requested);
         } else {
             $notes = $v->notes;
             $warnings = [];
@@ -93,7 +93,7 @@ class VatReturnController extends Controller
                 'period_year' => $y, 'period_month' => $m,
                 'revision' => $latest ? $latest->revision + 1 : 0,
                 'return_type' => $latest ? 'B' : 'A',
-                'any_activity' => true,
+                'any_activity' => true, 'trader_option' => false, 'refund_requested' => false,
                 'submission_date' => now()->toDateString(),
                 'manual' => $latest ? $prevManual : Mushak91::carryForward($y, $m),
                 'challans' => array_values(array_filter($latest?->challans ?? [], fn ($c) => ($c['source'] ?? null) !== 'tr6')),
@@ -141,7 +141,7 @@ class VatReturnController extends Controller
         if (empty($dec['name']) || empty($dec['designation'])) {
             return response()->json(['message' => 'Fill the declaration (name and designation) before submitting.'], 422);
         }
-        [$notes] = Mushak91::compute($v->period_year, $v->period_month, $v->manual ?? [], $v->challans ?? [], $v->refund_requested);
+        [$notes] = Mushak91::compute($v->period_year, $v->period_month, $v->manual ?? [], $v->challans ?? [], (bool) $v->refund_requested);
         $v->notes = $notes;
         // freeze the TR-6 deposits with the return
         $v->challans = array_merge(array_values(array_filter($v->challans ?? [], fn ($c) => ($c['source'] ?? null) !== 'tr6')),

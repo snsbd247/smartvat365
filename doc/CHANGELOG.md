@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.38.0] - 2026-12-14
+### Added
+Demo data in every module: php artisan smartvat:demo-data [--company=ID] [--dry-run] [--force] adds, through the same API actions as the screens, purchases (local with batch, import with LC and duties), Mushak-4.3 declarations, productions, sales invoices (local, against a sales order with a dealer price level and cost centre, export, service), credit and debit notes, receipts and payments with VDS, journal, contra, VDS certificates (issued and received), treasury challans, a VDS refund, stock transfer, disposals 4.4 / 4.5 / 4.6, contract manufacturing for an owner (raw materials in, production, Mushak-6.3 delivery, unused inputs returned on Mushak-6.4), POS sales, fixed assets with depreciation, Mushak-9.1 returns (three submitted, one draft), a 9.4 correction and a 9.3 late-submission application. All in one transaction: nothing is saved if any step fails. Fix: preparing a new Mushak-9.1 return failed with an error (refund flag empty on a new return).
+
 ## [0.37.2] - 2026-12-14
 ### Added
 Production: choosing the owner of the inputs (contract manufacturing) switches the production location to the Customer Goods Store; clearing it goes back to the first store.

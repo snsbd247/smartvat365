@@ -147,6 +147,9 @@ ContractChallan.jsx: defaultStore() picks the 'Customer Goods Store' location fo
 ## Phase 37.2 - Production store for contract work (2026-12-14)
 Production.jsx: storeFor() sets location_id when contract_party_id changes.
 
+## Phase 38 - Demo data and 9.1 prepare fix (2026-12-14)
+app/Console/Commands/DemoData.php calls the API controllers as the company admin inside a DB transaction. VatReturnController: new returns start with trader_option / refund_requested false and compute() gets a bool. Test: VatReturnPrepareTest.
+
 ## Test approach
 - Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
 - Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.
