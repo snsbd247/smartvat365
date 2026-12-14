@@ -510,26 +510,27 @@ export function Mushak610() {
     const [p, setP] = useState({ from: monthStart(), to: today(), threshold: 200000 });
     const [d, err] = useReport('/reports/mushak-6-10', p);
     const c = me.company || {};
-    const Part = ({ title, who, rows }) => (
+    const Part = ({ title, head, who, rows }) => (
         <>
             <div className="mt-4 mb-1 font-semibold">{title}</div>
             <table className="grid-tbl">
                 <thead>
-                    <tr><th className="w-8">SL</th><th>{who} Name</th><th>{who} BIN</th><th>{who} Address</th><th>Invoice No</th><th>Invoice Date</th>
-                        <th>Value incl. SD (Tk)</th><th>VAT (Tk)</th><th>Total Value (Tk)</th></tr>
-                    <tr className="text-[10px]">{[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => <th key={n}>({n})</th>)}</tr>
+                    <tr><th rowSpan="2" className="w-8">SL No</th><th colSpan="6">{head}</th></tr>
+                    <tr><th>Challan / Invoice No</th><th>Date of Issue</th><th>Value</th><th>Name of {who}</th><th>Address of {who}</th><th>BIN / National ID No of {who}</th></tr>
+                    <tr className="text-[10px]">{[1, 2, 3, 4, 5, 6, 7].map((n) => <th key={n}>{n}</th>)}</tr>
                 </thead>
                 <tbody>
-                    {rows.length === 0 && <tr><td colSpan="9" className="text-center">Nil</td></tr>}
+                    {rows.length === 0 && <tr><td colSpan="7" className="text-center">Nil</td></tr>}
                     {rows.map((r, i) => (
                         <tr key={r.voucher_id}>
-                            <td className="text-center">{i + 1}</td><td>{r.party_name}</td><td>{r.party_bin}</td><td>{r.party_address}</td>
+                            <td className="text-center">{i + 1}</td>
                             <td><Link className="no-underline" to={`/vouchers/${SLUG[r.vtype]}/${r.voucher_id}`}>{r.invoice_no}</Link></td><td>{dmy(r.invoice_date)}</td>
-                            <td className="text-right">{money(r.value)}</td><td className="text-right">{money(r.vat)}</td><td className="text-right">{money(r.total)}</td>
+                            <td className="text-right">{money(r.total)}</td>
+                            <td>{r.party_name}</td><td>{r.party_address}</td><td>{r.party_bin}</td>
                         </tr>
                     ))}
-                    {rows.length > 0 && <tr className="font-semibold"><td colSpan="6" className="text-right">Total</td>
-                        {['value', 'vat', 'total'].map((k) => <td key={k} className="text-right">{money(rows.reduce((a, r) => a + r[k], 0))}</td>)}</tr>}
+                    {rows.length > 0 && <tr className="font-semibold"><td colSpan="3" className="text-right">Total</td>
+                        <td className="text-right">{money(rows.reduce((a, r) => a + r.total, 0))}</td><td colSpan="3"></td></tr>}
                 </tbody>
             </table>
         </>
@@ -543,15 +544,20 @@ export function Mushak610() {
             {err ? <div className="text-rose-600">{err}</div> : !d ? <Spinner /> : (
                 <div className="overflow-x-auto"><div className="print-sheet portrait">
                     <div className="relative mb-3 text-center">
-                        <div className="absolute top-0 right-0 rounded border border-black px-2 py-0.5 font-semibold">MUSHAK-6.10</div>
-                        <div>Government of the People's Republic of Bangladesh, National Board of Revenue</div>
-                        <div className="text-lg font-bold">INFORMATION OF PURCHASE AND SALE INVOICES ABOVE TK {money(d.threshold).replace('.00', '')}</div>
-                        <div className="text-xs">[See rule 42]</div>
-                        <div className="mt-2">Name of Registered Person: {c.name} · BIN: {c.bin} · Tax period: {dmy(d.from)} to {dmy(d.to)}</div>
+                        <div className="absolute top-0 right-0 border-2 border-black px-2 py-0.5 font-bold">MUSHAK-6.10</div>
+                        <div className="font-bold">Government of the People's Republic of Bangladesh</div>
+                        <div className="font-bold">National Board of Revenue</div>
+                        <div className="mt-1 text-[12px] font-semibold">Invoice data for purchase / sales valued more than Taka {money(d.threshold).replace('.00', '')}</div>
+                        <div className="text-xs">[See clause (1) of rule 42]</div>
+                        <div className="text-xs">{dmy(d.from)} To {dmy(d.to)}</div>
                     </div>
-                    <Part title="Part 1: Purchase" who="Seller" rows={d.purchases} />
-                    <Part title="Part 2: Sale" who="Buyer" rows={d.sales} />
-                    <div className="mt-10 flex justify-end"><div className="w-56 border-t border-black pt-1 text-center text-xs">Signature &amp; Seal</div></div>
+                    <div className="mb-2 flex justify-between text-[12px]"><span>Name of Registered / Enlisted Person : <b>{c.name}</b></span><span>BIN : <b>{c.bin}</b></span></div>
+                    <Part title="PART A: Purchase Information" head="Purchase" who="Seller" rows={d.purchases} />
+                    <Part title="PART B: Sales Information" head="Sales" who="Purchaser" rows={d.sales} />
+                    <div className="mt-10 flex items-end justify-between text-xs leading-6">
+                        <div><div>Name of Organization Officer-in-charge : {c.authorized_person}</div><div>Designation : {c.authorized_designation}</div><div>Signature :</div></div>
+                        <div className="w-56 border-t border-black pt-1 text-center">Seal</div>
+                    </div>
                 </div></div>
             )}
         </>
