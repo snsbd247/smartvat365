@@ -254,42 +254,56 @@ export function TreasuryView() {
                 <div className="print-sheet portrait">
                     {c.status !== 'approved' && <div className="mb-2 text-center text-xs font-semibold tracking-widest text-rose-600">{c.status.toUpperCase()}</div>}
                     <div className="relative text-center">
-                        <div className="absolute top-0 left-0 text-xs">T.R. Form No. 6<br />(See S.R. 37)</div>
-                        <div className="absolute top-0 right-0 text-xs">Challan No: <b>{c.challan_no || '__________'}</b><br />Date: {dmy(c.date)}</div>
-                        <div className="text-base font-bold">TREASURY CHALLAN</div>
-                        <div className="text-sm">Deposited at {c.bank_name || 'Bangladesh Bank / Sonali Bank'}{c.bank_branch ? `, ${c.bank_branch}` : ''}{c.district ? `, ${c.district}` : ''}</div>
+                        <div className="absolute top-0 right-0 border border-black px-2 text-[11px]">1st (Original) Copy</div>
+                        <div className="text-base font-bold">Challan Form</div>
+                        <div className="text-[12px] font-semibold">T.R. Form No. 6 (See S.R.O. 37)</div>
                     </div>
-                    <table className="grid-tbl mt-6 text-[12px]">
+                    <div className="mt-4 grid grid-cols-2 gap-x-8 text-[12px] leading-6">
+                        <div>Challan No : <span className="inline-block min-w-40 border-b border-dotted border-black font-semibold">{c.challan_no}</span></div>
+                        <div>Date : <span className="inline-block min-w-32 border-b border-dotted border-black">{dmy(c.date)}</span></div>
+                        <div>Challan of money deposit to {c.bank_name || 'Bangladesh Bank / Sonali Bank'} of district : <span className="inline-block min-w-24 border-b border-dotted border-black">{c.district}</span></div>
+                        <div>Branch : <span className="inline-block min-w-32 border-b border-dotted border-black">{c.bank_branch}</span></div>
+                    </div>
+                    <div className="mt-2 flex items-center justify-between text-[12px]">
+                        <div className="flex items-center gap-3">Code No :
+                            {(c.account_code || '').split('/').map((grp, i) => (
+                                <span key={i} className="flex">{grp.split('').map((d, j) => <span key={j} className="inline-block w-5 border border-black text-center">{d}</span>)}</span>
+                            ))}
+                        </div>
+                        <div>Voucher No : <b>{c.voucher?.number}</b></div>
+                    </div>
+                    <table className="grid-tbl mt-3 text-[11px]">
                         <thead>
-                            <tr><th colSpan="4">To be filled in by the depositor</th><th colSpan="2">To be filled in by the bank</th></tr>
+                            <tr><th colSpan="4">To be filled by the depositor</th><th colSpan="2">Amount of money</th><th rowSpan="2" className="w-28">Name of the department and designation / address of the officer on whose account the money is deposited</th></tr>
                             <tr>
-                                <th className="w-40">Name and address of the person by whom tendered</th>
-                                <th className="w-44">Name, address and BIN of the person on whose behalf money is paid</th>
-                                <th>Payment details</th>
-                                <th className="w-28">Amount (Tk)</th>
-                                <th className="w-28">Head of account / Account code</th>
-                                <th className="w-24">Bank's remarks</th>
+                                <th className="w-32">Name of the person through whom it was given</th>
+                                <th className="w-40">Name, designation and address of the person / company from whom the money was paid</th>
+                                <th>Details of the purpose of deposition</th>
+                                <th className="w-28">Details of coin and notes / description of Draft / Pay order / Cheques</th>
+                                <th className="w-24">Taka</th><th className="w-10">Paisa</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr className="h-36">
+                            <tr className="h-32">
                                 <td>{c.depositor}<br />{c.depositor_address}</td>
                                 <td><b>{co.name}</b><br />{c.branch?.address || co.address}<br />BIN: {c.branch?.bin || co.bin}</td>
                                 <td>
                                     <b>{purpose?.label}</b> for the tax period {period}
-                                    {c.cheque_no && <div className="mt-1">Cheque / P.O. {c.cheque_no}{c.cheque_date ? ` dated ${dmy(c.cheque_date)}` : ''}</div>}
                                     {c.description && <div className="mt-1">{c.description}</div>}
                                     {c.vds?.length > 0 && <div className="mt-1">VAT deducted at source from {c.vds.length} supplier payment(s), listed below.</div>}
-                                    <div className="mt-1 text-[11px]">Ref: {c.number}</div>
+                                    <div className="mt-1 text-[10px]">Ref: {c.number}</div>
                                 </td>
-                                <td className="text-right font-semibold">{money(c.amount)}</td>
-                                <td className="text-center">{c.account_code}</td>
-                                <td></td>
+                                <td>{c.cheque_no ? `Cheque / P.O. ${c.cheque_no}${c.cheque_date ? ` dated ${dmy(c.cheque_date)}` : ''}` : 'Cash'}</td>
+                                <td className="text-right font-semibold">{money(Math.floor(c.amount)).replace(/\.00$/, '')}</td>
+                                <td className="text-right">{String(Math.round((c.amount % 1) * 100)).padStart(2, '0')}</td>
+                                <td>Commissioner, Customs, Excise &amp; VAT<br />Account code {c.account_code}</td>
                             </tr>
-                            <tr className="font-semibold"><td colSpan="3" className="text-right">Total</td><td className="text-right">{money(c.amount)}</td><td colSpan="2"></td></tr>
+                            <tr className="font-semibold"><td colSpan="4" className="text-right">Total Taka</td><td className="text-right">{money(c.amount)}</td><td colSpan="2"></td></tr>
+                            <tr><td colSpan="7">Taka (in words) : {takaInWords(c.amount)}</td></tr>
+                            <tr><td colSpan="7">Date : {dmy(c.date)}</td></tr>
                         </tbody>
                     </table>
-                    <div className="mt-2 text-sm">Amount in words: {takaInWords(c.amount)}</div>
+                    <div className="mt-2 text-[10px]"><b>Notes :</b> 1. Get the correct code number from the relevant department. 2. Where page numbering by the officer is required, it will be applicable.</div>
                     <div className="mt-14 grid grid-cols-3 gap-8 text-center text-xs">
                         <div className="border-t border-black pt-1">Signature of the depositor</div>
                         <div className="border-t border-black pt-1">Received by (cashier)</div>
