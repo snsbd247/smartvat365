@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\VdsRefundController;
 use App\Http\Controllers\Api\PosController;
 use App\Http\Controllers\Api\ProductionController;
 use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\MisController;
 use App\Http\Controllers\Api\SalesPriceController;
 use App\Http\Controllers\Api\ReturnApplicationController;
 use App\Http\Controllers\Api\StockTransferController;
@@ -94,6 +95,7 @@ Route::prefix('api')->middleware(\App\Http\Middleware\AuditTrail::class)->group(
         Route::get('reports/receipt-payment', [ReportController::class, 'receiptPayment']);
         Route::get('reports/cash-flow', [ReportController::class, 'cashFlow']);
         Route::get('reports/stock-movement', [ReportController::class, 'stockMovement']);
+        Route::get('mis/{key}', [MisController::class, 'show']);
         Route::get('reports/profit-loss', [ReportController::class, 'profitLoss']);
         Route::get('reports/batches', [ReportController::class, 'batches']);
         Route::get('reports/cost-centres', [ReportController::class, 'costCentres']);

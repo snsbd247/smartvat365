@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.34.0] - 2026-12-15
+### Added
+MIS reports like the reference MIS dashboard: statements of local sales, direct / deemed export, sales payable, local / import / L/C-wise purchase, rebate adjustment, local / import service; comparative sales, purchase, service and production statements; revenue statement; item / group-wise stock reconciliation, item-wise deviation from the input-output coefficient, location-wise stock transfer and stock summary, negative stock, co-efficient history and consumption history. MIS menu under each module and a separate MIS Report module. Mushak-4.3 print in the official layout (Parts 1-4, sub-forms 3(a) and 3(c)).
+
 ## [0.33.0] - 2026-12-15
 ### Added
 Reports matched to the reference layouts: trial balance with opening / transaction / closing (group-wise or ledger-wise), new group summary, receipt & payment, cash flow (direct method) and stock movement reports, horizontal P&L and balance sheet, group-wise stock summary print. Mushak-9.1 note wording and parts exactly as the official return.

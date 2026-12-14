@@ -9,6 +9,7 @@ import Dashboard from './pages/Dashboard';
 import Login from './pages/Login';
 import MasterPage from './pages/MasterPage';
 import { CashBook, DayBook, Register } from './pages/AccountBooks';
+import MisReport, { MisIndex } from './pages/Mis';
 import { BalanceSheet, BatchReport, CashFlow, CostCentreReport, GroupSummary, LedgerStatement, ReceiptPayment, StockMovement, Mushak610, MushakBook, Outstanding, ProfitLoss, StockSummary, TrialBalance, VatSummary } from './pages/Reports';
 import { AuditLog, BackupPage, ChangePassword, CompanySettings, Users, Years } from './pages/Settings';
 import { IoForm, IoList, IoView } from './pages/IoDeclaration';
@@ -56,6 +57,8 @@ function App() {
                 <Route path="vouchers/:slug/:id/edit" element={<VoucherForm />} />
                 <Route path="reports/stock-summary" element={<StockSummary />} />
                 <Route path="reports/stock-movement" element={<StockMovement />} />
+                <Route path="mis" element={<MisIndex />} />
+                <Route path="mis/:key" element={<MisReport />} />
                 <Route path="reports/mushak-6.10" element={<Mushak610 />} />
                 <Route path="reports/mushak/:form" element={<MushakBook />} />
                 <Route path="reports/vat-summary" element={<VatSummary />} />

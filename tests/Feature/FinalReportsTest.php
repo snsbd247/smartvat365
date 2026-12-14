@@ -44,4 +44,31 @@ class FinalReportsTest extends VatTestCase
         $item = collect($mv)->flatMap(fn ($l) => $l['items'])->firstWhere('id', $this->ids['fg']);
         $this->assertEquals(2, $item['outward']);
     }
+
+    public function test_mis_statements(): void
+    {
+        $this->purchase($this->ids['fg'], 5, 600);
+        $s = $this->postJson('/api/vouchers/sales', $this->salesBody([['item_id' => $this->ids['fg'], 'qty' => 2, 'rate' => 1000, 'sd_rate' => 0, 'vat_rate' => 15]]))
+            ->assertCreated()->json('id');
+        $this->postJson("/api/vouchers/sales/{$s}/approve")->assertOk();
+        $q = 'from='.$this->date().'&to='.$this->date();
+
+        $this->getJson("/api/mis/local-sales?{$q}")->assertOk()->assertJsonCount(1, 'rows')->assertJsonPath('rows.0.vat', 300);
+        $this->getJson("/api/mis/local-purchase?{$q}")->assertOk()->assertJsonCount(1, 'rows')->assertJsonPath('rows.0.value', 3000);
+        $this->getJson("/api/mis/comparative-sales?{$q}")->assertOk()->assertJsonPath('rows.0.value', 2000);
+        $this->getJson("/api/mis/sales-payable?{$q}")->assertOk()->assertJsonPath('rows.0.payable', 300);
+        $this->getJson("/api/mis/revenue?{$q}")->assertOk()->assertJsonPath('rows.0.output_vat', 300);
+        foreach ($this->getJson("/api/mis/reconciliation?{$q}")->assertOk()->json('rows') as $r) {
+            $this->assertEquals(0, $r['difference']);
+        }
+        $fg = collect($this->getJson("/api/mis/reconciliation?{$q}")->json('rows'))->firstWhere('id', $this->ids['fg']);
+        $this->assertEquals(5, $fg['purchase']);
+        $this->assertEquals(2, $fg['sales']);
+        foreach (['direct-export', 'deemed-export', 'import-purchase', 'lc-purchase', 'rebate-adjustment', 'comparative-purchase', 'group-reconciliation', 'deviation',
+            'stock-transfer', 'location-stock', 'negative-stock', 'comparative-production', 'coefficient-history', 'consumption-history',
+            'local-service', 'import-service', 'comparative-service'] as $k) {
+            $this->getJson("/api/mis/{$k}?{$q}")->assertOk()->assertJsonStructure(['rows']);
+        }
+        $this->getJson("/api/mis/unknown?{$q}")->assertNotFound();
+    }
 }

@@ -778,12 +778,12 @@ export function Mushak610() {
 
 /* ---------------- Final accounts ---------------- */
 const amt = (v) => (v < 0 ? `(${money(-v)})` : money(v));
-function fyOf(me) {
+export function fyOf(me) {
     const y = me.years?.find((x) => String(x.id) === String(me.year_id)) || me.years?.[0];
     const local = (v) => (v ? new Date(v).toLocaleDateString('en-CA') : null);   // dates come as UTC timestamps
     return { start: local(y?.start_date) || monthStart(), end: local(y?.end_date) || today() };
 }
-function StatementHead({ title, sub }) {
+export function StatementHead({ title, sub }) {
     const { me } = useAuth();
     return (
         <div className="mb-3 text-center">
