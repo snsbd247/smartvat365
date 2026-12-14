@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.37.1] - 2026-12-14
+### Added
+A new contract manufacturing challan (Mushak-6.4) starts on the store named 'Customer Goods Store' (any store whose name contains 'customer goods'); without one it starts on the first store as before. Editing a challan keeps its own store.
+
 ## [0.37.0] - 2026-12-14
 ### Added
 Contract manufacturing for an owner, as the factory works: the owner's raw materials come in on a challan 'Inputs received from owner' (their Mushak-6.4 no) into a chosen store, production (MFG voucher) names the owner and contract so their raw materials are used, finished goods go out on the normal Mushak-6.3 sales invoice, and the raw materials left over go back on a new Mushak-6.4 type 'Unused inputs returned to owner' whose 'Fill unused inputs' button enters what is left (received - used - returned before); approval refuses more than that. A contract challan with a store now moves stock on approval (stock summary, Mushak-6.1/6.2 running stock, stock reconciliation MIS with Contract Goods In / Out columns); older challans without a store keep no stock effect. The Contract Manufacturing Statement shows per owner and contract the raw materials received, used, returned and left with us, and the goods produced. Fix: the challan type column was 10 characters, too short for the longer types; widened to 20.

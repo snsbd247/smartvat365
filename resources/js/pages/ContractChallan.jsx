@@ -14,6 +14,8 @@ const DIR = {
     return_inputs: 'Unused inputs returned to owner',
 };
 const INPUTS = ['send', 'receive', 'return_inputs'];
+// new challans start on the store kept for owners' goods ("Customer Goods Store"), else the first store
+const defaultStore = (locations) => (locations.find((l) => /customer goods/i.test(l.name)) || locations.reduce((a, l) => (!a || l.id < a.id ? l : a), null))?.id || '';
 const RECEIVED = ['receive', 'receive_back'];
 const AS_OWNER = ['send', 'receive_back'];
 
@@ -85,7 +87,7 @@ export function ContractForm() {
     useEffect(() => {
         api.get('/lookups').then(({ data: L }) => {
             setLk(L);
-            if (!id) setH({ direction: 'send', date: today(), issue_time: '', branch_id: me.user.branch_id || L.branches[0]?.id, location_id: Math.min(...L.locations.map((l) => l.id)), party_id: '', party_address: '', contract_no: '', contract_date: '', vehicle_no: '', note: '', party_challan_no: '', party_challan_date: '' });
+            if (!id) setH({ direction: 'send', date: today(), issue_time: '', branch_id: me.user.branch_id || L.branches[0]?.id, location_id: defaultStore(L.locations), party_id: '', party_address: '', contract_no: '', contract_date: '', vehicle_no: '', note: '', party_challan_no: '', party_challan_date: '' });
         });
         if (id) {
             api.get(`/contract-challans/${id}`).then(({ data: c }) => {

@@ -141,6 +141,9 @@ Added GET /api/parties/{id}/profile (PartyController) and the PartyProfile page;
 ## Phase 37 - Contract manufacturing flow (2026-12-14)
 contract_challans.location_id and direction widened to 20; productions.contract_party_id / contract_no; ContractChallan::stockMovements() feeds Item::stockBalance, stockSummary, bookFor and the reconciliation MIS; ContractChallanController::materialBalance(), GET /api/contract-challans/balance, stock checks on approve / cancel, statement with materials and produced goods. Test: ContractManufacturingTest.
 
+## Phase 37.1 - Default store for contract challans (2026-12-14)
+ContractChallan.jsx: defaultStore() picks the 'Customer Goods Store' location for new challans. The location was created on the live company.
+
 ## Test approach
 - Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
 - Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.
