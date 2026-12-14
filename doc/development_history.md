@@ -114,6 +114,9 @@ SmartVAT365 was built in December 2026 in a series of phases. Each phase was tes
 ## Phase 30 - POS sales (2026-12-15)
 - `PosController` (extends `VoucherController` to reuse its sales validation); `vouchers.is_pos / payment_mode / tendered / sdc_invoice_no`; `resources/js/pages/Pos.jsx`; 80 mm print style `.pos-receipt`. Tests: 26 passed.
 
+## Phase 31 - Menu by module, official register and invoice layouts, account books (2026-12-15)
+Rearranged the sidebar into collapsible modules with Master / Transaction / Report / Mushak sections; reworked the Mushak-6.1, 6.2, 6.3 and 6.10 prints to the official NBR layouts; added Sales / Purchase Register, Day Book and Cash / Bank Book (AccountBooksTest).
+
 ## Test approach
 - Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
 - Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.

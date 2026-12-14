@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.31.0] - 2026-12-15
+### Added
+Menus by module (Sales / Purchase / Stock / Accounts / Mushak / Tools) with Master / Transaction / Report / Mushak sections. Mushak-6.1 and 6.2 in the official 21-column register layout for all items with item sub totals. Mushak-6.3 with 13 columns incl. discount. Mushak-6.10 in the Part A / Part B layout. New reports: Sales Register, Purchase Register, Day Book, Cash Book, Bank Book.
+
 ## [0.30.0] - 2026-12-15
 ### Added
 - **POS sales**: point-of-sale screen: scan or type the item code, quantity buttons, batch pick for batch items, cash / card-bank / credit payment, cash received and change, walk-in customer (new system ledger Walk-in Customer) or a named customer, buyer name and mobile, SDC / EFD invoice number. Completing a sale saves an approved Mushak-6.3 invoice (stock, batch and price checks of the sales invoice) and its receipt, then prints an 80 mm receipt. **POS Sales List** with cashier, payment totals and void (cancels the receipt and the invoice). Direct EFD / SDC device integration is not included: the cashier types the device's invoice number.

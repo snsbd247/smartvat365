@@ -237,6 +237,73 @@ class ReportController extends Controller
         ];
     }
 
+    /** Sales register (invoices + credit notes) or purchase register (local, import + debit notes), voucher-wise. */
+    public function register(Request $r, string $kind)
+    {
+        [$from, $to] = $this->range($r);
+        $types = $kind === 'sales' ? [Voucher::SALES, Voucher::CREDIT_NOTE] : [Voucher::PURCHASE, Voucher::IMPORT, Voucher::DEBIT_NOTE];
+        $back = [Voucher::CREDIT_NOTE, Voucher::DEBIT_NOTE];
+        $rows = Voucher::whereIn('vtype', $types)->where('status', '!=', 'cancelled')->whereBetween('date', [$from, $to])
+            ->when($r->filled('party_id'), fn ($q) => $q->where('party_id', $r->query('party_id')))
+            ->orderBy('date')->orderBy('id')->get()
+            ->map(function ($v) use ($back) {
+                $k = in_array($v->vtype, $back, true) ? -1 : 1;
+                $f = fn ($x) => $k * (float) $x;
+
+                return ['voucher_id' => $v->id, 'vtype' => $v->vtype, 'number' => $v->number, 'date' => $v->date->toDateString(),
+                    'challan_no' => $v->supplier_challan_no, 'party_name' => $v->party_name, 'party_bin' => $v->party_bin,
+                    'qty' => $f($v->total_qty), 'value' => $f($v->total_value), 'cd' => $f($v->total_cd), 'rd' => $f($v->total_rd),
+                    'sd' => $f($v->total_sd), 'vat' => $f($v->total_vat), 'rebate' => $f($v->total_rebate),
+                    'at' => $f($v->total_at), 'ait' => $f($v->total_ait), 'total' => $f($v->total_amount)];
+            });
+
+        return ['from' => $from, 'to' => $to, 'kind' => $kind, 'rows' => $rows];
+    }
+
+    /** Day book: every voucher of the period with its debit total and the ledgers it touched. */
+    public function dayBook(Request $r)
+    {
+        [$from, $to] = $this->range($r);
+        $rows = Voucher::where('status', '!=', 'cancelled')->whereBetween('date', [$from, $to])
+            ->when($r->filled('vtype'), fn ($q) => $q->where('vtype', $r->query('vtype')))
+            ->with(['entries' => fn ($q) => $q->with('ledger:id,name')])
+            ->orderBy('date')->orderBy('id')->get()
+            ->map(fn ($v) => ['voucher_id' => $v->id, 'vtype' => $v->vtype, 'number' => $v->number, 'date' => $v->date->toDateString(),
+                'party_name' => $v->party_name, 'narration' => $v->narration,
+                'entries' => $v->entries->map(fn ($e) => ['ledger' => $e->ledger->name, 'debit' => (float) $e->debit, 'credit' => (float) $e->credit])->values(),
+                'amount' => round((float) $v->entries->sum('debit'), 2)]);
+
+        return ['from' => $from, 'to' => $to, 'rows' => $rows];
+    }
+
+    /** Cash book / bank book: every cash (or bank) ledger with opening, entries (against which ledgers) and closing. */
+    public function cashBook(Request $r, string $kind)
+    {
+        [$from, $to] = $this->range($r);
+        $books = Ledger::where('kind', $kind === 'bank' ? 'bank' : 'cash')->orderBy('name')->get()->map(function ($l) use ($from, $to) {
+            $prior = LedgerEntry::where('ledger_id', $l->id)->where('date', '<', $from)->selectRaw('COALESCE(SUM(debit - credit),0) b')->value('b');
+            $open = $l->openingSigned() + (float) $prior;
+            $bal = $open;
+            $entries = LedgerEntry::where('ledger_id', $l->id)->whereBetween('date', [$from, $to])
+                ->with('voucher:id,vtype,number,party_name,narration')->orderBy('date')->orderBy('id')->get();
+            // the other ledgers of each voucher, for the "particulars" column
+            $others = LedgerEntry::whereIn('voucher_id', $entries->pluck('voucher_id'))->where('ledger_id', '!=', $l->id)
+                ->with('ledger:id,name')->get()->groupBy('voucher_id');
+            $rows = $entries->map(function ($e) use (&$bal, $others) {
+                $bal += (float) $e->debit - (float) $e->credit;
+
+                return ['date' => $e->date->toDateString(), 'number' => $e->voucher->number, 'vtype' => $e->voucher->vtype, 'voucher_id' => $e->voucher_id,
+                    'particulars' => ($others[$e->voucher_id] ?? collect())->pluck('ledger.name')->unique()->implode(', '),
+                    'narration' => $e->voucher->narration,
+                    'debit' => (float) $e->debit, 'credit' => (float) $e->credit, 'balance' => round($bal, 2)];
+            });
+
+            return ['ledger' => ['id' => $l->id, 'name' => $l->name], 'opening' => round($open, 2), 'rows' => $rows, 'closing' => round($bal, 2)];
+        })->filter(fn ($b) => $b['opening'] != 0 || count($b['rows']))->values();
+
+        return ['from' => $from, 'to' => $to, 'kind' => $kind, 'books' => $books];
+    }
+
     public function ledgerStatement(Request $r)
     {
         [$from, $to] = $this->range($r);

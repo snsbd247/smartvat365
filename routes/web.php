@@ -87,6 +87,9 @@ Route::prefix('api')->middleware(\App\Http\Middleware\AuditTrail::class)->group(
         Route::get('reports/mushak/{form}', [ReportController::class, 'itemBook'])->where('form', '6\.1|6\.2|6\.2\.1');
         Route::get('reports/vat-summary', [ReportController::class, 'vatSummary']);
         Route::get('reports/ledger', [ReportController::class, 'ledgerStatement']);
+        Route::get('reports/register/{kind}', [ReportController::class, 'register'])->where('kind', 'sales|purchase');
+        Route::get('reports/day-book', [ReportController::class, 'dayBook']);
+        Route::get('reports/cash-book/{kind}', [ReportController::class, 'cashBook'])->where('kind', 'cash|bank');
         Route::get('reports/trial-balance', [ReportController::class, 'trialBalance']);
         Route::get('reports/profit-loss', [ReportController::class, 'profitLoss']);
         Route::get('reports/batches', [ReportController::class, 'batches']);

@@ -8,6 +8,7 @@ import { ToastProvider } from './lib/toast';
 import Dashboard from './pages/Dashboard';
 import Login from './pages/Login';
 import MasterPage from './pages/MasterPage';
+import { CashBook, DayBook, Register } from './pages/AccountBooks';
 import { BalanceSheet, BatchReport, CostCentreReport, LedgerStatement, Mushak610, MushakBook, Outstanding, ProfitLoss, StockSummary, TrialBalance, VatSummary } from './pages/Reports';
 import { AuditLog, BackupPage, ChangePassword, CompanySettings, Users, Years } from './pages/Settings';
 import { IoForm, IoList, IoView } from './pages/IoDeclaration';
@@ -61,6 +62,9 @@ function App() {
                 <Route path="reports/outstanding" element={<Navigate to="/reports/outstanding/customer" replace />} />
                 <Route path="reports/outstanding/:type" element={<Outstanding />} />
                 <Route path="reports/trial-balance" element={<TrialBalance />} />
+                <Route path="reports/register/:kind" element={<Register />} />
+                <Route path="reports/day-book" element={<DayBook />} />
+                <Route path="reports/books/:kind" element={<CashBook />} />
                 <Route path="reports/profit-loss" element={<ProfitLoss />} />
                 <Route path="reports/batches" element={<BatchReport />} />
                 <Route path="reports/cost-centres" element={<CostCentreReport />} />
