@@ -288,7 +288,7 @@ function NoteRows({ nos, defs, notes, form, locked, onManual, onSub, disabledNos
                         const total = n.src === 'formula';
                         return (
                             <tr key={n.no} className={total ? 'bg-slate-50 font-semibold' : ''}>
-                                <td className="text-center">{n.no}</td>
+                                <td className="text-center font-bold">{n.no}</td>
                                 <td>
                                     {n.label}
                                     {n.src === 'auto' && onSub && <button className="ml-2 text-xs text-brand-700 hover:underline" onClick={() => onSub(n.no)}>Sub-form</button>}
@@ -432,10 +432,9 @@ export function VatReturnPrint() {
     const yn = (v) => (v ? 'Yes' : 'No');
     const cell = (n, k) => (n.cols.includes(k) ? money(N[n.no]?.[k] ?? 0) : '');
 
-    const box = (on) => <span className="inline-block h-3.5 w-3.5 border border-black text-center align-middle text-[10px] leading-3">{on ? '✔' : ''}</span>;
+    const box = (on) => <span className="inline-block h-4 w-6 border border-black text-center align-middle text-[11px] leading-[14px]">{on ? '✔' : ''}</span>;
     const deadline = new Date(r.period_year, r.period_month, 15);                 // 15th of the following month
     const late = r.return_type === 'A' && r.submission_date && new Date(r.submission_date) > deadline;
-    const digits = r.submission_date ? dmy(r.submission_date).replace(/\//g, '') : '';
     const SUB = new Set([1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 26, 27, 29, 30, 31, 32, 58, 59, 60, 61, 62, 63, 64]);
     const CODES = { 58: '1/1133/0015/0311', 59: '1/1103/0020/2225', 60: '1/1103/0020/2214', 61: '1/1100/3002/0221', 62: '1/1103/0020/2213', 63: '1/1100/3002/0221', 64: '1/1103/0020/2213' };
     const codeOf = (no) => challans.find((ch) => Number(ch.note) === no && ch.account_code)?.account_code || CODES[no];
@@ -450,22 +449,25 @@ export function VatReturnPrint() {
             return { n, g, sub, first, span: span === -1 ? notes.length - i : span };
         });
         const grouped = rows.some((x) => x.sub);
+        // column widths (%) of the official form: note, amounts, sub-form link; parts 7, 8 and 10 have no link column
+        const W = { 3: [6, 17, 14, 17], 4: [8, 22, 18], 5: [9, 22], 6: [9, 22], 7: [10, 26], 8: [10, 37], 9: [7, 19], 10: [10, 30] }[part];
+        const link = ![7, 8, 10].includes(part);
+        const pct = (x) => ({ width: `${x}%` });
         return (
             <table className="grid-tbl text-[11px]">
-                <thead><tr><th colSpan={grouped ? 2 : 1}>{head}</th><th className="w-10">Note</th>
-                    {part === 9 && <th className="w-32">Account Code</th>}
-                    {cols.map((k, i) => <th key={k} className="w-24">{COL_TITLE[k]}{cols.length > 1 ? ` (${'abc'[i]})` : ''}</th>)}<th className="w-14"></th></tr></thead>
+                <thead><tr><th colSpan={grouped ? 2 : 1}>{head}</th><th style={pct(W[0])}>Note</th>
+                    {part === 9 && <th style={pct(28)}>Account Code</th>}
+                    {cols.map((k, i) => <th key={k} style={pct(W[i + 1])}>{part === 5 || part === 6 ? 'VAT Amount' : COL_TITLE[k]}{cols.length > 1 ? ` (${'abc'[i]})` : ''}</th>)}{link && <th style={pct(11)}></th>}</tr></thead>
                 <tbody>
                     {rows.map(({ n, g, sub, first, span }) => (<Fragment key={n.no}>
                         <tr className={[9, 23, 28, 33].includes(n.no) ? 'font-semibold' : ''}>
-                            {grouped ? (sub ? (first && <td rowSpan={span} className="w-1/4">{g}</td>) : null) : null}
-                            <td colSpan={grouped && !sub ? 2 : 1}>{sub || g}</td>
-                            <td className="text-center">{n.no}</td>
+                            {grouped ? (sub ? (first && <td rowSpan={span} style={pct(part === 3 ? 17 : 26)}>{g}</td>) : null) : null}
+                            <td colSpan={grouped && !sub ? 2 : 1}>{sub || g}{(n.no === 27 || n.no === 32) && <div className="mt-1 min-h-6 border border-black px-1 py-0.5">{r.notes?.[`note_${n.no}_detail`] || ''}</div>}</td>
+                            <td className="text-center font-bold">{n.no}</td>
                             {part === 9 && <td className="text-center">{codeOf(n.no)}</td>}
                             {cols.map((k) => <td key={k} className="text-right">{n.no <= 3 && k !== 'value' ? '' : cell(n, k)}</td>)}
-                            <td className="text-center text-[10px] whitespace-nowrap">{SUB.has(n.no) ? 'Sub-form' : ''}</td>
+                            {link && <td className="text-center whitespace-nowrap">{SUB.has(n.no) ? 'Sub-form' : ''}</td>}
                         </tr>
-                        {(n.no === 27 || n.no === 32) && <tr><td colSpan={2 + cols.length + (grouped ? 1 : 0)} className="py-1.5"><div className="h-5 border border-black px-1">{r.notes?.[`note_${n.no}_detail`] || ''}</div></td></tr>}
                     </Fragment>))}
                 </tbody>
             </table>
@@ -473,7 +475,7 @@ export function VatReturnPrint() {
     };
     const INFO = (rows) => (
         <table className="grid-tbl text-[12px]"><tbody>
-            {rows.map(([k, v], i) => <tr key={i}><td className="w-1/3">{k}</td><td className="w-4 text-center">:</td><td>{v}</td></tr>)}
+            {rows.map(([k, v], i) => <tr key={i}><td className="w-1/3">{k}</td><td className="w-6 text-center font-bold">:</td><td>{v}</td></tr>)}
         </tbody></table>
     );
 
@@ -483,9 +485,9 @@ export function VatReturnPrint() {
                 <Link className="btn-light" to={`/vat-return/${id}`}>Back</Link>
                 <button className="btn-primary" onClick={() => window.print()}>Print</button>
             </PageHeader>
-            <div className="print-sheet portrait shadow">
+            <div className="print-sheet portrait nbr vr91 shadow">
                 {r.status !== 'submitted' && <div className="mb-2 text-center text-xs font-semibold tracking-widest text-rose-600">DRAFT — NOT SUBMITTED</div>}
-                <NbrHead form="9.1" upper title={<span className="inline-block border border-black px-6 text-[13px]">VALUE ADDED TAX RETURN FORM</span>}
+                <NbrHead form="9.1" boxed={false} upper title={<span className="inline-block border border-black px-6 text-[13px]">VALUE ADDED TAX RETURN FORM</span>}
                     sub={<><div>[See Rule 47(1)]</div><div>Please read the instructions before filling up this form</div></>} />
 
                 <PrintHead title="Part - 1: TAXPAYER'S INFORMATION" />
@@ -493,20 +495,19 @@ export function VatReturnPrint() {
 
                 <PrintHead title="Part - 2: RETURN SUBMISSION DATA" />
                 <table className="grid-tbl text-[12px]"><tbody>
-                    <tr><td className="w-1/3">1) Tax Period</td><td className="w-4 text-center">:</td><td>{period(r)}</td></tr>
-                    <tr><td>2) Type of Return<div className="text-[10px]">(Please select your desired option)</div></td><td className="text-center">:</td>
-                        <td className="leading-6">
-                            <div className="flex justify-between"><span>A) Main / Original Return (Section 64)</span>{box(r.return_type === 'A' && !late)}</div>
-                            <div className="flex justify-between"><span>B) Late Return (Section 65)</span>{box(late)}</div>
-                            <div className="flex justify-between"><span>C) Amended Return (Section 66)</span>{box(r.return_type === 'B')}</div>
-                            <div className="flex justify-between"><span>D) Full or Additional or Alternative Return (Section 67)</span>{box(r.return_type === 'C')}</div>
+                    <tr><td className="w-[41%]">1) Tax Period</td><td className="w-6 text-center font-bold">:</td><td colSpan="4">{period(r)}</td></tr>
+                    <tr><td>2) Type of Return<div className="mt-1 text-[11px]">(Please select your desired option)</div></td><td></td>
+                        <td colSpan="4" className="leading-6">
+                            {[['A) Main/Original Return (Section 64)', r.return_type === 'A' && !late], ['B) Late Return (Section 65)', late], ['C) Amended Return (Section 66)', r.return_type === 'B'], ['D) Full or Additional or Alternative Return (Section 67)', r.return_type === 'C']]
+                                .map(([k, on]) => <div key={k} className="flex items-center justify-between pr-8"><span>{k}</span>{box(on)}</div>)}
                         </td></tr>
-                    <tr><td>2a) Economic activity is Trader or approved wholesaler and want to pay VAT at the rate of 7.5% or 1.5%<div className="text-[10px]">[If "No" is selected, please fill up the full Mushak-9.1 form]</div></td><td className="text-center">:</td>
-                        <td><span className="mr-2">Yes</span>{box(r.trader_option)}<span className="mr-2 ml-10">No</span>{box(!r.trader_option)}</td></tr>
-                    <tr><td>3) Any activities in this tax period<div className="text-[10px]">(If selected "No" please fill only the relevant part)</div></td><td className="text-center">:</td>
-                        <td><span className="mr-2">Yes</span>{box(r.any_activity)}<span className="mr-2 ml-10">No</span>{box(!r.any_activity)}</td></tr>
-                    <tr><td>4) Date of Submission</td><td className="text-center">:</td>
-                        <td>{digits.split('').map((ch, i) => <span key={i} className="inline-flex items-center">{(i === 2 || i === 4) && <span className="mx-1">/</span>}<span className="inline-block w-5 border border-black text-center">{ch}</span></span>)}</td></tr>
+                    {[['2a.) Economic Activity is Trader or Approved wholesaler and want to pay VAT at the rate of 7.5% or 1.5%.', '[If "No" is selected, Please Fill up the full Mushak-9.1 form]', r.trader_option],
+                        ['3) Any activities in this tax period', '(If Selected "No" Please Fill Only the relevant Part)', r.any_activity]].map(([k, h, on]) => (
+                        <tr key={k} className="[&>td]:!align-middle"><td>{k}<div className="mt-1 text-[11px]">{h}</div></td><td className="text-center font-bold">:</td>
+                            <td className="text-center">Yes</td><td className="text-center">{box(on)}</td><td className="text-center">No</td><td className="text-center">{box(!on)}</td></tr>
+                    ))}
+                    <tr><td>4) Date of Submission</td><td className="text-center font-bold">:</td>
+                        <td colSpan="4"><div className="flex">{(r.submission_date ? dmy(r.submission_date) : '  /  /    ').split('').map((ch, i) => <span key={i} className={`min-h-5 flex-1 border border-black text-center ${i ? 'border-l-0' : ''}`}>{ch}</span>)}</div></td></tr>
                 </tbody></table>
 
                 <PrintHead title="Part - 3: SUPPLY - OUTPUT TAX" />
@@ -528,7 +529,7 @@ export function VatReturnPrint() {
                         <PrintHead title={t} />
                         <Grid part={part} cols={['amount']} head={h} />
                         {part === 9 && challans.length > 0 && (
-                            <table className="grid-tbl mt-1 text-[10px]">
+                            <table className="no-print grid-tbl mt-1 text-[10px]">
                                 <thead><tr><th>Note</th><th>Challan No</th><th>Date</th><th>Bank</th><th>Branch</th><th>Account Code</th><th>Amount</th></tr></thead>
                                 <tbody>{challans.map((ch, i) => (
                                     <tr key={i}><td className="text-center">{ch.note}</td><td>{ch.challan_no}</td><td>{dmy(ch.date)}</td><td>{ch.bank}</td><td>{ch.branch}</td><td>{ch.account_code}</td><td className="text-right">{money(ch.amount)}</td></tr>
@@ -541,22 +542,22 @@ export function VatReturnPrint() {
                 <div style={{ breakInside: 'avoid' }}>
                     <PrintHead title="Part - 11: REFUND" />
                     <table className="grid-tbl text-[11px]"><tbody>
-                        <tr><td rowSpan="3" className="w-1/4 align-top">I am interested to get refund of my Closing Balance</td><td className="font-semibold">Items</td><td className="w-10 text-center font-semibold">Note</td>
-                            <td className="w-40"><span className="mr-1">Yes</span>{box(r.refund_requested)}<span className="mr-1 ml-4">No</span>{box(!r.refund_requested)}</td></tr>
-                        <tr><td>Requested Amount for Refund (VAT)</td><td className="text-center">67</td><td className="text-right">{money(N[67]?.amount ?? 0)}</td></tr>
-                        <tr><td>Requested Amount for Refund (SD)</td><td className="text-center">68</td><td className="text-right">{money(N[68]?.amount ?? 0)}</td></tr>
+                        <tr><td rowSpan="3" className="w-1/4 align-top">I am interested to get refund of my Closing Balance</td><td className="text-center font-bold">Items</td><td className="w-[14%] text-center font-bold">Note</td>
+                            <td className="w-[23%]"><span className="mr-1">Yes</span>{box(r.refund_requested)}<span className="mr-1 ml-4">No</span>{box(!r.refund_requested)}</td></tr>
+                        <tr><td>Requested Amount for Refund (VAT)</td><td className="text-center font-bold">67</td><td className="text-right">{money(N[67]?.amount ?? 0)}</td></tr>
+                        <tr><td>Requested Amount for Refund (SD)</td><td className="text-center font-bold">68</td><td className="text-right">{money(N[68]?.amount ?? 0)}</td></tr>
                     </tbody></table>
                 </div>
 
                 <div style={{ breakInside: 'avoid' }}>
                     <PrintHead title="Part - 12: DECLARATION" />
-                    <p className="mb-2 text-[11px] font-semibold">I hereby declare that all information provided in this Return Form is complete, true &amp; accurate. In case of any untrue / incomplete statement, I may be subjected to penal action under The Value Added Tax and Supplementary Duty Act, 2012 or any other applicable Act prevailing at present.</p>
                     <table className="grid-tbl text-[12px]"><tbody>
-                        <tr><td className="w-1/4">Name</td><td>{dec.name}</td><td rowSpan="5" className="w-1/3 align-bottom text-[10px]">Signature [Not required for electronic submission]</td></tr>
-                        <tr><td>Designation</td><td>{dec.designation}</td></tr>
-                        <tr><td>Mobile Number</td><td>{dec.mobile}</td></tr>
-                        <tr><td>NID / Passport No</td><td>{dec.nid}</td></tr>
-                        <tr><td>Email</td><td>{dec.email}</td></tr>
+                        <tr><td colSpan="3"><div className="p-1 font-bold">I hereby declare that all information provided in this Return Form are complete, true &amp; accurate. In case of any untrue/incomplete statement, I may be subjected to penal action under The Value Added Tax and Supplementary Duty Act, 2012 or any other applicable Act prevailing at present.</div></td></tr>
+                        <tr><td className="w-[20%]">Name</td><td colSpan="2">{dec.name}</td></tr>
+                        <tr><td>Designation</td><td colSpan="2">{dec.designation}</td></tr>
+                        <tr><td>Mobile Number</td><td className="w-[35%]">{dec.mobile}</td><td rowSpan="2"></td></tr>
+                        <tr><td>NID/Passport No</td><td>{dec.nid}</td></tr>
+                        <tr><td>Email</td><td>{dec.email}</td><td>Signature [Not required for electronic submission]</td></tr>
                     </tbody></table>
                 </div>
             </div>

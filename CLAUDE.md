@@ -25,8 +25,8 @@ Runs on a local Windows PC (XAMPP) and on shared cPanel hosting. The owner write
 - MIS statements: `MisController` + `resources/js/pages/Mis.jsx` (column definitions per report).
 - Reports: `ReportController` + `resources/js/pages/Reports.jsx`. Menu: `resources/js/components/Layout.jsx`.
 - Prints use `.print-sheet` (A4 landscape) or `.print-sheet.portrait` (A4 portrait, set before printing by
-  `resources/js/lib/printOrientation.js`). Portrait: 9.1, 9.3, 9.4, 6.3–6.6, 6.10, 4.3–4.6, TR-6, delivery challan,
-  P&L, balance sheet, production. Landscape: 6.1, 6.2, 6.2.1, 6.7, 6.8.
+  `resources/js/lib/printOrientation.js`). Portrait: 9.1, 9.3, 9.4, 6.3–6.6, 6.10, 4.3–4.6, 7.1, 10.1, delivery challan,
+  P&L, balance sheet, production. Landscape: 6.1, 6.2, 6.2.1, 6.7, 6.8, TR-6, Chak-Ka/Kha/1/2.
 - Official forms use `NbrHead` (government seal) from `components/PrintParts.jsx` with `.print-sheet.nbr` (Arial).
 - Mushak-6.3 QR: `Voucher::verifyCodeFor()` (HMAC of the id with APP_KEY) → public `/verify/invoice/{id}/{code}`.
 

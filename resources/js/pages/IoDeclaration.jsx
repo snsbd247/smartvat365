@@ -170,17 +170,20 @@ export function IoForm() {
 const q6 = (v) => Number(v || 0).toFixed(6);
 const q8 = (v) => Number(v || 0).toFixed(8);
 function Head43() {
-    return <NbrHead form="4.3" small title="Input-Output Coefficient Declaration" sub="[See rule 21]" />;
+    return <NbrHead form="4.3" seal={false} small title={<span className="font-normal">Input-Output Coefficient Declaration</span>} sub="(See Rule 21)" />;
 }
-function Box({ title, rows, wide }) {
+const dash = (d) => dmy(d).replace(/\//g, '-');
+function Box({ title, rows, wide, children }) {
+    const L = 'border-t border-slate-400';
     return (
-        <div className="mt-3 border border-black">
-            <div className="border-b border-black px-1 font-bold">{title}</div>
-            <table className="w-full [&_tr:last-child_td]:border-b-0"><tbody>
+        <div className="mt-4 border border-slate-400">
+            <div className="px-1 py-0.5 font-bold">{title}</div>
+            <table className="w-full"><tbody>
                 {rows.map(([k, v]) => (
-                    <tr key={k}><td className={`${wide ? 'w-1/2' : 'w-1/4'} border-b border-black px-1`}>{k}</td><td className="w-4 border-b border-black text-center">:</td><td className="border-b border-black px-1">{v}</td></tr>
+                    <tr key={k}><td className={`${wide ? 'w-3/5' : 'w-1/4'} ${L} px-1 py-0.5`}>{k}</td><td className={`w-4 border-x ${L} text-center`}>:</td><td className={`${L} px-1`}>{v}</td></tr>
                 ))}
             </tbody></table>
+            {children}
         </div>
     );
 }
@@ -215,46 +218,38 @@ export function IoView() {
             {t.status === 'draft' && <div className="no-print mb-3 rounded-md bg-amber-50 px-4 py-2 text-sm text-amber-800">Draft: submit it when the figures are final.</div>}
             <div className="overflow-x-auto"><div className="print-sheet portrait nbr text-[12px]">
                 <Head43 />
-                <Box title="Part-1: Taxpayer's Information" rows={[
-                    ['Name of the taxpayer', co.name], ['Address', co.address], ['BIN', co.bin], ['Date of submission', dmy(t.date)]]} />
-                <Box title="Part-2: Supply Information" wide rows={[
-                    ['a. Date of first supply as per the declared coefficient', dmy(t.effective_date)],
-                    ['b. H.S. code of the goods *', t.item.hs_code],
-                    ['c. Commercial description of the goods *', t.item.description],
-                    ['d. Name and description of the goods / service to be supplied (brand name where applicable) *', t.item.name],
-                    ['e. Code of the goods (where applicable)', t.item.code],
-                    ['f. Unit of supply *', t.item.unit?.name],
-                    ['g. Unit price (BDT) *', money(per)],
-                    ['h. Proposed sale price * (where applicable)', money(t.sale_price)]]} />
-                <Box title="Part-3: Coefficient Information" rows={[
-                    ['a. Details of raw materials *', 'See Sub-form Part-3(a)'],
-                    ['b. Total raw materials', q6(Number(t.material_cost) / out)],
-                    ['c. Value addition heads *', 'See Sub-form Part-3(c)'],
-                    ['d. Total value addition', q6(Number(t.value_addition) / out)]]} />
-                <div className="mt-3 border border-black">
-                    <div className="border-b border-black px-1 font-bold">Part-4: Declaration</div>
-                    <table className="w-full [&_tr:last-child_td]:border-b-0"><tbody>
-                        {[['Name *', co.authorized_person], ['Designation *', co.authorized_designation], ['Mobile number *', co.phone], ['National ID number', ''], ['Email', co.email]].map(([k, v]) => (
-                            <tr key={k}><td className="w-1/4 border-b border-black px-1">{k}</td><td className="w-4 border-b border-black text-center">:</td><td className="border-b border-black px-1">{v}</td></tr>
-                        ))}
-                    </tbody></table>
-                    <p className="px-1 py-1">I hereby declare that the information provided in this declaration is complete, true and accurate. If any information is found to be untrue or incomplete, I may be subject to penal action under the Value Added Tax and Supplementary Duty Act, 2012 or any other law in force.</p>
-                </div>
-                <div className="mt-4 border border-black px-1 py-1 text-[11px]">
-                    <div className="font-bold">Special instructions:</div>
-                    <div>1) For goods / services supplied for the first time, or when the input-output coefficient declared earlier changes, a declaration must be submitted to the divisional office before the first supply.</div>
-                    <div>2) Fields marked * are mandatory.</div>
-                    <div>3) If the total price of inputs / raw materials changes by more than 7.5%, a new declaration must be submitted.</div>
-                    <div>4) Copies of the bill of entry or tax invoices must be attached as proof of purchase of the inputs.</div>
+                <Box title="PART-1: TAXPAYER'S INFORMATION" rows={[
+                    ['Name of the Entity', co.name], ['Address', co.address], ['BIN', co.bin], ['Date of Submission', dash(t.date)]]} />
+                <Box title="PART-2: INFORMATION ON OUTPUT" wide rows={[
+                    ['a. Date of First Delivery of Goods/Services as per Declared Coefficient *', dash(t.effective_date)],
+                    ['b. HS Code of Goods *', t.item.hs_code],
+                    ['c. Description of Goods *', t.item.description],
+                    ['d. Commercial Description (Including Brand Name if applicable)', t.item.name],
+                    ['e. Item Code (if applicable)', t.item.code],
+                    ['f. Unit of Supplies *', t.item.unit?.name],
+                    ['g. Unit Price (BDT) *', money(per)],
+                    ['h. MRP (BDT) * (if applicable)', money(t.sale_price)]]} />
+                <Box title="PART-3: INPUT INFORMATION" rows={[
+                    ['a. Details of Raw Materials *', 'See Sub-form of PART-3: a'],
+                    ['b. Total Raw Materials', q6(Number(t.material_cost) / out)],
+                    ['c. Areas of Value Addition *', 'See Sub-form of PART-3: c'],
+                    ['d. Total Value Addition Amount', q6(Number(t.value_addition) / out)]]} />
+                <Box title="PART-4: DECLARATION" rows={[['Name *', co.authorized_person], ['Designation *', co.authorized_designation], ['Mobile Number *', co.phone], ['National ID/Passport', ''], ['Email', co.email]]}>
+                    <p className="border-t border-slate-400 px-1 py-2 text-justify">I hereby declare that all the information provided in this form are complete, true &amp; accurate. In case of any untrue/incomplete statement, I may be subjected to penal action under the Value Added Tax and Supplementary Duty Act, 2012 or any other applicable Act prevailing at present.</p>
+                </Box>
+                <div className="mt-4 border border-black px-1 py-1 text-justify">
+                    <div className="mb-2 font-bold">Special Notes:</div>
+                    <div>1. Within 15 working days prior to the first delivery of any product or services, the declaration of materials-production co-declaration must be submitted online to the VAT computer system or to the office of the concerned departmental officer.</div>
+                    <div>2. If the price of the product or the total material/raw material changes by more than 7.5%, a new declaration has to be submitted.</div>
+                    <div>3. A copy of the bill of entry or invoice should be attached as an authentic document in support of the purchase materials.</div>
                 </div>
 
-                <div style={{ breakBefore: 'page' }} className="pt-6">
+                <div style={{ breakBefore: 'page' }} className="pt-6 print:pt-0">
                     <Head43 />
-                    <div className="mt-4 font-bold">Sub-form Part-3(a): Details of raw materials</div>
-                    <table className="grid-tbl text-[10px]">
+                    <div className="mt-8 mb-2 font-bold">Sub-form of PART-3: a. Details Of Raw Materials</div>
+                    <table className="grid-tbl light text-[10px]">
                         <thead><tr>
-                            <th>H.S. code / service code</th><th>Commercial description of goods / service</th><th>Description (brand name where applicable)</th>
-                            <th>Quantity of input (with wastage) *</th><th>Unit of supply *</th><th>Purchase price</th><th>Wastage quantity *</th><th>Wastage rate (%)</th><th>Remarks</th>
+                            {['Good/ Service code*', 'Description of goods/ Services*', 'Description (including Brand name if Applicable)*', 'Quantity Including Wastage*', 'Unit Of Supplies *', 'Purchase Price', 'Quantity of Wastage*', 'Wastage Percentage (%)', 'Notes'].map((h) => <th key={h}><b>{h}</b></th>)}
                         </tr></thead>
                         <tbody>
                             {t.inputs.map((l) => {
@@ -264,22 +259,22 @@ export function IoView() {
                                         <td>{l.item.hs_code}</td><td>{l.item.description}</td><td>{l.item.name}</td>
                                         <td className="text-right">{q8(net * (1 + w / 100))}</td><td className="text-center">{l.item.unit?.name}</td>
                                         <td className="text-right">{q6(Number(l.value) / out)}</td><td className="text-right">{q8(net * w / 100)}</td>
-                                        <td className="text-right">{w.toFixed(2)}%</td><td></td>
+                                        <td className="text-right">{w.toFixed(2)} %</td><td></td>
                                     </tr>
                                 );
                             })}
-                            <tr className="font-semibold"><td colSpan="3" className="text-right">Total :</td>
+                            <tr className="font-bold [&>td]:!border-0"><td colSpan="3" className="text-right">Total:</td>
                                 <td className="text-right">{q8(t.inputs.reduce((a, l) => a + Number(l.qty) * (1 + Number(l.wastage_pct) / 100), 0) / out)}</td><td></td>
                                 <td className="text-right">{money(Number(t.material_cost) / out)}</td>
                                 <td className="text-right">{q8(t.inputs.reduce((a, l) => a + Number(l.qty) * Number(l.wastage_pct) / 100, 0) / out)}</td><td></td><td></td></tr>
                         </tbody>
                     </table>
-                    <div className="mt-5 font-bold">Sub-form Part-3(c): Value addition heads</div>
-                    <table className="grid-tbl w-4/5 text-[11px]">
-                        <thead><tr><th>Value addition head *</th><th className="w-32">Value *</th><th className="w-40">Remarks</th></tr></thead>
+                    <div className="mt-8 mb-2 font-bold">Sub-form of PART-3: c. Areas of Value Additions</div>
+                    <table className="grid-tbl light">
+                        <thead><tr><th className="w-2/5"><div className="py-2"><b>Value Addition Items*</b></div></th><th className="w-1/4"><div className="py-2"><b>Value *</b></div></th><th><div className="py-2"><b>Notes</b></div></th></tr></thead>
                         <tbody>
                             {va.map((x, i) => <tr key={i}><td>{x.head}</td><td className="text-right">{money(Number(x.amount) / out)}</td><td></td></tr>)}
-                            <tr className="font-semibold"><td className="text-right">Total :</td><td className="text-right">{money(Number(t.value_addition) / out)}</td><td></td></tr>
+                            <tr className="font-bold [&>td]:!border-0"><td className="text-right">Total:</td><td className="text-right">{money(Number(t.value_addition) / out)}</td><td></td></tr>
                         </tbody>
                     </table>
                     {t.note && <div className="mt-3">Note: {t.note}</div>}

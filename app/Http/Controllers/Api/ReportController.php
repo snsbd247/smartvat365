@@ -177,8 +177,8 @@ class ReportController extends Controller
                 'party_name' => $x->party_name, 'party_address' => null, 'party_bin' => $x->party_bin, 'supplier_challan_no' => null, 'supplier_challan_date' => null,
                 'description' => null, 'qty' => abs((float) $x->qty), 'base_amount' => 0, 'sd_amount' => 0, 'vat_amount' => 0, 'cd_amount' => 0, 'rd_amount' => 0,
                 'rebate_amount' => 0, 'stock_qty' => (float) $x->qty]);
-        // same date: production after purchases (inputs bought that day), disposals last
-        $rows = $rows->concat($disp)->concat($prod)->concat($cmr)->sortBy(fn ($x) => substr($x->date, 0, 10).($x->vtype === 'DISPOSAL' ? '2' : ($x->vtype === 'PRODUCTION' ? '1' : '0')))->values();
+        // same date: goods produced first (so they can be sold that day at their cost), vouchers, inputs used in production, disposals last
+        $rows = $rows->concat($disp)->concat($prod)->concat($cmr)->sortBy(fn ($x) => substr($x->date, 0, 10).($x->vtype === 'DISPOSAL' ? '3' : ($x->vtype === 'PRODUCTION' ? ($x->stock_qty > 0 ? '0' : '2') : '1')))->values();
 
         $bal = (float) $item->opening_qty;
         $val = $bal * (float) $item->opening_rate;
@@ -721,9 +721,9 @@ class ReportController extends Controller
             'purchases' => $pick([Voucher::PURCHASE]), 'sales' => $pick([Voucher::SALES])];
     }
     /**
-     * Branch statements of a centrally registered person (Chak forms), for one branch or all:
-     * ka = supplies (sales less credit notes), kha = purchases and imports (less debit notes),
-     * 1 = VAT summary per branch, 2 = stock transfers between branches (Mushak-6.5).
+     * Chak forms of rule 7 and the input / output statements, as NBR lays them out:
+     * ka = goods transferred between units (Mushak-6.5), kha = supplies of each unit with their taxes (Mushak-6.3),
+     * 1 = purchase and use of inputs, 2 = production and supply. 1 and 2 are company-wide: stock value is kept per company.
      */
     public function chak(Request $r, string $form)
     {
@@ -731,56 +731,139 @@ class ReportController extends Controller
         [$from, $to] = $this->range($r);
         $branch = $r->validate(['branch_id' => 'nullable|integer'])['branch_id'] ?? null;
         $branches = \App\Models\Branch::orderByDesc('is_head_office')->orderBy('name')->get(['id', 'name', 'address'])->keyBy('id');
-        $vq = fn (array $types) => Voucher::whereIn('vtype', $types)->where('status', 'approved')->whereBetween('date', [$from, $to])
-            ->when($branch, fn ($q) => $q->where('branch_id', $branch))->orderBy('branch_id')->orderBy('date')->orderBy('id');
-        $sign = fn ($v) => in_array($v->vtype, [Voucher::CREDIT_NOTE, Voucher::DEBIT_NOTE], true) ? -1 : 1;
-        $out = ['form' => $form, 'from' => $from, 'to' => $to, 'branch_id' => $branch,
-            'branches' => $branches->values()];
+        $rows = match ($form) {
+            'ka' => $this->chakTransfers($from, $to, $branch, $branches),
+            'kha' => $this->chakSupplies($from, $to, $branch, $branches),
+            '1' => $this->chakInputs($from, $to),
+            '2' => $this->chakOutputs($from, $to),
+        };
 
-        if ($form === 'ka' || $form === 'kha') {
-            $types = $form === 'ka' ? [Voucher::SALES, Voucher::CREDIT_NOTE] : [Voucher::PURCHASE, Voucher::IMPORT, Voucher::DEBIT_NOTE];
-            $out['rows'] = $vq($types)->get()->map(fn ($v) => [
-                'voucher_id' => $v->id, 'vtype' => $v->vtype, 'branch_id' => $v->branch_id, 'number' => $v->number,
-                'invoice_no' => in_array($v->vtype, [Voucher::PURCHASE, Voucher::IMPORT], true) ? ($v->supplier_challan_no ?: $v->number) : $v->number,
-                'date' => $v->date->toDateString(), 'party_name' => $v->party_name, 'party_bin' => $v->party_bin,
-                'value' => $sign($v) * round((float) $v->total_value, 2), 'sd' => $sign($v) * (float) $v->total_sd,
-                'vat' => $sign($v) * (float) $v->total_vat, 'rebate' => $sign($v) * (float) $v->total_rebate,
-                'total' => $sign($v) * (float) $v->net_amount,
-            ])->values();
+        return ['form' => $form, 'from' => $from, 'to' => $to, 'branch_id' => $branch, 'branches' => $branches->values(), 'rows' => $rows];
+    }
 
-            return $out;
-        }
-        if ($form === '1') {
-            $all = $vq(Voucher::BILLS)->get(['id', 'vtype', 'branch_id', 'total_value', 'total_sd', 'total_vat', 'total_rebate']);
-            $out['rows'] = $branches->filter(fn ($b) => ! $branch || $b->id == $branch)->map(function ($b) use ($all) {
-                $mine = $all->where('branch_id', $b->id);
-                $sum = fn ($types, $k) => round($mine->whereIn('vtype', $types)->sum(fn ($v) => (float) $v->$k), 2);
-                $row = ['branch_id' => $b->id, 'branch' => $b->name,
-                    'sales_value' => $sum([Voucher::SALES], 'total_value'), 'output_sd' => $sum([Voucher::SALES], 'total_sd'),
-                    'output_vat' => $sum([Voucher::SALES], 'total_vat'), 'credit_note_vat' => $sum([Voucher::CREDIT_NOTE], 'total_vat'),
-                    'purchase_value' => $sum([Voucher::PURCHASE, Voucher::IMPORT], 'total_value'),
-                    'input_vat' => $sum([Voucher::PURCHASE, Voucher::IMPORT], 'total_rebate'), 'debit_note_vat' => $sum([Voucher::DEBIT_NOTE], 'total_rebate')];
-                $row['net_vat'] = round($row['output_vat'] - $row['credit_note_vat'] - $row['input_vat'] + $row['debit_note_vat'], 2);
+    /** Chak-Ka: every line of the approved transfers whose two locations belong to different units. */
+    private function chakTransfers(string $from, string $to, $branch, $branches)
+    {
+        $unit = fn ($l) => ['name' => $branches[$l->branch_id]->name ?? $l->name, 'address' => $branches[$l->branch_id]->address ?? null];
 
-                return $row;
-            })->values();
-
-            return $out;
-        }
-        // Chak-2: transfers whose two locations belong to different branches
-        $out['rows'] = \App\Models\StockTransfer::with('fromLocation:id,name,branch_id', 'toLocation:id,name,branch_id')
+        return \App\Models\StockTransfer::with('fromLocation:id,name,branch_id', 'toLocation:id,name,branch_id', 'lines.item:id,name,unit_id', 'lines.item.unit:id,name')
             ->where('status', 'approved')->whereBetween('date', [$from, $to])->orderBy('date')->orderBy('id')->get()
             ->filter(fn ($t) => $t->fromLocation->branch_id !== $t->toLocation->branch_id
                 && (! $branch || in_array((int) $branch, [$t->fromLocation->branch_id, $t->toLocation->branch_id], true)))
-            ->map(fn ($t) => [
+            ->flatMap(fn ($t) => $t->lines->map(fn ($l) => [
                 'id' => $t->id, 'number' => $t->number, 'date' => $t->date->toDateString(),
-                'from_branch' => $branches[$t->fromLocation->branch_id]->name ?? '', 'from_location' => $t->fromLocation->name,
-                'to_branch' => $branches[$t->toLocation->branch_id]->name ?? '', 'to_location' => $t->toLocation->name,
-                'qty' => (float) $t->total_qty, 'value' => (float) $t->total_value, 'tax' => (float) $t->total_tax,
-                'direction' => ! $branch ? null : ((int) $branch === $t->fromLocation->branch_id ? 'out' : 'in'),
-            ])->values();
+                'from_unit' => $unit($t->fromLocation), 'to_unit' => $unit($t->toLocation),
+                'item' => $l->item->name, 'unit' => $l->item->unit?->name, 'qty' => (float) $l->qty,
+                'value' => (float) $l->value, 'tax' => (float) $l->tax_amount,
+            ]))->values();
+    }
 
-        return $out;
+    /** Chak-Kha: every line of the approved sales invoices and (as minus) credit notes, with the supplying unit. */
+    private function chakSupplies(string $from, string $to, $branch, $branches)
+    {
+        return Voucher::with('lines.item:id,name,unit_id', 'lines.item.unit:id,name')->whereIn('vtype', [Voucher::SALES, Voucher::CREDIT_NOTE])
+            ->where('status', 'approved')->whereBetween('date', [$from, $to])->when($branch, fn ($q) => $q->where('branch_id', $branch))
+            ->orderBy('date')->orderBy('id')->get()
+            ->flatMap(function ($v) use ($branches) {
+                $s = $v->vtype === Voucher::CREDIT_NOTE ? -1 : 1;
+                $b = $branches[$v->branch_id] ?? null;
+
+                return $v->lines->map(function ($l) use ($v, $s, $b) {
+                    $specific = $l->vat_type === 'specific';
+                    $vat = $s * (float) $l->vat_amount; $sd = $s * (float) $l->sd_amount;
+
+                    return ['voucher_id' => $v->id, 'vtype' => $v->vtype, 'number' => $v->number, 'date' => $v->date->toDateString(),
+                        'unit_name' => $b?->name, 'unit_address' => $b?->address, 'branch_id' => $v->branch_id,
+                        'item' => $l->item->name, 'unit' => $l->item->unit?->name, 'qty' => $s * (float) $l->qty, 'value' => $s * (float) $l->base_amount,
+                        'vat' => $specific ? 0 : $vat, 'sd' => $sd, 'specific' => $specific ? $vat : 0, 'tax' => round($vat + $sd, 2)];
+                });
+            })->values();
+    }
+
+    /** supply_type of the bills behind some register rows: [voucher id => type] (a note keeps the type of its invoice). */
+    private function supplyTypes(array $books): array
+    {
+        $ids = collect($books)->flatMap(fn ($b) => collect($b['rows'])->whereNotIn('vtype', ['DISPOSAL', 'PRODUCTION', 'CONTRACT'])->pluck('voucher_id'))->unique();
+
+        return Voucher::whereIn('id', $ids)->pluck('supply_type', 'id')->all();
+    }
+
+    private function chakBooks(array $types, string $from, string $to): array
+    {
+        return Item::with('unit')->whereIn('item_type', $types)->orderBy('name')->get()->map(fn ($i) => $this->bookFor($i, '6.2.1', $from, $to))->all();
+    }
+
+    /** Chak-1: inputs - opening, purchases (import / local registered / local unregistered, less returns), total, used, closing. */
+    private function chakInputs(string $from, string $to): array
+    {
+        $books = $this->chakBooks(['raw'], $from, $to);
+        $type = $this->supplyTypes($books);
+        $out = [];
+        foreach ($books as $b) {
+            $c = array_fill_keys(['import', 'registered', 'unregistered'], ['qty' => 0.0, 'value' => 0.0]);
+            $used = $other = ['qty' => 0.0, 'value' => 0.0];
+            foreach ($b['rows'] as $x) {
+                $buy = in_array($x['vtype'], [Voucher::PURCHASE, Voucher::IMPORT, Voucher::DEBIT_NOTE], true) || $x['qty'] > 0;
+                if ($buy) {
+                    $import = $x['vtype'] === Voucher::IMPORT || ($x['vtype'] === Voucher::DEBIT_NOTE && ($type[$x['voucher_id']] ?? '') === 'import');
+                    $k = $import ? 'import' : ($x['party_bin'] ? 'registered' : 'unregistered');
+                    $c[$k]['qty'] += $x['qty'];
+                    $c[$k]['value'] += $x['move_value'];
+                    continue;
+                }
+                $used['qty'] -= $x['qty'];
+                $used['value'] -= $x['move_value'];
+                if ($x['vtype'] !== 'PRODUCTION') $other['qty'] -= $x['qty'];
+            }
+            $open = ['qty' => $b['opening_qty'], 'value' => $b['opening_value']];
+            $total = ['qty' => $open['qty'], 'value' => $open['value']];
+            foreach ($c as $x) { $total['qty'] += $x['qty']; $total['value'] += $x['value']; }
+            $out[] = $this->chakRow($b, ['opening' => $open] + $c + ['total' => $total, 'used' => $used], $other['qty']);
+        }
+
+        return array_values(array_filter($out));
+    }
+
+    /** Chak-2: goods - opening, production (and other receipts), total, supply local / export at sale value, total supply, closing. */
+    private function chakOutputs(string $from, string $to): array
+    {
+        $books = $this->chakBooks(['finished', 'trading'], $from, $to);
+        $type = $this->supplyTypes($books);
+        $out = [];
+        foreach ($books as $b) {
+            $in = $local = $export = ['qty' => 0.0, 'value' => 0.0];
+            $other = 0.0;
+            foreach ($b['rows'] as $x) {
+                if (in_array($x['vtype'], [Voucher::SALES, Voucher::CREDIT_NOTE], true)) {
+                    $s = $x['vtype'] === Voucher::CREDIT_NOTE ? -1 : 1;
+                    $to2 = in_array($type[$x['voucher_id']] ?? 'local', ['export', 'deemed_export'], true) ? 'export' : 'local';
+                    $$to2['qty'] -= $x['qty'];
+                    $$to2['value'] += $s * $x['value'];
+                } elseif ($x['qty'] > 0 || $x['vtype'] === Voucher::DEBIT_NOTE) {
+                    $in['qty'] += $x['qty'];
+                    $in['value'] += $x['move_value'];
+                } else {
+                    $other -= $x['qty'];
+                }
+            }
+            $open = ['qty' => $b['opening_qty'], 'value' => $b['opening_value']];
+            $out[] = $this->chakRow($b, ['opening' => $open, 'production' => $in,
+                'total' => ['qty' => $open['qty'] + $in['qty'], 'value' => $open['value'] + $in['value']],
+                'local' => $local, 'export' => $export,
+                'supply' => ['qty' => $local['qty'] + $export['qty'], 'value' => $local['value'] + $export['value']]], $other);
+        }
+
+        return array_values(array_filter($out));
+    }
+
+    /** One item row of Chak-1 / 2; null when nothing was in stock and nothing moved. */
+    private function chakRow(array $b, array $cols, float $other): ?array
+    {
+        $cols['closing'] = ['qty' => $b['closing_qty'], 'value' => $b['closing_value']];
+        $cols = array_map(fn ($c) => ['qty' => round($c['qty'], 3), 'value' => round($c['value'], 2)], $cols);
+        if (! count($b['rows']) && ! $cols['opening']['qty']) return null;
+
+        return ['item_id' => $b['item']->id, 'item' => $b['item']->name, 'unit' => $b['item']->unit?->name, 'cols' => $cols, 'other_qty' => round($other, 3)];
     }
 
     /** Purchases / imports of a period that paid supplementary duty, for the Mushak-7.1 SD adjustment application. */

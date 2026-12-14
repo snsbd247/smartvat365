@@ -25,18 +25,47 @@ class ChakFormTest extends VatTestCase
         $this->postJson("/api/vouchers/sales/{$s}/approve")->assertOk();
 
         $q = 'from='.$this->date().'&to='.$this->date();
-        $this->getJson("/api/reports/chak/ka?{$q}")->assertJsonCount(1, 'rows')->assertJsonPath('rows.0.branch_id', $b2)->assertJsonPath('rows.0.vat', 450);
-        $this->getJson("/api/reports/chak/ka?{$q}&branch_id={$this->ids['branch']}")->assertJsonCount(0, 'rows');
-        $this->getJson("/api/reports/chak/kha?{$q}")->assertJsonPath('rows.0.invoice_no', 'SD-1')->assertJsonPath('rows.0.sd', 2000);
-
-        $sum = collect($this->getJson("/api/reports/chak/1?{$q}")->json('rows'))->keyBy('branch_id');
-        $this->assertEquals(450, $sum[$b2]['net_vat']);
-        $this->assertEquals(-1800, $sum[$this->ids['branch']]['net_vat']);     // input 15% on (10000 + 2000 SD)
-
-        $this->getJson("/api/reports/chak/2?{$q}&branch_id={$b2}")->assertJsonCount(1, 'rows')->assertJsonPath('rows.0.direction', 'in');
-        $this->getJson("/api/reports/chak/2?{$q}&branch_id={$this->ids['branch']}")->assertJsonPath('rows.0.direction', 'out');
+        // Chak-Ka: the goods sent to the depot on Mushak-6.5
+        $this->getJson("/api/reports/chak/ka?{$q}")->assertJsonCount(1, 'rows')->assertJsonPath('rows.0.to_unit.name', 'Chattogram Depot')
+            ->assertJsonPath('rows.0.qty', 4)->assertJsonPath('rows.0.value', 4000);
+        // Chak-Kha: what each unit supplied, with VAT and SD
+        $this->getJson("/api/reports/chak/kha?{$q}")->assertJsonCount(1, 'rows')->assertJsonPath('rows.0.branch_id', $b2)
+            ->assertJsonPath('rows.0.value', 3000)->assertJsonPath('rows.0.vat', 450)->assertJsonPath('rows.0.tax', 450);
+        $this->getJson("/api/reports/chak/kha?{$q}&branch_id={$this->ids['branch']}")->assertJsonCount(0, 'rows');
         $this->getJson("/api/reports/chak/9?{$q}")->assertNotFound();
 
         $this->getJson('/api/reports/sd-inputs?from='.$this->date())->assertJsonCount(1)->assertJsonPath('0.id', $p);
+    }
+
+
+    public function test_chak_1_inputs_and_chak_2_outputs(): void
+    {
+        $raw = $this->ids['raw']; $fg = $this->ids['fg'];
+        $this->purchase($raw, 100, 50);
+        \App\Models\Ledger::find($this->ids['supplier'])->update(['bin' => null, 'party_type' => 'unregistered']);
+        $this->purchase($raw, 20, 50);
+        $p = $this->postJson('/api/productions', ['date' => $this->date(), 'branch_id' => $this->ids['branch'], 'location_id' => $this->ids['store'],
+            'item_id' => $fg, 'qty' => 10, 'lines' => [['item_id' => $raw, 'qty' => 70, 'rate' => 50]]])->assertCreated()->json('id');
+        $this->postJson("/api/productions/{$p}/approve")->assertOk();
+        foreach (['local' => 3, 'export' => 2] as $type => $qty) {
+            $s = $this->postJson('/api/vouchers/sales', $this->salesBody([['item_id' => $fg, 'qty' => $qty, 'rate' => 900, 'sd_rate' => 0, 'vat_rate' => $type === 'export' ? 0 : 15]],
+                ['supply_type' => $type]))->assertCreated()->json('id');
+            $this->postJson("/api/vouchers/sales/{$s}/approve")->assertOk();
+        }
+        $q = 'from='.$this->date().'&to='.$this->date();
+
+        $c = $this->getJson("/api/reports/chak/1?{$q}")->assertOk()->assertJsonCount(1, 'rows')->json('rows.0.cols');
+        $this->assertEquals(['qty' => 100, 'value' => 5000], $c['registered']);
+        $this->assertEquals(['qty' => 20, 'value' => 1000], $c['unregistered']);
+        $this->assertEquals(['qty' => 120, 'value' => 6000], $c['total']);
+        $this->assertEquals(['qty' => 70, 'value' => 3500], $c['used']);
+        $this->assertEquals(['qty' => 50, 'value' => 2500], $c['closing']);
+
+        $c = $this->getJson("/api/reports/chak/2?{$q}")->assertOk()->assertJsonCount(1, 'rows')->json('rows.0.cols');
+        $this->assertEquals(['qty' => 10, 'value' => 3500], $c['production']);
+        $this->assertEquals(['qty' => 3, 'value' => 2700], $c['local']);
+        $this->assertEquals(['qty' => 2, 'value' => 1800], $c['export']);
+        $this->assertEquals(['qty' => 5, 'value' => 4500], $c['supply']);
+        $this->assertEquals(['qty' => 5, 'value' => 1750], $c['closing']);
     }
 }

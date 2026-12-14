@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.41.0] - 2026-12-14
+### Added
+Mushak-9.1 body, 4.3, 10.1, TR-6 and Chak-Ka / Kha / 1 / 2 in the government layout. Chak-Ka lists Mushak-6.5 transfers, Chak-Kha supplies with VAT and SD, Chak-1 input stock and Chak-2 goods stock (they replace the earlier branch summaries). Mushak-7.1 has the government heading. Registers: goods produced and sold on the same date now leave stock at their production cost. Print: right border of full-width tables no longer cut.
+
 ## [0.40.0] - 2026-12-14
 ### Added
 Mushak-6.1, 6.2 and 6.2.1 registers and Mushak-9.4 print in the government form layout: 6.1 with total stock and consumption under Purchased Stock, 6.2 with the Goods/Service Sales band, 6.2.1 with all 26 numbered columns (seller, purchaser, challan and invoice details, taxable value, comments, sub total), 9.4 in four parts with the declaration and signature box. Mushak-4.3 and 9.3 have the government seal heading. Fix: the right border of printed tables was cut off; contract challan rows in the registers now open the challan.

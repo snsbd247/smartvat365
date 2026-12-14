@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api, { errorOf } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { VTYPE_SLUG } from './voucherTypes';
 import { dmy, money, qty, today } from '../lib/format';
+import { NbrHead } from '../components/PrintParts';
 import { DateRange, ExportBtn, Field, PageHeader, Spinner } from '../components/ui';
 
 const monthStart = () => `${today().slice(0, 8)}01`;
@@ -21,126 +22,127 @@ function useGet(url, params, ready = true) {
     return [data, err];
 }
 
-function FormHead({ code, title, rule, children }) {
-    return (
-        <div className="relative mb-3 text-center">
-            <div className="absolute top-0 right-0 rounded border border-black px-2 py-0.5 font-semibold">{code}</div>
-            <div>Government of the People's Republic of Bangladesh, National Board of Revenue</div>
-            <div className="px-28 text-lg font-bold">{title}</div>
-            {rule && <div className="text-xs">{rule}</div>}
-            {children}
-        </div>
+/* ---------------- Chak forms (Ka, Kha: rule 7; 1, 2: inputs and outputs) ---------------- */
+const CHAK = {
+    ka: { code: 'Chak-Ka', title: 'Statement of Goods/Services Transferred from the Central Unit to the Sales Unit', rule: '[See Rule 7]' },
+    kha: { code: 'Chak-Kha', title: 'Statement of Supply of Goods/Services and Revenue from the Central Unit or Sales Unit', rule: '[See Rule 7]' },
+    1: { code: 'Chak-1', title: 'Information on Purchase and Use of Inputs', name: 'Name of Input',
+        cols: [['opening', 'Opening Balance'], ['import', 'Import'], ['registered', 'Local (Registered)'], ['unregistered', 'Local (Unregistered)'], ['total', 'Total'], ['used', 'Used in Production'], ['closing', 'Closing Balance']],
+        other: 'Used in Production includes these issues other than production (disposal, return to owner, sale)' },
+    2: { code: 'Chak-2', title: 'Information on Production and Supply', name: 'Name of Goods',
+        cols: [['opening', 'Opening Balance'], ['production', 'Production'], ['total', 'Total'], ['local', 'Sale/Supply (Local)'], ['export', 'Sale/Supply (Export)'], ['supply', 'Total Sale'], ['closing', 'Closing Balance']],
+        other: 'Besides the sale/supply above, these went out by disposal or use' },
+};
+const Nums = ({ n }) => <tr>{Array.from({ length: n }, (_, i) => <th key={i}>{i + 1}</th>)}</tr>;
+
+function ChakUnits({ form, rows, c }) {
+    const sum = (k) => rows.reduce((a, r) => a + (+r[k] || 0), 0);
+    const me = <>{c.name},<br />BIN: {c.bin}</>;
+    const at = (n, a) => <>{n}{a ? <><br />{a}</> : null}</>;
+    const book = 'Number and date of issue of the goods/service transfer challan book issued from [the unit in whose favour the central registration is taken]';
+    const R = 'text-right';
+    const T = ['value', 'vat', 'sd', 'specific', 'tax'];
+    return form === 'ka' ? (
+        <table className="grid-tbl text-[10px]">
+            <thead>
+                <tr><th className="w-[11%]">Name and BIN of the centrally registered person</th><th className="w-[12%]">Name and address of the central unit sending the goods/services</th><th className="w-[12%]">Name and address of the unit receiving the goods/services</th>
+                    <th className="w-[14%]">{book}</th><th className="w-[12%]">Goods/Service transfer challan form "Mushak-6.5" number and date</th><th>Description of the transferred goods or services (with specific brand name where applicable)</th>
+                    <th className="w-[8%]">Quantity of goods or services transferred</th><th className="w-[9%]">Value excluding tax of the goods or services transferred</th><th className="w-[9%]">Amount of tax applicable on the goods or services transferred</th></tr>
+                <Nums n={9} />
+            </thead>
+            <tbody>
+                {rows.length === 0 && <tr><td colSpan="9" className="text-center">Nil</td></tr>}
+                {rows.map((r, i) => (
+                    <tr key={i}><td>{me}</td><td>{at(r.from_unit.name, r.from_unit.address)}</td><td>{at(r.to_unit.name, r.to_unit.address)}</td><td></td>
+                        <td><Link className="no-underline" to={`/stock-transfers/${r.id}`}>{r.number}</Link>, {dmy(r.date)}</td><td>{r.item}</td>
+                        <td className={R}>{qty(r.qty)} {r.unit}</td><td className={R}>{money(r.value)}</td><td className={R}>{money(r.tax)}</td></tr>
+                ))}
+                <tr className="font-bold"><td colSpan="6" className={R}>Total :</td><td className={R}>{qty(sum('qty'))}</td><td className={R}>{money(sum('value'))}</td><td className={R}>{money(sum('tax'))}</td></tr>
+            </tbody>
+        </table>
+    ) : (
+        <table className="grid-tbl text-[10px]">
+            <thead>
+                <tr><th rowSpan="2" className="w-[10%]">Name and BIN of the centrally registered person</th><th rowSpan="2" className="w-[10%]">Name and address of the central unit sending the goods/services</th><th rowSpan="2" className="w-[10%]">Name and address of the unit receiving the goods/services</th>
+                    <th rowSpan="2" className="w-[11%]">{book}</th><th rowSpan="2" className="w-[9%]">Tax invoice form "Mushak-6.3" number and date</th><th rowSpan="2">Description of the supplied goods or services (with specific brand name where applicable)</th>
+                    <th rowSpan="2" className="w-[7%]">Quantity of goods or services supplied</th><th rowSpan="2" className="w-[8%]">Value excluding tax of the goods or services supplied</th><th colSpan="4">Amount of tax applicable on the goods or services supplied</th></tr>
+                <tr><th className="w-[7%]">VAT</th><th className="w-[6%]">SD</th><th className="w-[6%]">Specific Tax</th><th className="w-[7%]">Total</th></tr>
+                <Nums n={12} />
+            </thead>
+            <tbody>
+                {rows.length === 0 && <tr><td colSpan="12" className="text-center">Nil</td></tr>}
+                {rows.map((r, i) => (
+                    <tr key={i}><td>{me}</td><td>{at(r.unit_name, r.unit_address)}</td><td>{at(r.unit_name, r.unit_address)}</td><td></td>
+                        <td><Link className="no-underline" to={`/vouchers/${VTYPE_SLUG[r.vtype]}/${r.voucher_id}`}>{r.number}</Link>, {dmy(r.date)}{r.vtype === 'CREDIT_NOTE' ? ' (Mushak-6.7)' : ''}</td><td>{r.item}</td>
+                        <td className={R}>{qty(r.qty)} {r.unit}</td>{T.map((k) => <td key={k} className={R}>{money(r[k])}</td>)}</tr>
+                ))}
+                <tr className="font-bold"><td colSpan="6" className={R}>Total :</td><td className={R}>{qty(sum('qty'))}</td>{T.map((k) => <td key={k} className={R}>{money(sum(k))}</td>)}</tr>
+            </tbody>
+        </table>
     );
 }
-const Sign = ({ label = 'Signature & Seal' }) => <div className="mt-10 flex justify-end"><div className="w-56 border-t border-black pt-1 text-center text-xs">{label}</div></div>;
 
-/* ---------------- Chak forms: branch statements ---------------- */
-const CHAK = {
-    ka: { code: 'CHAK-KA', title: 'BRANCH-WISE STATEMENT OF SUPPLY', landscape: true },
-    kha: { code: 'CHAK-KHA', title: 'BRANCH-WISE STATEMENT OF PURCHASE', landscape: true },
-    1: { code: 'CHAK-1', title: 'BRANCH-WISE VAT SUMMARY', landscape: true },
-    2: { code: 'CHAK-2', title: 'STATEMENT OF GOODS TRANSFERRED BETWEEN BRANCHES', landscape: false },
-};
+function ChakStock({ cfg, rows, c }) {
+    const sum = (k, f) => rows.reduce((a, r) => a + r.cols[k][f], 0);
+    const other = rows.filter((r) => Math.abs(r.other_qty) > 0.0005);
+    return (
+        <>
+            <table className="grid-tbl book-tbl">
+                <colgroup>{[3, 13, 4, ...cfg.cols.flatMap(() => [5, 6.4])].map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}</colgroup>
+                <thead>
+                    <tr><th rowSpan="2">Serial No</th><th rowSpan="2">{cfg.name}</th><th rowSpan="2">Unit</th>{cfg.cols.map(([k, h]) => <th key={k} colSpan="2">{h}</th>)}</tr>
+                    <tr>{cfg.cols.map(([k]) => <Fragment key={k}><th>Quantity</th><th>Value (Taka)</th></Fragment>)}</tr>
+                    <Nums n={17} />
+                </thead>
+                <tbody>
+                    <tr><td colSpan="17" className="font-bold">{c.name}</td></tr>
+                    {rows.length === 0 && <tr><td colSpan="17" className="text-center">Nil</td></tr>}
+                    {rows.map((r, i) => (
+                        <tr key={r.item_id}><td className="text-center">{i + 1}</td><td>{r.item}</td><td>{r.unit}</td>
+                            {cfg.cols.map(([k]) => <Fragment key={k}><td className="text-right">{qty(r.cols[k].qty)}</td><td className="text-right">{money(r.cols[k].value)}</td></Fragment>)}</tr>
+                    ))}
+                    <tr className="font-bold"><td colSpan="3" className="text-right">Sub Total :</td>
+                        {cfg.cols.map(([k]) => <Fragment key={k}><td className="text-right">{qty(sum(k, 'qty'))}</td><td className="text-right">{money(sum(k, 'value'))}</td></Fragment>)}</tr>
+                </tbody>
+            </table>
+            {other.length > 0 && <div className="mt-2 text-[10px]">{cfg.other}: {other.map((r) => `${r.item} ${qty(r.other_qty)} ${r.unit || ''}`.trim()).join('; ')}.</div>}
+        </>
+    );
+}
 
 export function ChakForm() {
     const { form } = useParams();
     const cfg = CHAK[form];
+    const units = form === 'ka' || form === 'kha';
     const { me } = useAuth();
     const c = me.company || {};
     const [p, setP] = useState({ from: monthStart(), to: today(), branch_id: '' });
-    const [d, err] = useGet(`/reports/chak/${form}`, p, !!cfg);
+    const [d, err] = useGet(`/reports/chak/${form}`, units ? p : { from: p.from, to: p.to }, !!cfg);
     if (!cfg) return <div className="card p-4">Unknown form.</div>;
-    const bName = (id) => d?.branches.find((b) => b.id === id)?.name || '';
-    const rows = d?.rows || [];
-    const sum = (k) => rows.reduce((a, r) => a + (+r[k] || 0), 0);
-    const party = form === 'ka' ? 'Buyer' : 'Seller';
-
-    let body = null;
-    if (d && (form === 'ka' || form === 'kha')) {
-        const groups = d.branches.filter((b) => rows.some((r) => r.branch_id === b.id));
-        body = (
-            <table className="grid-tbl">
-                <thead>
-                    <tr><th className="w-8">SL</th><th>Invoice / {form === 'ka' ? 'Note' : 'Challan / B/E'} No</th><th>Date</th><th>{party} Name</th><th>{party} BIN</th>
-                        <th>Value (Tk)</th><th>SD (Tk)</th><th>VAT (Tk)</th>{form === 'kha' && <th>Input Tax Credit (Tk)</th>}<th>Total (Tk)</th></tr>
-                </thead>
-                <tbody>
-                    {rows.length === 0 && <tr><td colSpan="10" className="text-center">Nil</td></tr>}
-                    {groups.map((b) => {
-                        const mine = rows.filter((r) => r.branch_id === b.id);
-                        const s = (k) => mine.reduce((a, r) => a + r[k], 0);
-                        return [
-                            <tr key={`h${b.id}`}><td colSpan="10" className="font-semibold">Branch: {b.name}</td></tr>,
-                            ...mine.map((r, i) => (
-                                <tr key={r.voucher_id}>
-                                    <td className="text-center">{i + 1}</td>
-                                    <td><Link className="no-underline" to={`/vouchers/${VTYPE_SLUG[r.vtype]}/${r.voucher_id}`}>{r.invoice_no}</Link>{r.vtype.endsWith('NOTE') && <span className="text-[10px]"> ({r.vtype === 'CREDIT_NOTE' ? 'credit note' : 'debit note'})</span>}</td>
-                                    <td>{dmy(r.date)}</td><td>{r.party_name}</td><td>{r.party_bin}</td>
-                                    <td className="text-right">{money(r.value)}</td><td className="text-right">{money(r.sd)}</td><td className="text-right">{money(r.vat)}</td>
-                                    {form === 'kha' && <td className="text-right">{money(r.rebate)}</td>}<td className="text-right">{money(r.total)}</td>
-                                </tr>
-                            )),
-                            <tr key={`t${b.id}`} className="font-semibold"><td colSpan="5" className="text-right">Total {b.name}</td>
-                                <td className="text-right">{money(s('value'))}</td><td className="text-right">{money(s('sd'))}</td><td className="text-right">{money(s('vat'))}</td>
-                                {form === 'kha' && <td className="text-right">{money(s('rebate'))}</td>}<td className="text-right">{money(s('total'))}</td></tr>,
-                        ];
-                    })}
-                    {groups.length > 1 && <tr className="font-semibold"><td colSpan="5" className="text-right">Grand Total</td>
-                        <td className="text-right">{money(sum('value'))}</td><td className="text-right">{money(sum('sd'))}</td><td className="text-right">{money(sum('vat'))}</td>
-                        {form === 'kha' && <td className="text-right">{money(sum('rebate'))}</td>}<td className="text-right">{money(sum('total'))}</td></tr>}
-                </tbody>
-            </table>
-        );
-    } else if (d && form === '1') {
-        const K = [['sales_value', 'Supply Value'], ['output_sd', 'SD on Supply'], ['output_vat', 'Output VAT'], ['credit_note_vat', 'VAT on Credit Notes'],
-            ['purchase_value', 'Purchase Value'], ['input_vat', 'Input Tax Credit'], ['debit_note_vat', 'Credit reversed by Debit Notes'], ['net_vat', 'Net VAT Payable']];
-        body = (
-            <table className="grid-tbl">
-                <thead><tr><th className="w-8">SL</th><th>Branch</th>{K.map(([k, h]) => <th key={k}>{h} (Tk)</th>)}</tr>
-                    <tr className="text-[10px]">{K.map((_, i) => i).concat([K.length, K.length + 1]).map((n) => <th key={n}>({n + 1})</th>)}</tr></thead>
-                <tbody>
-                    {rows.map((r, i) => <tr key={r.branch_id}><td className="text-center">{i + 1}</td><td>{r.branch}</td>{K.map(([k]) => <td key={k} className="text-right">{money(r[k])}</td>)}</tr>)}
-                    <tr className="font-semibold"><td colSpan="2" className="text-right">Total</td>{K.map(([k]) => <td key={k} className="text-right">{money(sum(k))}</td>)}</tr>
-                </tbody>
-            </table>
-        );
-    } else if (d && form === '2') {
-        body = (
-            <table className="grid-tbl">
-                <thead><tr><th className="w-8">SL</th><th>Challan No (6.5)</th><th>Date</th><th>From Branch / Location</th><th>To Branch / Location</th>{p.branch_id && <th>In / Out</th>}
-                    <th>Quantity</th><th>Value (Tk)</th><th>Tax (Tk)</th></tr></thead>
-                <tbody>
-                    {rows.length === 0 && <tr><td colSpan="9" className="text-center">Nil</td></tr>}
-                    {rows.map((r, i) => (
-                        <tr key={r.id}><td className="text-center">{i + 1}</td><td><Link className="no-underline" to={`/stock-transfers/${r.id}`}>{r.number}</Link></td><td>{dmy(r.date)}</td>
-                            <td>{r.from_branch} / {r.from_location}</td><td>{r.to_branch} / {r.to_location}</td>{p.branch_id && <td className="capitalize">{r.direction}</td>}
-                            <td className="text-right">{qty(r.qty)}</td><td className="text-right">{money(r.value)}</td><td className="text-right">{money(r.tax)}</td></tr>
-                    ))}
-                    {rows.length > 0 && <tr className="font-semibold"><td colSpan={p.branch_id ? 6 : 5} className="text-right">Total</td>
-                        <td className="text-right">{qty(sum('qty'))}</td><td className="text-right">{money(sum('value'))}</td><td className="text-right">{money(sum('tax'))}</td></tr>}
-                </tbody>
-            </table>
-        );
-    }
+    const ready = d && d.form === form;
 
     return (
         <>
-            <PageHeader title={`${cfg.code[0]}${cfg.code.slice(1).toLowerCase()}`} subtitle={cfg.title.charAt(0) + cfg.title.slice(1).toLowerCase()}>{d && <><ExportBtn name={cfg.code.toLowerCase()} /><PrintBtn /></>}</PageHeader>
+            <PageHeader title={cfg.code} subtitle={cfg.title}>{ready && <><ExportBtn name={cfg.code.toLowerCase()} /><PrintBtn /></>}</PageHeader>
             <DateRange from={p.from} to={p.to} onChange={(x) => setP({ ...p, ...x })}>
-                <Field label="Branch">
+                {units && <Field label="Branch">
                     <select className="input" value={p.branch_id} onChange={(e) => setP({ ...p, branch_id: e.target.value })}>
                         <option value="">All branches</option>{(d?.branches || []).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
                     </select>
-                </Field>
+                </Field>}
             </DateRange>
-            {err ? <div className="text-rose-600">{err}</div> : !d ? <Spinner /> : (
-                <div className="overflow-x-auto"><div className={`print-sheet ${cfg.landscape ? '' : 'portrait'}`}>
-                    <FormHead code={cfg.code} title={cfg.title}>
-                        <div className="mt-2">Name of Registered Person: {c.name} · BIN: {c.bin}</div>
-                        <div>Branch: {p.branch_id ? bName(+p.branch_id) : 'All branches'} · Period: {dmy(d.from)} to {dmy(d.to)}</div>
-                    </FormHead>
-                    {body}
-                    <Sign />
+            {err ? <div className="text-rose-600">{err}</div> : !ready ? <Spinner /> : (
+                <div className="overflow-x-auto"><div className="print-sheet nbr">
+                    <div className="mb-3 text-center text-[12px] leading-5">
+                        <div className="text-[13px]">{units ? `"${cfg.code}"` : cfg.code}</div>
+                        <div className={`text-[13px] ${units ? 'font-bold' : ''}`}>{cfg.title}</div>
+                        {cfg.rule && <div>{cfg.rule}</div>}
+                        <div className="text-[13px] font-bold">{c.name}</div>
+                        <div>{c.address}</div>
+                        <div>BIN : {c.bin}</div>
+                        <div>{units ? '' : 'Date : '}{dmy(d.from)} To {dmy(d.to)}</div>
+                    </div>
+                    {units ? <ChakUnits form={form} rows={d.rows} c={c} /> : <ChakStock cfg={cfg} rows={d.rows} c={c} />}
                 </div></div>
             )}
         </>
@@ -178,8 +180,8 @@ export function Mushak71() {
             </div>
             {id && !v && <Spinner />}
             {v && (
-                <div className="overflow-x-auto"><div className="print-sheet portrait">
-                    <FormHead code="MUSHAK-7.1" title="APPLICATION FOR ADJUSTMENT OF SUPPLEMENTARY DUTY" rule="[See section 62 and rule 45(1)]" />
+                <div className="overflow-x-auto"><div className="print-sheet portrait nbr">
+                    <NbrHead form="7.1" seal={false} small title="Application for Adjustment of Supplementary Duty" sub="[See section 62 and rule 45(1)]" />
                     <div className="mb-3">To<br />The Divisional Officer / Commissioner,<br />Customs, Excise and VAT ............................................</div>
                     <table className="grid-tbl mb-3">
                         <tbody>
@@ -218,40 +220,52 @@ export function Mushak71() {
     );
 }
 
-/* ---------------- Mushak-10.1: tax refund application of a diplomatic / international organisation (blank, direct print) ---------------- */
+/* ---------------- Mushak-10.1: tax refund application of a diplomatic / international organisation (blank, filled in by the applicant) ---------------- */
 export function Mushak101() {
-    const blank = Array.from({ length: 12 });
+    const Part = ({ children, sub }) => <div className="mt-4 mb-1 text-center text-[13px]">{children}{sub && <div className="text-[12px]">{sub}</div>}</div>;
+    const row = (k) => <tr key={k} className="h-7 [&>td]:!align-middle"><td className="w-[38%]">{k}</td><td className="w-6 text-center">:</td><td></td></tr>;
     return (
         <>
             <PageHeader title="Mushak-10.1" subtitle="Blank application form, filled in by the diplomatic mission or international organisation"><PrintBtn /></PageHeader>
-            <div className="overflow-x-auto"><div className="print-sheet portrait">
-                <FormHead code="MUSHAK-10.1" title="APPLICATION FOR REFUND OF TAX BY A DIPLOMATIC MISSION OR INTERNATIONAL ORGANISATION" rule="[See section 71 and rule 55(1)]" />
-                <div className="mb-3">To<br />The Commissioner,<br />Customs, Excise and VAT Commissionerate ............................................</div>
-                <table className="grid-tbl mb-3">
-                    <tbody>
-                        {['Name of the diplomatic mission / international organisation', 'Address', 'Privilege / registration number issued by the Ministry of Foreign Affairs',
-                            'Period for which refund is claimed', 'Bank name, branch and account number for the refund'].map((t) => (
-                            <tr key={t}><td className="w-1/2">{t}</td><td>&nbsp;</td></tr>
-                        ))}
-                    </tbody>
-                </table>
-                <div className="mb-1 font-semibold">Particulars of purchases on which VAT / SD was paid</div>
+            <div className="overflow-x-auto"><div className="print-sheet portrait nbr">
+                <NbrHead form="10.1" seal={false} boxed={false} small title={<span className="text-[13px] font-normal">Application for Tax Refund of Diplomatic or International Organisation</span>} sub="[See sub-rule (1) of Rule 55]" />
+                <Part>Part-1 : Identity of the Applicant</Part>
+                <table className="grid-tbl"><tbody>
+                    {['(1) Name of the organisation', '(2) Business identification number (if any)', '(3) Name of the applicant', '(4) Designation of the applicant/authorised representative', '(5) Identity number of the applicant/authorised representative'].map(row)}
+                </tbody></table>
+                <Part sub="[Please fill in Part-3 before filling in this part]">Part-2 : Refund Claim</Part>
+                <table className="grid-tbl"><tbody>
+                    <tr className="h-10"><td className="w-[38%]">(1) VAT and supplementary duty actually paid<br />(sum total of Part-3)</td><td className="w-6 text-center">:</td><td></td></tr>
+                    <tr><td>(2) Attachments (tick those applicable)</td><td className="text-center">:</td>
+                        <td>
+                            <div className="grid grid-cols-[28px_44px_1fr_120px] gap-y-2 p-2">
+                                <span /><span /><span /><span className="text-center">Number of copies</span>
+                                {[['a', 'VAT invoice (challan)'], ['b', 'Bill of entry'], ['c', 'Letter of authorisation'], ['d', 'Identity card']].map(([k, t]) => (
+                                    <Fragment key={k}><span className="py-1">({k})</span><span className="border border-black" /><span className="border-y border-black px-2 py-1">{t}</span><span className="border border-black" /></Fragment>
+                                ))}
+                            </div>
+                        </td></tr>
+                </tbody></table>
+                <Part>Part-3 : Details of the Refund Claim</Part>
                 <table className="grid-tbl">
-                    <thead><tr><th className="w-8">SL</th><th>Supplier Name</th><th>Supplier BIN</th><th>Tax Invoice (Mushak-6.3) No</th><th>Date</th><th>Description of Goods / Services</th><th>Value (Tk)</th><th>SD (Tk)</th><th>VAT (Tk)</th></tr>
-                        <tr className="text-[10px]">{[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => <th key={n}>({n})</th>)}</tr></thead>
+                    <thead><tr><th className="w-[6%]">Serial No</th><th className="w-[14%]">VAT Invoice/Bill of Entry No</th><th className="w-[10%]">Date</th><th className="w-[16%]">Supplier</th><th className="w-[13%]">BIN of the Supplier</th><th>Description of Supply</th><th className="w-[12%]">Value of Supply (Taka)</th><th className="w-[14%]">VAT and Supplementary Duty Paid (Taka)</th></tr></thead>
                     <tbody>
-                        {blank.map((_, i) => <tr key={i}><td className="text-center">{i + 1}</td>{Array.from({ length: 8 }).map((__, j) => <td key={j}>&nbsp;</td>)}</tr>)}
-                        <tr className="font-semibold"><td colSpan="6" className="text-right">Total refund claimed</td><td></td><td></td><td></td></tr>
+                        {Array.from({ length: 10 }, (_, i) => <tr key={i} className="h-6"><td className="text-center">{i + 1}</td>{Array.from({ length: 7 }, (__, j) => <td key={j}></td>)}</tr>)}
+                        <tr className="h-6"><td colSpan="7" className="text-center">Total (carry this figure to serial 1 of Part-2)</td><td></td></tr>
+                        <tr className="h-6"><td colSpan="8">In words :</td></tr>
                     </tbody>
                 </table>
-                <p className="mt-3">Total amount of refund claimed (in words): ...................................................................................................</p>
-                <p className="mt-2 text-justify">We declare that the goods and services shown above were purchased for the official use of the mission / organisation,
-                    that the original tax invoices are attached, and that no refund of the same tax has been claimed before.</p>
-                <div className="mt-10 grid grid-cols-2 gap-8 text-xs">
-                    <div>Date: ....................<br />Attachments: original tax invoices (Mushak-6.3)</div>
-                    <div className="text-center"><div className="border-t border-black pt-1">Signature and seal of the head of mission / authorised officer</div><div className="mt-1 text-left">Name:<br />Designation:</div></div>
+                <div className="break-inside-avoid">
+                    <Part>Part-4 : Declaration</Part>
+                    <table className="grid-tbl"><tbody>
+                        <tr className="h-7"><td colSpan="3">I declare that the information given in this application is complete, true and accurate in all respects.</td></tr>
+                        <tr className="h-6"><td className="w-[21%]">Name</td><td colSpan="2"></td></tr>
+                        <tr className="h-6"><td>Designation</td><td className="w-[38%]"></td><td rowSpan="3"></td></tr>
+                        <tr className="h-6"><td>Date</td><td></td></tr>
+                        <tr className="h-6"><td>Mobile Number</td><td></td></tr>
+                        <tr className="h-6"><td>Email</td><td></td><td className="text-center">Signature</td></tr>
+                    </tbody></table>
                 </div>
-                <div className="mt-6 border-t border-dashed border-black pt-2 text-xs"><b>For official use:</b> Application received on ........................ · Refund allowed Tk ........................ · Signature of the officer ........................</div>
             </div></div>
         </>
     );

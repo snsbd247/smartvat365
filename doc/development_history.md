@@ -156,6 +156,9 @@ Shared heading NbrHead (seal, form box) with RLabels and OfficerQr in components
 ## Phase 40 - Registers and 9.4 in the government layout (2026-12-14)
 Only the print layout changed, the figures come from the same report data. Mushak-9.3 keeps its own body: no government layout was available to compare. The VAT office decision on a 9.4 is shown on screen only, not on the print.
 
+## Phase 41 - Remaining government forms (2026-12-14)
+Matched the remaining official forms with the government layout: 9.1 parts 1-12, 4.3 with its two sub-forms, TR-6 (landscape, List of Company & VAT page), 10.1 (four parts, blank) and the four Chak statements with new data from transfers, invoices and the stock books. No layout source was available for 7.1, 9.3 and 6.10 bodies, so only their headings follow the government style.
+
 ## Test approach
 - Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
 - Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.

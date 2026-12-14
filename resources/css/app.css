@@ -41,6 +41,8 @@
 /* NBR forms print in Arial, as the government forms are set */
 .print-sheet.nbr { font-family: Arial, Helvetica, sans-serif; }
 .print-sheet.nbr table.grid-tbl th { font-weight: 400; }
+.print-sheet.nbr.vr91 table.grid-tbl th { font-weight: 700; }
+.print-sheet table.grid-tbl.light th, .print-sheet table.grid-tbl.light td { border-color: #94a3b8; }
 /* several documents in one print (one delivery challan per product): each starts on a new page */
 .print-sheet + .print-sheet { margin-top: 1.5rem; break-before: page; }
 @page a4portrait { size: A4 portrait; margin: 10mm; }
@@ -51,6 +53,7 @@
 .print-sheet.portrait table.grid-tbl { font-size: 11px; }
 .print-sheet.portrait table.grid-tbl th, .print-sheet.portrait table.grid-tbl td { @apply px-1 py-0.5; overflow-wrap: break-word; }
 .print-sheet.portrait table.grid-tbl td.text-right { white-space: nowrap; }
+.print-sheet.portrait.vr91 table.grid-tbl th, .print-sheet.portrait.vr91 table.grid-tbl td { padding-top: 5px; padding-bottom: 5px; }
 /* 13-column tax invoice on A4 portrait */
 .print-sheet table.grid-tbl.inv13 { font-size: 9.5px; table-layout: fixed; }
 .print-sheet table.grid-tbl.inv13 th { font-size: 8.5px; font-weight: 400; }
@@ -68,7 +71,8 @@
     @page { size: A4 landscape; margin: 8mm; }
     body { background: white !important; }
     .no-print { display: none !important; }
-    .print-sheet { width: auto !important; padding: 0 !important; box-shadow: none !important; }
+    /* 1px keeps the right border of full-width tables inside the page */
+    .print-sheet { width: auto !important; padding: 0 1px 0 0 !important; box-shadow: none !important; }
     main { padding: 0 !important; }
     .overflow-x-auto:has(.print-sheet) { overflow: visible !important; }
 }
