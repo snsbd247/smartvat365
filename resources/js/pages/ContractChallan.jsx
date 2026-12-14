@@ -30,7 +30,7 @@ export function ContractList() {
 
     return (
         <>
-            <PageHeader title="Contract Manufacturing Challan (Mushak-6.4)" subtitle="Challans issued to (and received from) the other side of a manufacturing contract. Stock moves on approval when a store is chosen; no ledger effect. Deliver finished goods with a sales invoice (Mushak-6.3) and return unused raw materials with \"Unused inputs returned to owner\".">
+            <PageHeader title="Contract Manufacturing Challan (Mushak-6.4)" subtitle="Challans issued to (and received from) the other side of a manufacturing contract. Stock moves on approval when a store is chosen; no ledger effect. Deliver finished goods with a sales invoice (Mushak-6.3) and return unused raw materials with 'Unused inputs returned to owner'.">
                 <Link className="btn-light" to="/contract-challans/statement">Statement</Link>
                 {rows?.length > 0 && <ExportBtn name="mushak-6.4" />}
                 {can('operator') && <Link className="btn-primary" to="/contract-challans/new">+ New Challan</Link>}
