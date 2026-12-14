@@ -326,21 +326,122 @@ class ReportController extends Controller
         return ['ledger' => $l, 'opening' => round($open, 2), 'rows' => $rows, 'closing' => round($bal, 2)];
     }
 
+    /** Top-level group of every account group, keyed by group id. */
+    private function groupRoots()
+    {
+        $groups = AccountGroup::get(['id', 'name', 'parent_id', 'nature'])->keyBy('id');
+
+        return $groups->map(function ($g) use ($groups) {
+            $r = $g;
+            for ($i = 0; $r->parent_id && $i < 20; $i++) $r = $groups[$r->parent_id];
+
+            return ['group' => $g->name, 'root' => $r->name, 'nature' => $r->nature];
+        });
+    }
+
+    /**
+     * Trial balance for a period: every ledger with opening balance, debit / credit movement and closing balance,
+     * with its group and top-level group (for group-wise and group summary views).
+     * `debit` / `credit` hold the closing balance on its side.
+     */
     public function trialBalance(Request $r)
     {
-        $to = $r->validate(['to' => 'required|date'])['to'];
-        $sums = LedgerEntry::where('date', '<=', $to)->groupBy('ledger_id')
-            ->select('ledger_id', DB::raw('SUM(debit) dr'), DB::raw('SUM(credit) cr'))->get()->keyBy('ledger_id');
+        $d = $r->validate(['from' => 'nullable|date', 'to' => 'required|date']);
+        $to = $d['to'];
+        $from = $d['from'] ?? null;
+        if (! $from) {
+            $fy = \App\Models\FinancialYear::where('start_date', '<=', $to)->where('end_date', '>=', $to)->first();
+            $from = $fy ? $fy->start_date->toDateString() : $to;
+        }
+        $sum = fn ($q) => $q->groupBy('ledger_id')->select('ledger_id', DB::raw('SUM(debit) dr'), DB::raw('SUM(credit) cr'))->get()->keyBy('ledger_id');
+        $before = $sum(LedgerEntry::where('date', '<', $from));
+        $within = $sum(LedgerEntry::whereBetween('date', [$from, $to]));
+        $roots = $this->groupRoots();
 
-        $rows = Ledger::with('group:id,name,nature')->orderBy('name')->get()->map(function ($l) use ($sums) {
-            $b = $l->openingSigned() + (float) ($sums[$l->id]->dr ?? 0) - (float) ($sums[$l->id]->cr ?? 0);
+        $rows = Ledger::orderBy('name')->get()->map(function ($l) use ($before, $within, $roots) {
+            $open = $l->openingSigned() + (float) ($before[$l->id]->dr ?? 0) - (float) ($before[$l->id]->cr ?? 0);
+            $dr = (float) ($within[$l->id]->dr ?? 0);
+            $cr = (float) ($within[$l->id]->cr ?? 0);
+            $b = $open + $dr - $cr;
+            $g = $roots[$l->account_group_id];
 
-            return ['id' => $l->id, 'name' => $l->name, 'group' => $l->group->name, 'nature' => $l->group->nature,
+            return ['id' => $l->id, 'name' => $l->name, 'group' => $g['group'], 'root' => $g['root'], 'nature' => $g['nature'],
+                'opening' => round($open, 2), 'period_debit' => round($dr, 2), 'period_credit' => round($cr, 2), 'closing' => round($b, 2),
                 'debit' => $b > 0 ? round($b, 2) : 0, 'credit' => $b < 0 ? round(-$b, 2) : 0];
-        })->filter(fn ($x) => $x['debit'] || $x['credit'])->values();
+        })->filter(fn ($x) => $x['opening'] || $x['period_debit'] || $x['period_credit'] || $x['closing'])->values();
 
-        return ['to' => $to, 'rows' => $rows,
+        return ['from' => $from, 'to' => $to, 'rows' => $rows,
             'total_debit' => round($rows->sum('debit'), 2), 'total_credit' => round($rows->sum('credit'), 2)];
+    }
+
+    /** Cash and bank money received from / paid to each ledger in a period (transfers between cash and bank left out). */
+    private function cashMoves(string $from, string $to)
+    {
+        $cash = Ledger::whereIn('kind', ['cash', 'bank'])->pluck('id');
+        $vids = LedgerEntry::whereIn('ledger_id', $cash)->whereBetween('date', [$from, $to])->distinct()->pluck('voucher_id');
+        $roots = $this->groupRoots();
+        $out = [];
+        LedgerEntry::whereIn('voucher_id', $vids)->with('ledger:id,name,account_group_id')->get()->groupBy('voucher_id')
+            ->each(function ($es) use ($cash, $roots, &$out) {
+                $net = $es->whereIn('ledger_id', $cash)->sum(fn ($e) => (float) $e->debit - (float) $e->credit);
+                if (abs($net) < 0.005) return;   // contra: cash <-> bank
+                // only the ledgers on the other side of the cash movement, scaled to the cash actually moved
+                // (e.g. a supplier paid 100 with 5 VAT deducted at source shows a payment of 95)
+                $side = $es->whereNotIn('ledger_id', $cash)->filter(fn ($e) => ((float) $e->credit - (float) $e->debit) * $net > 0);
+                $gross = $side->sum(fn ($e) => abs((float) $e->credit - (float) $e->debit));
+                foreach ($side as $e) {
+                    $amt = ((float) $e->credit - (float) $e->debit) * abs($net) / $gross;   // + money came in from this ledger
+                    if (abs($amt) < 0.005) continue;
+                    $k = $e->ledger_id;
+                    $out[$k] ??= ['id' => $k, 'name' => $e->ledger->name] + $roots[$e->ledger->account_group_id] + ['receipt' => 0, 'payment' => 0];
+                    if ($amt > 0) $out[$k]['receipt'] += $amt; else $out[$k]['payment'] -= $amt;
+                }
+            });
+
+        return collect($out)->map(fn ($x) => ['receipt' => round($x['receipt'], 2), 'payment' => round($x['payment'], 2)] + $x)->sortBy('name')->values();
+    }
+
+    /** Opening / closing balance of all cash and bank ledgers, one row each. */
+    private function cashBalances(string $from, string $to)
+    {
+        return Ledger::whereIn('kind', ['cash', 'bank'])->orderBy('kind')->orderBy('name')->get()->map(function ($l) use ($from, $to) {
+            $at = fn ($op, $d) => (float) LedgerEntry::where('ledger_id', $l->id)->where('date', $op, $d)->selectRaw('COALESCE(SUM(debit - credit),0) b')->value('b');
+
+            return ['id' => $l->id, 'name' => $l->name, 'kind' => $l->kind,
+                'opening' => round($l->openingSigned() + $at('<', $from), 2), 'closing' => round($l->openingSigned() + $at('<=', $to), 2)];
+        })->filter(fn ($x) => $x['opening'] || $x['closing'])->values();
+    }
+
+    /** Receipt and payment account: cash / bank opening, receipts and payments by ledger, closing. */
+    public function receiptPayment(Request $r)
+    {
+        [$from, $to] = $this->range($r);
+        $moves = $this->cashMoves($from, $to);
+        $bal = $this->cashBalances($from, $to);
+
+        return ['from' => $from, 'to' => $to, 'balances' => $bal,
+            'receipts' => $moves->where('receipt', '>', 0)->map(fn ($x) => ['id' => $x['id'], 'name' => $x['name'], 'group' => $x['group'], 'amount' => $x['receipt']])->values(),
+            'payments' => $moves->where('payment', '>', 0)->map(fn ($x) => ['id' => $x['id'], 'name' => $x['name'], 'group' => $x['group'], 'amount' => $x['payment']])->values(),
+            'opening' => round($bal->sum('opening'), 2), 'closing' => round($bal->sum('closing'), 2)];
+    }
+
+    /** Cash flow statement (direct method): cash and bank movement split into operating, investing and financing activities. */
+    public function cashFlow(Request $r)
+    {
+        [$from, $to] = $this->range($r);
+        $bal = $this->cashBalances($from, $to);
+        $kind = fn ($x) => $x['root'] === 'Fixed Assets' || $x['root'] === 'Investments' ? 'investing'
+            : (in_array($x['root'], ['Capital Account', 'Loans (Liability)']) ? 'financing' : 'operating');
+        $sections = $this->cashMoves($from, $to)->groupBy($kind)->map(fn ($g) => [
+            'lines' => $g->map(fn ($x) => ['id' => $x['id'], 'name' => $x['name'], 'group' => $x['group'], 'amount' => round($x['receipt'] - $x['payment'], 2)])
+                ->filter(fn ($x) => $x['amount'] != 0)->values(),
+            'net' => round($g->sum('receipt') - $g->sum('payment'), 2),
+        ]);
+        $empty = ['lines' => [], 'net' => 0];
+
+        return ['from' => $from, 'to' => $to,
+            'operating' => $sections['operating'] ?? $empty, 'investing' => $sections['investing'] ?? $empty, 'financing' => $sections['financing'] ?? $empty,
+            'opening' => round($bal->sum('opening'), 2), 'closing' => round($bal->sum('closing'), 2)];
     }
 
     /** Value of all stock on a date (weighted average cost, as the stock summary). */

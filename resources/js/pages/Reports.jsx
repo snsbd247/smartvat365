@@ -377,23 +377,180 @@ export function LedgerStatement() {
     );
 }
 
-export function TrialBalance() {
-    const [to, setTo] = useState(today());
-    const [d] = useReport('/reports/trial-balance', { to });
+const drcr = (v) => (Math.abs(v) < 0.005 ? '0.00' : `${money(Math.abs(v))} ${v > 0 ? 'Dr' : 'Cr'}`);
+const blank = (v) => (v ? money(v) : '0.00');
+
+/** Trial balance / group summary: opening, transaction and closing columns, group-wise or ledger-wise (as the reference layout). */
+export function TrialBalance({ summary = false }) {
+    const { me } = useAuth();
+    const fy = fyOf(me);
+    const [p, setP] = useState({ from: fy.start, to: today() < fy.end ? today() : fy.end });
+    const [mode, setMode] = useState('group');
+    const [d] = useReport('/reports/trial-balance', p);
     const diff = d ? Math.round((d.total_debit - d.total_credit) * 100) / 100 : 0;
+    const tot = (rs) => ({ opening: rs.reduce((a, r) => a + r.opening, 0), period_debit: rs.reduce((a, r) => a + r.period_debit, 0),
+        period_credit: rs.reduce((a, r) => a + r.period_credit, 0), debit: rs.reduce((a, r) => a + r.debit, 0), credit: rs.reduce((a, r) => a + r.credit, 0) });
+    const net = (t) => { const c = t.debit - t.credit; return { ...t, debit: c > 0 ? c : 0, credit: c < 0 ? -c : 0 }; };
+    const cells = (t) => <><td className="num">{drcr(t.opening)}</td><td className="num">{blank(t.period_debit)}</td><td className="num">{blank(t.period_credit)}</td>
+        <td className="num">{blank(t.debit)}</td><td className="num">{blank(t.credit)}</td></>;
+    const groups = useMemo(() => {
+        const m = new Map();
+        (d?.rows || []).forEach((r) => { if (!m.has(r.root)) m.set(r.root, []); m.get(r.root).push(r); });
+        return [...m.entries()];
+    }, [d]);
+    // group summary: closing per sub-group (net, as one figure) under each top-level group
+    const subRows = (rs) => {
+        const m = new Map();
+        rs.forEach((r) => { const k = r.group; if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
+        return [...m.entries()].map(([name, x]) => {
+            const t = tot(x); const c = t.debit - t.credit;
+            return { id: name, name, ...t, debit: c > 0 ? c : 0, credit: c < 0 ? -c : 0 };
+        });
+    };
+    const title = summary ? 'Group Summary' : 'Trial Balance';
     return (
         <>
-            <PageHeader title="Trial Balance"><ExportBtn name="trial-balance" /><PrintBtn /></PageHeader>
-            <div className="no-print card mb-4 flex gap-3 p-3"><Field label="As on"><input type="date" className="input" value={to} onChange={(e) => setTo(e.target.value)} /></Field></div>
-            {!d ? <Spinner /> : (
-                <div className="card overflow-x-auto">
-                    <table className="tbl">
-                        <thead><tr><th>Ledger</th><th>Group</th><th className="num">Debit</th><th className="num">Credit</th></tr></thead>
-                        <tbody>{d.rows.map((r) => <tr key={r.id}><td>{r.name}</td><td className="text-slate-500">{r.group}</td><td className="num">{r.debit ? money(r.debit) : ''}</td><td className="num">{r.credit ? money(r.credit) : ''}</td></tr>)}</tbody>
-                        <tfoot className="bg-slate-50 font-semibold"><tr><td colSpan="2" className="px-3 py-2">Total</td><td className="num px-3">{money(d.total_debit)}</td><td className="num px-3">{money(d.total_credit)}</td></tr></tfoot>
+            <PageHeader title={title}><ExportBtn name={summary ? 'group-summary' : 'trial-balance'} /><PrintBtn /></PageHeader>
+            <DateRange from={p.from} to={p.to} onChange={(x) => setP({ ...p, ...x })}>
+                <Field label="Show">
+                    <div className="flex h-9 items-center gap-3 text-sm">
+                        <label><input type="radio" checked={mode === 'group'} onChange={() => setMode('group')} /> Group-wise</label>
+                        <label><input type="radio" checked={mode === 'ledger'} onChange={() => setMode('ledger')} /> Ledger-wise</label>
+                    </div>
+                </Field>
+            </DateRange>
+            {!d ? <Spinner /> : d.rows.length === 0 ? <Empty /> : (
+                <div className="overflow-x-auto"><div className="print-sheet portrait">
+                    <StatementHead title={`${title} (${mode === 'group' ? 'Groupwise' : 'Ledgerwise'})`} sub={`${dmy(d.from)} to ${dmy(d.to)}`} />
+                    <table className="grid-tbl text-[11px]">
+                        <thead>
+                            <tr><th rowSpan="2" className="text-left">Particulars</th><th rowSpan="2" className="w-28">Opening Balance</th>
+                                <th colSpan="2">Transaction Details</th><th colSpan="2">Closing</th></tr>
+                            <tr><th className="w-24">Debit (in BDT)</th><th className="w-24">Credit (in BDT)</th><th className="w-24">Debit (in BDT)</th><th className="w-24">Credit (in BDT)</th></tr>
+                        </thead>
+                        <tbody>
+                            {mode === 'ledger' ? d.rows.map((r) => (
+                                <tr key={r.id}><td><Link className="hover:underline" to={`/reports/ledger?ledger_id=${r.id}`}>{r.name}</Link></td>{cells(r)}</tr>
+                            )) : groups.map(([g, rs]) => (
+                                <Fragment key={g}>
+                                    <tr><td colSpan="6" className="font-bold">{g}</td></tr>
+                                    {(summary ? subRows(rs) : rs).map((r) => (
+                                        <tr key={r.id}><td className="pl-4">{summary ? r.name : <Link className="hover:underline" to={`/reports/ledger?ledger_id=${r.id}`}>{r.name}</Link>}</td>{cells(r)}</tr>
+                                    ))}
+                                    <tr className="font-semibold"><td className="pl-4">Total</td>{cells(net(tot(rs)))}</tr>
+                                </Fragment>
+                            ))}
+                            <tr className="font-bold"><td>Grand Total :</td>{cells(tot(d.rows))}</tr>
+                        </tbody>
                     </table>
-                    {diff !== 0 && <div className="border-t bg-amber-50 px-4 py-2 text-sm text-amber-800">Difference {money(diff)}: opening balances are not balanced yet (enter capital / opening stock ledgers so debits equal credits).</div>}
-                </div>
+                    {diff !== 0 && <div className="no-print mt-2 rounded bg-amber-50 px-3 py-2 text-sm text-amber-800">Difference {money(diff)}: opening balances are not balanced yet (enter capital / opening stock ledgers so debits equal credits).</div>}
+                </div></div>
+            )}
+        </>
+    );
+}
+
+export function GroupSummary() {
+    return <TrialBalance summary />;
+}
+
+/** Two-sided (horizontal) statement: each side is a list of { label, amount, lines?: [{ name, amount }] }. */
+function TStatement({ lh, rh, left, right, total }) {
+    const flat = (side) => side.flatMap((x) => [
+        { label: x.label, b: x.amount, bold: true },
+        ...(x.lines || []).map((l) => ({ label: l.name, a: l.amount, indent: true })),
+    ]);
+    const L = flat(left), R = flat(right);
+    const n = Math.max(L.length, R.length);
+    const cell = (x) => x ? <>
+        <td className={`${x.indent ? 'pl-5' : 'font-semibold'}`}>{x.label}</td>
+        <td className="num">{x.a !== undefined ? amt(x.a) : ''}</td>
+        <td className="num">{x.b !== undefined ? amt(x.b) : ''}</td>
+    </> : <><td></td><td></td><td></td></>;
+    return (
+        <table className="grid-tbl tstate table-fixed text-[11px]">
+            <colgroup><col /><col className="w-[13%]" /><col className="w-[13%]" /><col /><col className="w-[13%]" /><col className="w-[13%]" /></colgroup>
+            <thead><tr>
+                <th className="text-left">{lh}</th><th>Amount (in BDT)</th><th>Amount (in BDT)</th>
+                <th className="text-left">{rh}</th><th>Amount (in BDT)</th><th>Amount (in BDT)</th>
+            </tr></thead>
+            <tbody>
+                {Array.from({ length: n }, (_, i) => <tr key={i}>{cell(L[i])}{cell(R[i])}</tr>)}
+                <tr className="font-bold"><td>Total :</td><td></td><td className="num">{amt(total[0])}</td><td>Total :</td><td></td><td className="num">{amt(total[1])}</td></tr>
+            </tbody>
+        </table>
+    );
+}
+
+function ViewToggle({ v, set }) {
+    return (
+        <Field label="Layout">
+            <div className="flex h-9 items-center gap-3 text-sm">
+                <label><input type="radio" checked={v === 'h'} onChange={() => set('h')} /> Horizontal</label>
+                <label><input type="radio" checked={v === 'v'} onChange={() => set('v')} /> Vertical</label>
+            </div>
+        </Field>
+    );
+}
+
+/** Receipt and payment account: opening cash / bank, receipts and payments by ledger, closing cash / bank. */
+export function ReceiptPayment() {
+    const { me } = useAuth();
+    const fy = fyOf(me);
+    const [p, setP] = useState({ from: fy.start, to: today() < fy.end ? today() : fy.end });
+    const [d, err] = useReport('/reports/receipt-payment', p);
+    const bl = (k) => (d?.balances || []).map((b) => ({ name: b.name, amount: b[k] }));
+    return (
+        <>
+            <PageHeader title="Receipt & Payment"><ExportBtn name="receipt-payment" /><PrintBtn /></PageHeader>
+            <DateRange from={p.from} to={p.to} onChange={setP} />
+            {err ? <div className="card p-4 text-rose-600">{err}</div> : !d ? <Spinner /> : (
+                <div className="overflow-x-auto"><div className="print-sheet portrait">
+                    <StatementHead title="Receipt And Payment" sub={`${dmy(d.from)} to ${dmy(d.to)}`} />
+                    <TStatement lh="Receipts" rh="Payments"
+                        left={[{ label: 'Opening Balance', amount: d.opening, lines: bl('opening') }, { label: 'Receipts', amount: sum(d.receipts), lines: d.receipts }]}
+                        right={[{ label: 'Payments', amount: sum(d.payments), lines: d.payments }, { label: 'Closing Balance', amount: d.closing, lines: bl('closing') }]}
+                        total={[d.opening + sum(d.receipts), sum(d.payments) + d.closing]} />
+                    <p className="mt-2 text-[10px] text-slate-500">Money moved between cash and bank ledgers is not shown as a receipt or payment.</p>
+                </div></div>
+            )}
+        </>
+    );
+}
+
+/** Cash flow statement, direct method. */
+export function CashFlow() {
+    const { me } = useAuth();
+    const fy = fyOf(me);
+    const [p, setP] = useState({ from: fy.start, to: today() < fy.end ? today() : fy.end });
+    const [d, err] = useReport('/reports/cash-flow', p);
+    const sec = (title, x) => (
+        <>
+            <tr className="bg-slate-50"><td colSpan="3" className="font-bold">{title}</td></tr>
+            {x.lines.map((l) => <tr key={l.id}><td className="pl-6">{l.amount >= 0 ? 'Received from' : 'Paid for'} {l.name} <span className="text-slate-500">({l.group})</span></td><td className="num">{amt(l.amount)}</td><td></td></tr>)}
+            {x.lines.length === 0 && <tr><td className="pl-6 text-slate-500">No movement</td><td></td><td></td></tr>}
+            <tr className="font-semibold"><td className="pl-6">Net cash {x.net < 0 ? 'used in' : 'from'} {title.toLowerCase()}</td><td></td><td className="num">{amt(x.net)}</td></tr>
+        </>
+    );
+    return (
+        <>
+            <PageHeader title="Cash Flow"><ExportBtn name="cash-flow" /><PrintBtn /></PageHeader>
+            <DateRange from={p.from} to={p.to} onChange={setP} />
+            {err ? <div className="card p-4 text-rose-600">{err}</div> : !d ? <Spinner /> : (
+                <div className="overflow-x-auto"><div className="print-sheet portrait">
+                    <StatementHead title="Cash Flow Statement" sub={`${dmy(d.from)} to ${dmy(d.to)}`} />
+                    <table className="grid-tbl text-[11px]">
+                        <thead><tr><th className="text-left">Particulars</th><th className="w-28">Amount (in BDT)</th><th className="w-28">Amount (in BDT)</th></tr></thead>
+                        <tbody>
+                            {sec('Operating Activities', d.operating)}
+                            {sec('Investing Activities', d.investing)}
+                            {sec('Financing Activities', d.financing)}
+                            <tr className="font-bold"><td>Net increase / (decrease) in cash and bank</td><td></td><td className="num">{amt(d.operating.net + d.investing.net + d.financing.net)}</td></tr>
+                            <tr><td>Add: Opening cash and bank balance</td><td></td><td className="num">{amt(d.opening)}</td></tr>
+                            <tr className="font-bold"><td>Closing cash and bank balance</td><td></td><td className="num">{amt(d.closing)}</td></tr>
+                        </tbody>
+                    </table>
+                </div></div>
             )}
         </>
     );
@@ -600,11 +757,35 @@ export function ProfitLoss() {
     const fy = fyOf(me);
     const [p, setP] = useState({ from: fy.start, to: today() < fy.end ? today() : fy.end });
     const [d, err] = useReport('/reports/profit-loss', p);
+    const [view, setView] = useState('h');
+    const L = (rows) => (rows || []).map((r) => ({ name: r.name, amount: r.amount }));
     return (
         <>
             <PageHeader title="Profit & Loss Account"><ExportBtn name="profit-loss" /><PrintBtn /></PageHeader>
-            <DateRange from={p.from} to={p.to} onChange={setP} />
-            {err ? <div className="card p-4 text-rose-600">{err}</div> : !d ? <Spinner /> : (
+            <DateRange from={p.from} to={p.to} onChange={setP}><ViewToggle v={view} set={setView} /></DateRange>
+            {err ? <div className="card p-4 text-rose-600">{err}</div> : !d ? <Spinner /> : view === 'h' ? (() => {
+                const tradeL = [{ label: 'Opening Stock', amount: d.opening_stock }, { label: 'Purchase Accounts', amount: sum(d.purchases), lines: L(d.purchases) },
+                    ...(d.direct.length ? [{ label: 'Direct Expenses', amount: sum(d.direct), lines: L(d.direct) }] : []),
+                    ...(d.gross >= 0 ? [{ label: 'Gross Profit c/o', amount: d.gross }] : [])];
+                const tradeR = [{ label: 'Sales Accounts', amount: sum(d.sales), lines: L(d.sales) },
+                    ...(d.directInc.length ? [{ label: 'Direct Incomes', amount: sum(d.directInc), lines: L(d.directInc) }] : []),
+                    { label: 'Closing Stock', amount: d.closing_stock }, ...(d.gross < 0 ? [{ label: 'Gross Loss c/o', amount: -d.gross }] : [])];
+                const plL = [...(d.gross < 0 ? [{ label: 'Gross Loss b/d', amount: -d.gross }] : []),
+                    ...(d.indirectExp.length ? [{ label: 'Indirect Expenses', amount: sum(d.indirectExp), lines: L(d.indirectExp) }] : []),
+                    ...(d.net >= 0 ? [{ label: 'Net Profit', amount: d.net }] : [])];
+                const plR = [...(d.gross >= 0 ? [{ label: 'Gross Profit b/d', amount: d.gross }] : []),
+                    ...(d.indirectInc.length ? [{ label: 'Indirect Incomes', amount: sum(d.indirectInc), lines: L(d.indirectInc) }] : []),
+                    ...(d.net < 0 ? [{ label: 'Net Loss', amount: -d.net }] : [])];
+                const t = (x) => x.reduce((a, r) => a + r.amount, 0);
+                return (
+                    <div className="overflow-x-auto"><div className="print-sheet portrait">
+                        <StatementHead title="Profit And Loss" sub={`${dmy(d.from)} to ${dmy(d.to)}`} />
+                        <TStatement lh="Particulars" rh="Particulars" left={tradeL} right={tradeR} total={[t(tradeL), t(tradeR)]} />
+                        <div className="h-3" />
+                        <TStatement lh="Particulars" rh="Particulars" left={plL} right={plR} total={[t(plL), t(plR)]} />
+                    </div></div>
+                );
+            })() : (
                 <div className="overflow-x-auto"><div className="print-sheet portrait">
                     <StatementHead title="Trading and Profit & Loss Account" sub={`For the period ${dmy(d.from)} to ${dmy(d.to)}`} />
                     <table className="grid-tbl">
@@ -638,11 +819,25 @@ export function BalanceSheet() {
     const [d, err] = useReport('/reports/balance-sheet', { to });
     const diff = d ? Math.round((d.total_assets - d.total_liabilities) * 100) / 100 : 0;
     const group = (g) => <Block key={g.group} title={g.group} rows={g.ledgers} total={g.total} />;
+    const [view, setView] = useState('h');
+    const side = (gs) => gs.map((g) => ({ label: g.group, amount: g.total, lines: g.ledgers }));
     return (
         <>
             <PageHeader title="Balance Sheet"><ExportBtn name="balance-sheet" /><PrintBtn /></PageHeader>
-            <div className="no-print card mb-4 flex gap-3 p-3"><Field label="As on"><input type="date" className="input" value={to} onChange={(e) => setTo(e.target.value)} /></Field></div>
-            {err ? <div className="card p-4 text-rose-600">{err}</div> : !d ? <Spinner /> : (
+            <div className="no-print card mb-4 flex gap-6 p-3"><Field label="As on"><input type="date" className="input" value={to} onChange={(e) => setTo(e.target.value)} /></Field><ViewToggle v={view} set={setView} /></div>
+            {err ? <div className="card p-4 text-rose-600">{err}</div> : !d ? <Spinner /> : view === 'h' ? (
+                <div className="overflow-x-auto"><div className="print-sheet portrait">
+                    <StatementHead title="Balance Sheet Report" sub={dmy(d.to)} />
+                    <TStatement lh="Liabilities" rh="Assets"
+                        left={[...side(d.liabilities),
+                            { label: 'Profit & Loss A/c', amount: d.profit_before + d.profit_year, lines: [{ name: 'Opening Balance', amount: d.profit_before }, { name: 'Current Period', amount: d.profit_year }] },
+                            ...(d.opening_difference > 0 ? [{ label: 'Diff. in Opening Bal.', amount: d.opening_difference }] : [])]}
+                        right={[...side(d.assets), { label: 'Closing Stock', amount: d.closing_stock },
+                            ...(d.opening_difference < 0 ? [{ label: 'Diff. in Opening Bal.', amount: -d.opening_difference }] : [])]}
+                        total={[d.total_liabilities, d.total_assets]} />
+                    {diff !== 0 && <div className="mt-2 text-sm text-rose-600">Totals differ by {money(diff)}.</div>}
+                </div></div>
+            ) : (
                 <div className="overflow-x-auto"><div className="print-sheet portrait">
                     <StatementHead title="Balance Sheet" sub={`As on ${dmy(d.to)}`} />
                     <table className="grid-tbl">
