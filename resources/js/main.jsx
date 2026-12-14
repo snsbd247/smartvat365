@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import Layout from './components/Layout';
 import { Spinner } from './components/ui';
+import './lib/printOrientation';
 import { AuthProvider, useAuth } from './lib/auth';
 import { ToastProvider } from './lib/toast';
 import Dashboard from './pages/Dashboard';
@@ -10,6 +11,7 @@ import Login from './pages/Login';
 import MasterPage from './pages/MasterPage';
 import { CashBook, DayBook, Register } from './pages/AccountBooks';
 import MisReport, { MisIndex } from './pages/Mis';
+import VerifyInvoice from './pages/VerifyInvoice';
 import { BalanceSheet, BatchReport, CashFlow, CostCentreReport, GroupSummary, LedgerStatement, ReceiptPayment, StockMovement, Mushak610, MushakBook, Outstanding, ProfitLoss, StockSummary, TrialBalance, VatSummary } from './pages/Reports';
 import { AuditLog, BackupPage, ChangePassword, CompanySettings, Users, Years } from './pages/Settings';
 import { IoForm, IoList, IoView } from './pages/IoDeclaration';
@@ -48,6 +50,7 @@ function App() {
     return (
         <Routes>
             <Route path="/login" element={<Login />} />
+            <Route path="/verify/invoice/:id/:code" element={<VerifyInvoice />} />
             <Route element={<Protected />}>
                 <Route index element={<Dashboard />} />
                 <Route path="masters/:res" element={<MasterPage />} />

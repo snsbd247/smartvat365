@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.35.0] - 2026-12-15
+### Added
+Mushak-6.3 QR code verification: every issued tax invoice (and POS receipt) prints a QR code; scanning it opens a public page, without login, showing whether the invoice is genuine and valid or cancelled, with seller, purchaser, items, SD, VAT and totals. The link carries a secret code made from the app key, so invoices cannot be opened by guessing numbers; drafts are not shown. Portrait forms (Mushak-6.3 and others) now print on A4 portrait: the page size is set from the sheet just before printing.
+
 ## [0.34.2] - 2026-12-15
 ### Added
 Statement of VDS Payable (Statement of VAT Deduct At Source Payable) as the reference MIS print: date, voucher, supplier, credit ledger, cheque no and date, challan / bill no and date, VDS certificate no and date, bill amount, VAT amount, credit amount and VDS amount.

@@ -11,6 +11,19 @@ class Voucher extends Model
 {
     use CompanyScoped;
 
+    protected $appends = ['verify_code'];
+
+    /** Secret code printed in the Mushak-6.3 QR: the public verification link needs it, so invoices cannot be guessed by number. */
+    public static function verifyCodeFor(int $id): string
+    {
+        return substr(hash_hmac('sha256', 'mushak63:'.$id, (string) config('app.key')), 0, 20);
+    }
+
+    public function getVerifyCodeAttribute(): ?string
+    {
+        return $this->vtype === self::SALES && $this->id ? self::verifyCodeFor($this->id) : null;
+    }
+
     public const SALES = 'SALES';
     public const PURCHASE = 'PURCHASE';
     public const CREDIT_NOTE = 'CREDIT_NOTE';

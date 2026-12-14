@@ -1,3 +1,4 @@
+import QrCode, { verifyUrl } from '../components/QrCode';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import api, { errorOf } from '../lib/api';
@@ -223,6 +224,7 @@ export function PosReceipt() {
                 </tbody></table>
                 <div className="rule" />
                 {v.status === 'cancelled' && <div className="text-center text-sm font-bold">*** VOID ***</div>}
+                {v.verify_code && v.status !== 'draft' && <div className="my-1 flex flex-col items-center"><QrCode text={verifyUrl(v)} size={90} /><div>Scan to verify this invoice</div></div>}
                 <div className="text-center">Cashier: {v.creator?.name}<br />Total includes SD and VAT. Thank you!</div>
             </div>
         </>

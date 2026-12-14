@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\SalesOrderController;
 use App\Http\Controllers\Api\IoDeclarationController;
 use App\Http\Controllers\Api\TreasuryChallanController;
 use App\Http\Controllers\Api\VdsController;
+use App\Http\Controllers\Api\VerifyController;
 use App\Http\Controllers\Api\VatReturnController;
 use App\Http\Controllers\Api\VoucherController;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +30,8 @@ use Illuminate\Support\Facades\Route;
 */
 Route::prefix('api')->middleware(\App\Http\Middleware\AuditTrail::class)->group(function () {
     Route::post('login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+    // public: Mushak-6.3 QR code verification (no login)
+    Route::get('verify/invoice/{id}/{code}', [VerifyController::class, 'invoice'])->whereNumber('id')->where('code', '[a-f0-9]{20}')->middleware('throttle:60,1');
 
     Route::middleware('auth')->group(function () {
         Route::post('logout', [AuthController::class, 'logout']);

@@ -132,6 +132,9 @@ Previewed every reference MIS report as PDF (no data entered) and rebuilt the MI
 ## Phase 34.2 - VDS Payable statement (2026-12-15)
 Previewed the reference VDS Payable PDF and added the matching MIS statement.
 
+## Phase 35 - Mushak-6.3 QR verification (2026-12-15)
+Added the QR code (drawn in the browser with the qrcode package), the public verification API and page, and fixed portrait printing.
+
 ## Test approach
 - Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
 - Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.

@@ -6,6 +6,7 @@ import { dmy, money, qty, takaInWords } from '../lib/format';
 import { useToast } from '../lib/toast';
 import { PageHeader, Spinner, StatusBadge } from '../components/ui';
 import { VTYPES, VTYPE_SLUG } from './voucherTypes';
+import QrCode, { verifyUrl } from '../components/QrCode';
 
 const pct = (v) => Number(v).toString() + '%';
 const time12 = (t) => {
@@ -59,10 +60,15 @@ function Mushak63({ v }) {
                         <tr key={k}><td className="w-52 pr-2 align-top">{k}</td><td className="pr-2 align-top">:</td><td>{x}</td></tr>
                     ))}
                 </tbody></table>
-                <div className="text-right">
-                    <div>Invoice No: <b>{v.number}</b></div>
-                    <div>Date of Issue: <b>{dmy(v.date)}</b></div>
-                    <div>Time of Issue: <b>{time12(v.issue_time)}</b></div>
+                <div className="flex items-start gap-3 text-right">
+                    <div>
+                        <div>Invoice No: <b>{v.number}</b></div>
+                        <div>Date of Issue: <b>{dmy(v.date)}</b></div>
+                        <div>Time of Issue: <b>{time12(v.issue_time)}</b></div>
+                    </div>
+                    {v.verify_code && v.status !== 'draft' && (
+                        <div className="text-center text-[9px] leading-tight"><QrCode text={verifyUrl(v)} size={76} /><div className="mt-0.5">Scan to verify</div></div>
+                    )}
                 </div>
             </div>
             <table className="grid-tbl inv13">

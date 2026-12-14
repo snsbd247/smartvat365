@@ -12,7 +12,7 @@ api.interceptors.response.use(
     (err) => {
         const s = err.response?.status;
         if (s === 419) window.location.reload(); // session/CSRF expired
-        if (s === 401 && !window.location.pathname.startsWith('/login')) window.location.href = '/login';
+        if (s === 401 && !/^\/(login|verify)/.test(window.location.pathname)) window.location.href = '/login';
         return Promise.reject(err);
     },
 );
