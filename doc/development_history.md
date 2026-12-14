@@ -120,6 +120,9 @@ Rearranged the sidebar into collapsible modules with Master / Transaction / Repo
 ## Phase 32 - Official print layouts for the remaining Mushak forms (2026-12-15)
 Compared the remaining Mushak prints with the reference system (view / PDF preview only) and reworked 9.1, 4.4-4.6, 6.4, 6.5, 6.6 and TR-6 to the official layouts; shared GovHead / InfoRows / OfficerSign parts.
 
+## Phase 33 - Reports and Mushak-9.1 matched to the reference (2026-12-15)
+Compared trial balance, P&L, balance sheet, stock movement and the Mushak-9.1 PDF on the reference system (preview only) and aligned our reports; added receipt & payment, cash flow, group summary and stock movement.
+
 ## Test approach
 - Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
 - Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.

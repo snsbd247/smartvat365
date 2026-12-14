@@ -26,9 +26,16 @@ function PrintBtn() {
 
 export function StockSummary() {
     const [p, setP] = useState({ from: monthStart(), to: today(), location_id: '' });
+    const [mode, setMode] = useState('group');
     const { me } = useAuth();
     const [rows] = useReport('/reports/stock-summary', p);
     const total = (rows || []).reduce((a, r) => a + r.value, 0);
+    const groups = useMemo(() => {
+        const m = new Map();
+        (rows || []).forEach((r) => { const k = mode === 'group' ? r.group : ''; if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
+        return [...m.entries()];
+    }, [rows, mode]);
+    const loc = me.locations.find((l) => String(l.id) === String(p.location_id));
     return (
         <>
             <PageHeader title="Stock Summary"><ExportBtn name="stock-summary" /><PrintBtn /></PageHeader>
@@ -38,26 +45,74 @@ export function StockSummary() {
                         <option value="">All locations</option>{me.locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
                     </select>
                 </Field>
+                <Field label="Show">
+                    <div className="flex h-9 items-center gap-3 text-sm">
+                        <label><input type="radio" checked={mode === 'group'} onChange={() => setMode('group')} /> Group-wise</label>
+                        <label><input type="radio" checked={mode === 'item'} onChange={() => setMode('item')} /> Item-wise</label>
+                    </div>
+                </Field>
             </DateRange>
-            <div className="card overflow-x-auto">
-                {!rows ? <Spinner /> : rows.length === 0 ? <Empty /> : (
-                    <table className="tbl">
-                        <thead><tr><th>Code</th><th>Item</th><th>Unit</th><th className="num">Opening</th><th className="num">Inward</th>
-                            <th className="num">Outward</th><th className="num">Closing</th><th className="num">Avg Rate</th><th className="num">Value</th></tr></thead>
+            {!rows ? <Spinner /> : rows.length === 0 ? <Empty /> : (
+                <div className="overflow-x-auto"><div className="print-sheet portrait">
+                    <StatementHead title={`Stock Summary${loc ? ` - ${loc.name}` : ''}`} sub={`${dmy(p.from)} to ${dmy(p.to)}`} />
+                    <table className="grid-tbl text-[11px]">
+                        <thead><tr><th className="text-left">Particulars</th><th className="w-12">Unit</th><th className="w-20">Opening Qty</th><th className="w-20">Inward Qty</th>
+                            <th className="w-20">Outward Qty</th><th className="w-20">Closing Qty</th><th className="w-20">Rate (in BDT)</th><th className="w-24">Value (in BDT)</th></tr></thead>
                         <tbody>
-                            {rows.map((r) => (
-                                <tr key={r.id} className={r.closing < 0 ? 'bg-rose-50' : r.low ? 'bg-amber-50' : ''}>
-                                    <td>{r.code}</td><td>{r.name}</td><td>{r.unit}</td>
-                                    <td className="num">{qty(r.opening)}</td><td className="num">{qty(r.inward)}</td><td className="num">{qty(r.outward)}</td>
-                                    <td className="num font-medium">{qty(r.closing)}</td><td className="num">{money(r.rate)}</td><td className="num">{money(r.value)}</td>
-                                </tr>
+                            {groups.map(([g, rs]) => (
+                                <Fragment key={g}>
+                                    {g && <tr><td colSpan="8" className="font-bold">{g}</td></tr>}
+                                    {rs.map((r) => (
+                                        <tr key={r.id} className={r.closing < 0 ? 'bg-rose-50' : r.low ? 'bg-amber-50' : ''}>
+                                            <td className={g ? 'pl-4' : ''}>{r.name}{r.code ? <span className="text-slate-500"> ({r.code})</span> : ''}</td><td className="text-center">{r.unit}</td>
+                                            <td className="num">{qty(r.opening)}</td><td className="num">{qty(r.inward)}</td><td className="num">{qty(r.outward)}</td>
+                                            <td className="num font-medium">{qty(r.closing)}</td><td className="num">{money(r.rate)}</td><td className="num">{money(r.value)}</td>
+                                        </tr>
+                                    ))}
+                                    {g && <tr className="font-semibold"><td colSpan="7" className="pl-4">Total</td><td className="num">{money(rs.reduce((a, r) => a + r.value, 0))}</td></tr>}
+                                </Fragment>
+                            ))}
+                            <tr className="font-bold"><td colSpan="7">Grand Total :</td><td className="num">{money(total)}</td></tr>
+                        </tbody>
+                    </table>
+                    <p className="no-print mt-2 text-xs text-slate-500">Amber = at/below reorder level, red = negative stock. Value uses weighted average of opening and purchase cost.</p>
+                </div></div>
+            )}
+        </>
+    );
+}
+
+/** Stock movement: location, item, inward / outward quantity, rate and amount (as the reference layout). */
+export function StockMovement() {
+    const [p, setP] = useState({ from: monthStart(), to: today() });
+    const [d] = useReport('/reports/stock-movement', p);
+    return (
+        <>
+            <PageHeader title="Stock Movement"><ExportBtn name="stock-movement" /><PrintBtn /></PageHeader>
+            <DateRange from={p.from} to={p.to} onChange={setP} />
+            {!d ? <Spinner /> : d.length === 0 ? <Empty /> : (
+                <div className="overflow-x-auto"><div className="print-sheet portrait">
+                    <StatementHead title="Stock Movement Report" sub={`${dmy(p.from)} to ${dmy(p.to)}`} />
+                    <table className="grid-tbl text-[11px]">
+                        <thead><tr><th className="w-40 text-left">Godown Name</th><th className="text-left">Stock Status</th><th className="w-24">Quantity</th><th className="w-20">Rate (in BDT)</th><th className="w-28">Amount (in BDT)</th></tr></thead>
+                        <tbody>
+                            {d.map((l) => (
+                                <Fragment key={l.location}>
+                                    <tr><td colSpan="5" className="font-bold">{l.location}</td></tr>
+                                    {l.items.map((i) => (
+                                        <Fragment key={i.id}>
+                                            <tr><td></td><td colSpan="4">{i.name} <span className="text-slate-500">({i.unit})</span></td></tr>
+                                            {i.inward > 0 && <tr><td></td><td className="pl-6">Inward</td><td className="num">{qty(i.inward)}</td><td className="num">{money(i.rate)}</td><td className="num">{money(i.inward_value)}</td></tr>}
+                                            {i.outward > 0 && <tr><td></td><td className="pl-6">Outward</td><td className="num">{qty(-i.outward)}</td><td className="num">{money(i.rate)}</td><td className="num">{money(-i.outward_value)}</td></tr>}
+                                        </Fragment>
+                                    ))}
+                                </Fragment>
                             ))}
                         </tbody>
-                        <tfoot className="bg-slate-50 font-semibold"><tr><td colSpan="8" className="px-3 py-2 text-right">Total stock value</td><td className="num px-3">{money(total)}</td></tr></tfoot>
                     </table>
-                )}
-            </div>
-            <p className="no-print mt-2 text-xs text-slate-500">Amber = at/below reorder level, red = negative stock. Value uses weighted average of opening and purchase cost.</p>
+                    <p className="mt-2 text-[10px] text-slate-500">Rate is the weighted average cost of the item.</p>
+                </div></div>
+            )}
         </>
     );
 }

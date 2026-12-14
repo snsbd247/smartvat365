@@ -86,7 +86,7 @@ class ReportController extends Controller
         $prIn = $pm()->whereBetween('pm.date', [$from, $to])->where('pm.qty', '>', 0)->selectRaw('SUM(pm.qty) q, SUM(pm.value) val')->get()->keyBy('item_id');
         $prOut = $pm()->whereBetween('pm.date', [$from, $to])->where('pm.qty', '<', 0)->selectRaw('SUM(-pm.qty) q')->pluck('q', 'item_id');
 
-        return Item::with('unit:id,name')->where('item_type', '!=', 'service')->orderBy('name')->get()
+        return Item::with('unit:id,name', 'group:id,name')->where('item_type', '!=', 'service')->orderBy('name')->get()
             ->map(function ($i) use ($before, $in, $out, $trBefore, $trIn, $home, $dispBefore, $dispIn, $prBefore, $prIn, $prOut) {
                 $tb = $trBefore[$i->id] ?? ['in' => 0, 'out' => 0];
                 $open = ($home ? (float) $i->opening_qty : 0) + (float) ($before[$i->id] ?? 0) + $tb['in'] - $tb['out'] - (float) ($dispBefore[$i->id] ?? 0) + (float) ($prBefore[$i->id] ?? 0);
@@ -99,12 +99,24 @@ class ReportController extends Controller
                 $rate = $costQty > 0 ? $costVal / $costQty : (float) $i->opening_rate;
 
                 return [
-                    'id' => $i->id, 'code' => $i->code, 'name' => $i->name, 'unit' => $i->unit->name,
+                    'id' => $i->id, 'code' => $i->code, 'name' => $i->name, 'unit' => $i->unit->name, 'group' => $i->group?->name ?? 'Primary',
                     'opening' => $open, 'inward' => $inQ, 'outward' => $outQ, 'closing' => $close,
                     'rate' => round($rate, 2), 'value' => round($close * $rate, 2),
                     'low' => $i->reorder_level > 0 && $close <= (float) $i->reorder_level,
                 ];
             });
+    }
+
+    /** Stock movement: inward and outward quantity / value of each item, location by location. */
+    public function stockMovement(Request $r)
+    {
+        [$from, $to] = $this->range($r);
+
+        return Location::orderBy('name')->get()->map(fn ($l) => ['location' => $l->name,
+            'items' => collect($this->stockSummary(new Request(['from' => $from, 'to' => $to, 'location_id' => $l->id])))
+                ->filter(fn ($i) => $i['inward'] || $i['outward'])
+                ->map(fn ($i) => $i + ['inward_value' => round($i['inward'] * $i['rate'], 2), 'outward_value' => round($i['outward'] * $i['rate'], 2)])->values()])
+            ->filter(fn ($x) => $x['items']->isNotEmpty())->values();
     }
 
     /**

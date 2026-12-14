@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.33.0] - 2026-12-15
+### Added
+Reports matched to the reference layouts: trial balance with opening / transaction / closing (group-wise or ledger-wise), new group summary, receipt & payment, cash flow (direct method) and stock movement reports, horizontal P&L and balance sheet, group-wise stock summary print. Mushak-9.1 note wording and parts exactly as the official return.
+
 ## [0.32.0] - 2026-12-15
 ### Added
 Prints matched to the official NBR forms as shown by the reference system: Mushak-9.1 (tick boxes, grouped rows, sub-form marks, account codes, Part 11 refund, Part 12 declaration), 4.4 / 4.5 / 4.6 applications with instructions and divisional office part, 6.4 invoice of contractual production, 6.5 transfer challan, 6.6 VDS certificate, T.R. Form No. 6 challan form. Same MUSHAK box style on every form.

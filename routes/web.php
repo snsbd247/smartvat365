@@ -93,6 +93,7 @@ Route::prefix('api')->middleware(\App\Http\Middleware\AuditTrail::class)->group(
         Route::get('reports/trial-balance', [ReportController::class, 'trialBalance']);
         Route::get('reports/receipt-payment', [ReportController::class, 'receiptPayment']);
         Route::get('reports/cash-flow', [ReportController::class, 'cashFlow']);
+        Route::get('reports/stock-movement', [ReportController::class, 'stockMovement']);
         Route::get('reports/profit-loss', [ReportController::class, 'profitLoss']);
         Route::get('reports/batches', [ReportController::class, 'batches']);
         Route::get('reports/cost-centres', [ReportController::class, 'costCentres']);
