@@ -7,6 +7,7 @@ import { useToast } from '../lib/toast';
 import { PageHeader, Spinner, StatusBadge } from '../components/ui';
 import { VTYPES, VTYPE_SLUG } from './voucherTypes';
 import QrCode, { verifyUrl } from '../components/QrCode';
+import { NbrHead } from '../components/PrintParts';
 
 const pct = (v) => Number(v).toString() + '%';
 const time12 = (t) => {
@@ -14,18 +15,6 @@ const time12 = (t) => {
     const [h, m] = t.split(':').map(Number);
     return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')}` + (h < 12 ? ' AM' : ' PM');
 };
-
-function GovHeader({ form, title, rule }) {
-    return (
-        <div className="relative mb-3 text-center">
-            <div className="absolute top-0 right-0 border-2 border-black px-2 py-0.5 font-bold">MUSHAK-{form}</div>
-            <div>Government of the People's Republic of Bangladesh</div>
-            <div>National Board of Revenue</div>
-            <div className="mt-1 text-lg font-bold">{title}</div>
-            <div className="text-xs">[{rule}]</div>
-        </div>
-    );
-}
 
 function Signature({ company }) {
     return (
@@ -40,54 +29,51 @@ function Signature({ company }) {
     );
 }
 
-/** Mushak-6.3 Tax Invoice */
+/** Mushak-6.3 Tax Invoice, laid out as the NBR form: seal and copy boxes, seller block indented, buyer block, 13 columns. */
 function Mushak63({ v }) {
     const c = v.company;
+    const row = (k, x, w = 'w-52') => <tr key={k}><td className={`${w} pr-2 align-top`}>{k}</td><td className="pr-2 align-top">:</td><td className="align-top">{x}</td></tr>;
     return (
-        <div className="print-sheet portrait">
-            <GovHeader form="6.3" title="TAX INVOICE" rule="See clauses (c) and (f) of sub-rule (1) of rule 40" />
-            <table className="mb-2 text-[12px]"><tbody>
-                {[['Name of Registered Person', <b key="n">{c.name}</b>], ['BIN of Registered Person', v.branch?.bin || c.bin],
-                    ['Address of Registered Person', c.address], ['Challan Issuing Place', v.branch?.name || c.name],
-                    ['Challan Issuing Address', v.branch?.address || c.address]].map(([k, x]) => (
-                    <tr key={k}><td className="w-52 pr-2 align-top">{k}</td><td className="pr-2 align-top">:</td><td>{x}</td></tr>
-                ))}
+        <div className="print-sheet portrait nbr">
+            <NbrHead form="6.3" title="TAX Invoice" rule="See Clauses (C) and (F) of Sub-Rule (1) of Rule 40" copies />
+            <table className="mb-2 ml-10 text-[13px] leading-6"><tbody>
+                {row('Name of Registered Person', c.name)}
+                {row('BIN of Registered Person', v.branch?.bin || c.bin)}
+                {row('Address of Registered Person', c.address)}
+                {row('Challan Issuing Place', v.branch?.name || c.name)}
+                {row('Challan Issuing Address', v.branch?.address || c.address)}
             </tbody></table>
-            <div className="mb-3 grid grid-cols-[1fr_auto] gap-x-8 text-[12px]">
+            <div className="mb-2 grid grid-cols-[1fr_auto] gap-x-8 text-[13px] leading-6">
                 <table><tbody>
-                    {[['Name of Purchaser', <b key="p">{v.party_name}</b>], ['BIN of Purchaser', v.party_bin], ['Address of Purchaser', v.party_address],
-                        ['Destination of Supply', v.destination], ['Vehicle Nature & No.', v.vehicle_no]].map(([k, x]) => (
-                        <tr key={k}><td className="w-52 pr-2 align-top">{k}</td><td className="pr-2 align-top">:</td><td>{x}</td></tr>
-                    ))}
+                    {row('Name of Purchaser', v.party_name, 'w-48')}
+                    {row('BIN of Purchaser', v.party_bin || '-', 'w-48')}
+                    {row('Address of Purchaser', v.party_address, 'w-48')}
+                    {row('Destination of Supply', v.destination, 'w-48')}
+                    {row('Vehicle Nature & No.', v.vehicle_no, 'w-48')}
                 </tbody></table>
-                <div className="flex items-start gap-3 text-right">
-                    <div>
-                        <div>Invoice No: <b>{v.number}</b></div>
-                        <div>Date of Issue: <b>{dmy(v.date)}</b></div>
-                        <div>Time of Issue: <b>{time12(v.issue_time)}</b></div>
-                    </div>
-                    {v.verify_code && v.status !== 'draft' && (
-                        <div className="text-center text-[9px] leading-tight"><QrCode text={verifyUrl(v)} size={76} /><div className="mt-0.5">Scan to verify</div></div>
-                    )}
+                <div className="text-right">
+                    <div>Invoice No: <b>{v.number}</b></div>
+                    <div>Date of Issue: <b>{dmy(v.date).replaceAll('/', '-')}</b></div>
+                    <div>Time of Issue: <b>{time12(v.issue_time)}</b></div>
                 </div>
             </div>
             <table className="grid-tbl inv13">
-                <colgroup>{[4, 17, 7, 6, 7, 8, 7, 8, 6, 7, 6, 8, 9].map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}</colgroup>
+                <colgroup>{[5, 13, 7, 7, 7, 7, 7, 8, 6, 7, 7, 8, 9].map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}</colgroup>
                 <thead>
                     <tr>
-                        <th>SL No</th><th>Description of Goods / Services (along with the brand name, if applicable)</th><th>Unit of Measurement</th><th>Quantity</th>
-                        <th>Unit Price¹ (BDT)</th><th>Total Price¹ (BDT)</th><th>Total Discount Amount (BDT)</th><th>Total Base Value after Discount (BDT)</th>
-                        <th>Supplementary Duty Rate</th><th>Supplementary Duty Amount (BDT)</th>
-                        <th>VAT / Specific Tax Rate</th><th>VAT / Specific Tax Amount (BDT)</th>
-                        <th>Total Price inclusive of all Duties and Tax</th>
+                        <th>Serial No</th><th>Description of Goods/Services (alongwith the brand name if Applicable)</th><th>Unit of Measurement</th><th>Quantity</th>
+                        <th>Unit Price (BDT)</th><th>Total Price (BDT)</th><th>Total Discount Amount (BDT)</th><th>Total Base Value after Discount (BDT)</th>
+                        <th>Supple. Duty Rate</th><th>Supple. Duty Amount (BDT)</th>
+                        <th>VAT / Specific Tax Rate</th><th>VAT/ Specific Tax Amount (BDT)</th>
+                        <th>Total Price inclusive of all duties and Tax</th>
                     </tr>
-                    <tr className="text-xs">{['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13'].map((n) => <th key={n}>{n}</th>)}</tr>
+                    <tr>{['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13'].map((n) => <th key={n} className="font-normal">{n}</th>)}</tr>
                 </thead>
                 <tbody>
                     {v.lines.map((l) => (
                         <tr key={l.id}>
                             <td className="text-center">{l.sl}</td>
-                            <td>{l.item.name}{l.description ? ` - ${l.description}` : ''}{l.batch ? <div className="text-[10px]">Batch {l.batch.batch_no}{l.batch.expiry_date ? `, exp ${dmy(l.batch.expiry_date)}` : ''}</div> : null}</td>
+                            <td>{l.item.name}{l.description ? ` - ${l.description}` : ''}{l.batch ? <div className="text-[9px]">Batch {l.batch.batch_no}{l.batch.expiry_date ? `, exp ${dmy(l.batch.expiry_date)}` : ''}</div> : null}</td>
                             <td className="text-center">{l.item.unit?.name}</td>
                             <td className="text-right">{qty(l.qty)}</td>
                             <td className="text-right">{money(l.rate)}</td>
@@ -101,9 +87,8 @@ function Mushak63({ v }) {
                             <td className="text-right">{money(l.net_amount)}</td>
                         </tr>
                     ))}
-                    <tr className="font-semibold">
-                        <td colSpan="3" className="text-right">Total :</td>
-                        <td className="text-right">{qty(v.total_qty)}</td><td></td>
+                    <tr className="font-bold">
+                        <td colSpan="4" className="text-right">Total :</td><td></td>
                         <td className="text-right">{money(v.lines.reduce((a, l) => a + Number(l.base_amount) + Number(l.discount_amount || 0), 0))}</td>
                         <td className="text-right">{money(v.lines.reduce((a, l) => a + Number(l.discount_amount || 0), 0))}</td>
                         <td className="text-right">{money(v.total_value)}</td><td></td>
@@ -111,7 +96,7 @@ function Mushak63({ v }) {
                         <td className="text-right">{money(v.total_vat)}</td>
                         <td className="text-right">{money(v.total_amount)}</td>
                     </tr>
-                    <tr className="font-semibold"><td colSpan="5" className="text-right">Total Price inclusive of all duties and Tax :</td><td colSpan="8">{takaInWords(v.total_amount)}</td></tr>
+                    <tr className="font-bold"><td colSpan="4" className="text-right">Total Price inclusive of all duties and Tax:</td><td colSpan="9">{takaInWords(v.total_amount)}</td></tr>
                 </tbody>
             </table>
             {(Number(v.less_amount) > 0 || Number(v.add_amount) > 0) && (
@@ -119,53 +104,68 @@ function Mushak63({ v }) {
                     Less: {money(v.less_amount)} · Add: {money(v.add_amount)} · Net Payable: <b>{money(v.net_amount)}</b>
                 </div>
             )}
-            <Signature company={c} />
-            <div className="mt-4 text-[11px]">
-                <div>¹ Price excluding all types of taxes.</div>
-                <div>* For supplies subject to VAT deduction at source, this form will be treated as an integrated tax invoice and VDS certificate.</div>
+            <div className="mt-10 grid grid-cols-[1fr_auto] items-end text-[13px] leading-6">
+                <div>
+                    <div>Name of organization Officer-in-charge : {c.authorized_person}</div>
+                    <div>Designation : {c.authorized_designation}</div>
+                    <div className="grid grid-cols-2"><span>Signature :</span><span>Seal :</span></div>
+                </div>
+                {v.verify_code && v.status !== 'draft' ? <QrCode text={verifyUrl(v)} size={110} /> : <div />}
             </div>
+            <div className="mt-4 text-[13px]">1 Exclusive of all Taxes</div>
+            <div className="mx-12 mt-1 border border-black py-0.5 text-center text-[13px]">Tax payable against the Invoice of this goods is payable from central registration no : {c.central_reg_no || c.bin}</div>
         </div>
     );
 }
 
 /** Mushak-6.7 Credit Note / Mushak-6.8 Debit Note */
+/** Mushak-6.7 (credit note) / 6.8 (debit note) in the NBR layout: A4 landscape, 11 numbered columns. */
 function NoteForm({ v, form }) {
     const c = v.company;
     const credit = form === '6.7';
     const ag = v.against;
     const imp = v.supply_type === 'import' && !credit;   // goods of an import returned to the foreign supplier
+    const L = credit
+        ? ['Name of the Registered Person', 'BIN of the Registered Person', 'Address of the Registered Person', 'Name of the Purchaser/Recipient', 'BIN of the Purchaser/Recipient', 'Address', 'Types of Vehicle & Number']
+        : ['Name of Registered Person', 'BIN of Registered Person', 'Address of Registered Person', 'Name of Purchaser/Seller', 'BIN of Purchaser/Seller', 'Address of Purchaser/Seller', 'Vehicle Nature & No'];
+    const vals = [c.name, v.branch?.bin || c.bin, v.branch?.address || c.address, v.party_name, v.party_bin || '-', v.party_address, v.vehicle_no];
+    const refNo = imp ? ag?.supplier_challan_no || ag?.number : ag?.number;
+    const refDate = dmy(imp ? ag?.supplier_challan_date || ag?.date : ag?.date).replace(/\//g, '-');
+    const qr = `Mushak-${form} ${v.number} | ${dmy(v.date)} | BIN ${v.branch?.bin || c.bin} | ${v.party_name}${v.party_bin ? ` (BIN ${v.party_bin})` : ''} | Value ${money(v.total_value)} | VAT ${money(v.total_vat)}`;
+    const officer = (
+        <table className="text-[12px] leading-6"><tbody>
+            <tr><td className="pr-2 text-right">{credit ? 'Name of organization Officer-Incharge:' : <>Name of organization Officer-<br />in-charge:</>}</td><td>{c.authorized_person}</td></tr>
+            <tr><td className="pr-2 text-right">Designation:</td><td>{c.authorized_designation}</td></tr>
+            <tr><td className="pr-2 text-right">Signature:</td><td></td></tr>
+            <tr><td className="pr-2 text-right">Seal:</td><td></td></tr>
+        </tbody></table>
+    );
+    const foot = <div className="text-[12px]"><sup>1</sup>Value Exclusive of all Taxes.</div>;
     return (
-        <div className="print-sheet portrait">
-            <GovHeader form={form} title={credit ? 'CREDIT NOTE' : 'DEBIT NOTE'} rule={`See clause (${credit ? 'g' : 'h'}) of sub-rule (1) of rule 40`} />
-            <div className="mb-3 grid grid-cols-2 gap-x-10">
-                <div>
-                    <div>Name of Registered Person: <b>{c.name}</b></div>
-                    <div>BIN of Registered Person: {v.branch?.bin || c.bin}</div>
-                    <div>{credit ? 'Buyer' : 'Seller'} Name: <b>{v.party_name}</b></div>
-                    <div>{credit ? 'Buyer' : 'Seller'} BIN: {v.party_bin}</div>
-                    <div>Type and No. of Vehicle: {v.vehicle_no}</div>
-                </div>
-                <div className="text-right">
-                    <div>{credit ? 'Credit' : 'Debit'} Note No: <b>{v.number}</b></div>
-                    <div>Date of Issue: {dmy(v.date)}</div>
-                    <div>Time of Issue: {time12(v.issue_time)}</div>
-                </div>
+        <div className="print-sheet nbr">
+            <NbrHead form={form} title={credit ? 'Credit Note' : 'Debit Note'} rule={credit ? 'See Clause (g) of Sub-Rule (1) of Rule 40' : 'See Clauses (h) of Sub-Rule (1) of Rule 40'} />
+            <div className="mt-4 mb-2 grid grid-cols-[1fr_auto] gap-x-10 text-[12px] leading-5">
+                <table><tbody>{L.map((k, i) => <tr key={k}><td className="w-[190px] py-0.5">{k}</td><td className="w-4 font-bold">:</td><td>{vals[i]}</td></tr>)}</tbody></table>
+                <table className="mr-16 self-start"><tbody>
+                    <tr><td className="py-0.5 pr-1 text-right">{credit ? 'Credit Note No.' : 'Debit Note No'}</td><td className="font-bold">: {v.number}</td></tr>
+                    <tr><td className="py-0.5 pr-1 text-right">Date of Issue</td><td className="font-bold">: {dmy(v.date).replace(/\//g, '-')}</td></tr>
+                    <tr><td className="py-0.5 pr-1 text-right">Time of Issue</td><td className="font-bold">: {time12(v.issue_time)}</td></tr>
+                </tbody></table>
             </div>
-            <table className="grid-tbl">
+            <table className="grid-tbl text-[12px]">
                 <thead>
                     <tr>
-                        <th rowSpan="2">SL No</th>
-                        <th colSpan="2">{credit ? 'Tax Invoice' : imp ? 'Bill of Entry' : 'Purchase Invoice'}</th>
-                        <th rowSpan="2">Reason for Return</th>
-                        <th rowSpan="2">Description of Goods</th>
-                        <th colSpan="4">Supply as Stated in the Invoice</th>
-                        <th colSpan="4">Related to {credit ? 'Decreasing' : 'Increasing'} Adjustment</th>
+                        <th rowSpan="2" className="w-12 align-top">Serial<br />No</th>
+                        <th rowSpan="2" className="align-top">VAT Challan<br />Number &amp; Date</th>
+                        <th rowSpan="2" className="align-top">Reasons for {credit ? 'Credit Note' : 'Debit Note'}</th>
+                        <th colSpan="4">Deliveries mentioned in Challan</th>
+                        <th colSpan="4">{credit ? 'Relevant adjustables with decreasing adjustment' : 'Relevant adjustment with increasing adjustment'}</th>
                     </tr>
                     <tr>
-                        <th>No</th><th>Date</th>
-                        <th>Value</th><th>Quantity</th><th>VAT</th><th>SD</th>
-                        <th>Value</th><th>Quantity</th><th>VAT</th><th>SD</th>
+                        <th>Value<sup>1</sup></th><th>Quantity</th><th>Value Added Tax Amount</th><th>Supplementary Duty Amount</th>
+                        <th>Value<sup>1</sup></th><th>Quantity</th><th>Value Added Tax Amount</th><th>Supplementary Duty Amount</th>
                     </tr>
+                    <tr>{[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((n) => <th key={n}>{n}</th>)}</tr>
                 </thead>
                 <tbody>
                     {v.lines.map((l) => {
@@ -173,7 +173,8 @@ function NoteForm({ v, form }) {
                         return (
                             <tr key={l.id}>
                                 <td className="text-center">{l.sl}</td>
-                                <td>{imp ? <>{ag?.supplier_challan_no}<div className="text-[10px]">{ag?.number}</div></> : ag?.number}</td><td>{dmy(imp ? ag?.supplier_challan_date || ag?.date : ag?.date)}</td><td>{v.reason}</td><td>{l.item.name}</td>
+                                <td>{refNo}<div className="whitespace-nowrap">{refDate}</div><div className="text-[10px]">{l.item.name}{imp && ag?.number ? ` · ${ag.number}` : ''}</div></td>
+                                <td>{v.reason}</td>
                                 <td className="text-right">{orig ? money(orig.base_amount) : ''}</td>
                                 <td className="text-right">{orig ? qty(orig.qty) : ''}</td>
                                 <td className="text-right">{orig ? money(orig.vat_amount) : ''}</td>
@@ -185,21 +186,34 @@ function NoteForm({ v, form }) {
                             </tr>
                         );
                     })}
-                    <tr className="font-semibold">
-                        <td colSpan="9" className="text-right">Total</td>
-                        <td className="text-right">{money(v.total_value)}</td><td className="text-right">{qty(v.total_qty)}</td>
-                        <td className="text-right">{money(v.total_vat)}</td><td className="text-right">{money(v.total_sd)}</td>
-                    </tr>
+                    {v.lines.length > 1 && (
+                        <tr>
+                            <td colSpan="7" className="text-right font-bold">Total</td>
+                            <td className="text-right">{money(v.total_value)}</td><td className="text-right">{qty(v.total_qty)}</td>
+                            <td className="text-right">{money(v.total_vat)}</td><td className="text-right">{money(v.total_sd)}</td>
+                        </tr>
+                    )}
                 </tbody>
             </table>
             {imp && (
-                <div className="mt-2 text-xs">
+                <div className="mt-2 text-[11px]">
                     Import duties on the returned goods (assessable value {money(v.total_value)}): CD {money(v.total_cd)}, RD {money(v.total_rd)}, SD {money(v.total_sd)},
                     VAT {money(v.total_vat)} (input credit reversed {money(v.total_rebate)}), AT {money(v.total_at)}, AIT {money(v.total_ait)}.
                     Amount due back from the supplier: {money(Number(v.total_value) + Number(v.add_amount) - Number(v.less_amount))}.
                 </div>
             )}
-            <Signature company={c} />
+            {credit ? (
+                <>
+                    <div className="mt-4 flex items-start justify-end gap-4">{officer}<QrCode text={qr} size={88} /></div>
+                    <div className="mt-2">{foot}</div>
+                </>
+            ) : (
+                <div className="mt-6 grid grid-cols-3 items-start">
+                    <div className="pt-2">{foot}</div>
+                    <div className="flex justify-center"><QrCode text={qr} size={92} /></div>
+                    <div className="flex justify-center">{officer}</div>
+                </div>
+            )}
         </div>
     );
 }

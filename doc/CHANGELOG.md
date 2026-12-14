@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.39.0] - 2026-12-14
+### Added
+Mushak forms 4.4, 4.5, 4.6, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.10 and 9.1 print with the Government Seal of Bangladesh at the top left. The layout of 4.4-4.6 and 6.3-6.8 follows the government form: Arial, numbered columns, label and officer blocks, office part on page 2 of 4.4-4.6. Mushak-6.7 and 6.8 now print on A4 landscape with 11 columns. QR code on 6.4-6.8 carries the document details. Fix: landscape prints left an empty strip where the menu stands, which made every landscape form narrower.
+
 ## [0.38.0] - 2026-12-14
 ### Added
 Demo data in every module: php artisan smartvat:demo-data [--company=ID] [--dry-run] [--force] adds, through the same API actions as the screens, purchases (local with batch, import with LC and duties), Mushak-4.3 declarations, productions, sales invoices (local, against a sales order with a dealer price level and cost centre, export, service), credit and debit notes, receipts and payments with VDS, journal, contra, VDS certificates (issued and received), treasury challans, a VDS refund, stock transfer, disposals 4.4 / 4.5 / 4.6, contract manufacturing for an owner (raw materials in, production, Mushak-6.3 delivery, unused inputs returned on Mushak-6.4), POS sales, fixed assets with depreciation, Mushak-9.1 returns (three submitted, one draft), a 9.4 correction and a 9.3 late-submission application. All in one transaction: nothing is saved if any step fails. Fix: preparing a new Mushak-9.1 return failed with an error (refund flag empty on a new return).

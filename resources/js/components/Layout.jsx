@@ -111,7 +111,7 @@ export default function Layout() {
                 </nav>
             </aside>
 
-            <div className="flex min-w-0 flex-1 flex-col lg:pl-60">
+            <div className="flex min-w-0 flex-1 flex-col lg:pl-60 print:pl-0">
                 <header className="no-print sticky top-0 z-20 flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-2">
                     <button className="btn-light lg:hidden" onClick={() => setOpen(!open)}>☰</button>
                     <div className="min-w-0 flex-1">

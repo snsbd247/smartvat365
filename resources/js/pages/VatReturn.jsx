@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { NbrHead } from '../components/PrintParts';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { VTYPE_SLUG } from './voucherTypes';
 import api, { errorOf } from '../lib/api';
@@ -484,14 +485,8 @@ export function VatReturnPrint() {
             </PageHeader>
             <div className="print-sheet portrait shadow">
                 {r.status !== 'submitted' && <div className="mb-2 text-center text-xs font-semibold tracking-widest text-rose-600">DRAFT — NOT SUBMITTED</div>}
-                <div className="relative text-center">
-                    <div className="absolute top-6 right-0 font-bold">Mushak-9.1</div>
-                    <div className="text-[16px] font-bold">GOVERNMENT OF THE PEOPLE'S REPUBLIC OF BANGLADESH</div>
-                    <div className="font-semibold">NATIONAL BOARD OF REVENUE</div>
-                    <div className="mx-auto mt-1 inline-block border border-black px-6 text-[13px] font-bold">VALUE ADDED TAX RETURN FORM</div>
-                    <div className="text-xs">[See Rule 47(1)]</div>
-                    <div className="text-xs">Please read the instructions before filling up this form</div>
-                </div>
+                <NbrHead form="9.1" upper title={<span className="inline-block border border-black px-6 text-[13px]">VALUE ADDED TAX RETURN FORM</span>}
+                    sub={<><div>[See Rule 47(1)]</div><div>Please read the instructions before filling up this form</div></>} />
 
                 <PrintHead title="Part - 1: TAXPAYER'S INFORMATION" />
                 {INFO([['1) BIN', c.bin], ['2) Name of Taxpayer', c.name], ['3) Address of Taxpayer', c.address], ['4) Type of Ownership', OWNERSHIP[c.ownership] || c.ownership], ['5) Economic Activity', c.economic_activity]])}

@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
+import { NbrHead } from '../components/PrintParts';
 import { Link, useParams } from 'react-router-dom';
 import { VTYPE_SLUG } from './voucherTypes';
 import api, { errorOf } from '../lib/api';
@@ -754,15 +755,9 @@ export function Mushak610() {
                 <Field label="Limit (Tk)"><input type="number" min="0" className="input w-36" value={p.threshold} onChange={(e) => setP({ ...p, threshold: e.target.value })} /></Field>
             </DateRange>
             {err ? <div className="text-rose-600">{err}</div> : !d ? <Spinner /> : (
-                <div className="overflow-x-auto"><div className="print-sheet portrait">
-                    <div className="relative mb-3 text-center">
-                        <div className="absolute top-0 right-0 border-2 border-black px-2 py-0.5 font-bold">MUSHAK-6.10</div>
-                        <div className="font-bold">Government of the People's Republic of Bangladesh</div>
-                        <div className="font-bold">National Board of Revenue</div>
-                        <div className="mt-1 text-[12px] font-semibold">Invoice data for purchase / sales valued more than Taka {money(d.threshold).replace('.00', '')}</div>
-                        <div className="text-xs">[See clause (1) of rule 42]</div>
-                        <div className="text-xs">{dmy(d.from)} To {dmy(d.to)}</div>
-                    </div>
+                <div className="overflow-x-auto"><div className="print-sheet portrait nbr">
+                    <NbrHead form="6.10" small title={`Invoice data for purchase / sales valued more than Taka ${money(d.threshold).replace('.00', '')}`}
+                        sub={<><div>[See clause (1) of rule 42]</div><div>{dmy(d.from)} To {dmy(d.to)}</div></>} />
                     <div className="mb-2 flex justify-between text-[12px]"><span>Name of Registered / Enlisted Person : <b>{c.name}</b></span><span>BIN : <b>{c.bin}</b></span></div>
                     <Part title="PART A: Purchase Information" head="Purchase" who="Seller" rows={d.purchases} />
                     <Part title="PART B: Sales Information" head="Sales" who="Purchaser" rows={d.sales} />

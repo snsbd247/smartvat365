@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import api, { errorOf } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { dmy, money, qty, round2, today } from '../lib/format';
-import { GovHead, InfoRows, OfficerSign } from '../components/PrintParts';
+import { GovHead, OfficerQr, RLabels } from '../components/PrintParts';
 import { useToast } from '../lib/toast';
 import { Empty, ExportBtn, Field, PageHeader, SearchSelect, Spinner, StatusBadge } from '../components/ui';
 
@@ -198,35 +198,35 @@ export function TransferView() {
             </PageHeader>
             {t.status === 'cancelled' && <div className="no-print mb-3 rounded-md bg-rose-50 px-4 py-2 text-sm text-rose-700">This transfer is cancelled; no stock moved.</div>}
             {t.status === 'draft' && <div className="no-print mb-3 rounded-md bg-amber-50 px-4 py-2 text-sm text-amber-800">Draft: stock has not moved yet. Approve to move it.</div>}
-            <div className="overflow-x-auto"><div className="print-sheet portrait">
-                <GovHead form="6.5" title="Transfer Challan" rule="See clause (e) of sub-rule (1) of rule 40" sub="For goods transferred from the central registered unit to a branch / warehouse or between branches" />
-                <InfoRows className="mb-3" rows={[['Name of the Registered Person', <b key="n">{co.name}</b>], ['BIN of the Registered Person', co.bin],
-                    ['Address of the Unit / Branch / Warehouse of Sender', `${t.from_location.name}${fb ? `, ${fb.name}` : ''}${fb?.address ? `, ${fb.address}` : ''}${fb?.bin ? ` (BIN ${fb.bin})` : ''}`],
-                    ['Address of the Unit / Branch / Warehouse of Recipient', `${t.to_location.name}${tb ? `, ${tb.name}` : ''}${tb?.address ? `, ${tb.address}` : ''}${tb?.bin ? ` (BIN ${tb.bin})` : ''}`]]} />
-                <div className="mb-3 grid grid-cols-2 text-[12px] leading-6">
-                    <div>Invoice No : <b>{t.number}</b><br />Vehicle Type &amp; No : {t.vehicle_no}</div>
-                    <div className="text-right">Date of Issue : <b>{dmy(t.date)}</b><br />Time of Issue : <b>{t.issue_time}</b></div>
+            <div className="overflow-x-auto"><div className="print-sheet portrait nbr">
+                <GovHead form="6.5" title="Transfer Challan" rule="See Clause (e) of Sub-Rule(1) of Rule (40)" />
+                <RLabels className="mt-6 mb-3" w="w-[260px]" rows={[['Name of the Registered Person', co.name], ['BIN of the Registered Person', co.bin],
+                    ['Address of the Unit/Branch/Warehouse of Sender', `${t.from_location.name}${fb ? `, ${fb.name}` : ''}${fb?.address ? `, ${fb.address}` : ''}${fb?.bin ? ` (BIN ${fb.bin})` : ''}`],
+                    ['Address of the Unit/Branch/Warehouse of Recipient', `${t.to_location.name}${tb ? `, ${tb.name}` : ''}${tb?.address ? `, ${tb.address}` : ''}${tb?.bin ? ` (BIN ${tb.bin})` : ''}`]]} />
+                <div className="mb-1 grid grid-cols-2 text-[12px] leading-6">
+                    <RLabels w="w-[200px]" rows={[['Invoice No', t.number], ['Vehicle Type & No', t.vehicle_no]]} />
+                    <div className="text-right">Date of Issue : <b>{dmy(t.date).replace(/\//g, '-')}</b><br />Time of Issue : <b>{t.issue_time}</b></div>
                 </div>
-                <table className="grid-tbl">
+                <table className="grid-tbl text-[12px]">
                     <thead>
-                        <tr><th className="w-10">SL No</th><th>Description of Goods (with specific brand name where applicable)</th><th>Quantity</th><th>Value</th><th>Remarks</th></tr>
-                        <tr className="text-[10px]">{[1, 2, 3, 4, 5].map((n) => <th key={n}>{n}</th>)}</tr>
+                        <tr><th className="w-14">SL No.</th><th className="text-left">Description of Goods ( with specific brand name where applicable)</th><th>Quantity</th><th>Value</th><th>Remarks</th></tr>
+                        <tr>{[1, 2, 3, 4, 5].map((n) => <th key={n}>{n}</th>)}</tr>
                     </thead>
                     <tbody>
                         {t.lines.map((l) => (
                             <tr key={l.id}>
                                 <td className="text-center">{l.sl}</td>
-                                <td>{l.item.name}{l.description ? ` - ${l.description}` : ''}{l.item.hs_code ? ` (HS ${l.item.hs_code})` : ''}</td>
+                                <td>{l.item.name}{l.description ? ` - ${l.description}` : ''}</td>
                                 <td className="text-right">{qty(l.qty)} {l.item.unit?.name}</td>
                                 <td className="text-right">{money(l.value)}</td>
                                 <td>{[l.remarks, Number(l.tax_amount) ? `Tax Tk ${money(l.tax_amount)}` : ''].filter(Boolean).join('; ')}</td>
                             </tr>
                         ))}
-                        <tr className="font-semibold"><td colSpan="2" className="text-right">Total :</td><td className="text-right">{qty(t.total_qty)}</td><td className="text-right">{money(t.total_value)}</td><td></td></tr>
+                        <tr><td colSpan="2" className="text-right font-bold">Total :</td><td className="text-right">{qty(t.total_qty)}</td><td className="text-right">{money(t.total_value)}</td><td></td></tr>
                     </tbody>
                 </table>
                 {t.note && <div className="mt-2 text-xs">Note: {t.note}</div>}
-                <OfficerSign company={co} label="Name of the Person In-charge of the Company Authority" />
+                <OfficerQr company={co} seal label="Name of the person Incharge of the Company authority" qr={`Mushak-6.5 ${t.number} | ${dmy(t.date)} | BIN ${co.bin} | ${t.from_location.name} to ${t.to_location.name} | Value ${money(t.total_value)}`} />
             </div></div>
         </>
     );

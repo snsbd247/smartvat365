@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import api, { errorOf } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { dmy, money, qty, round2, today } from '../lib/format';
-import { GovHead, InfoRows, OfficerSign } from '../components/PrintParts';
+import { GovHead, InfoRows, OfficerQr, RLabels } from '../components/PrintParts';
 import { useToast } from '../lib/toast';
 import { Empty, ExportBtn, Field, PageHeader, SearchSelect, Spinner, StatusBadge } from '../components/ui';
 
@@ -216,42 +216,38 @@ export function ContractView() {
                 {c.status !== 'cancelled' && can('manager') && <button className="btn-danger" onClick={() => act('cancel')}>Cancel</button>}
                 <button className="btn-primary" onClick={() => window.print()}>Print</button>
             </PageHeader>
-            <div className="overflow-x-auto"><div className="print-sheet portrait">
-                <GovHead form="6.4" title="Invoice of Contractual Production" rule="See clause (d) of sub-rule (1) of rule 40" />
-                <InfoRows className="mb-3" rows={[['Name of the Registered Person', <b key="n">{co.name}</b>], ['BIN of the Registered Person', c.branch?.bin || co.bin],
+            <div className="overflow-x-auto"><div className="print-sheet portrait nbr">
+                <GovHead form="6.4" title="Invoice of Contractual Production" rule="See Clause (d) of Sub-Rule(1) of Rule (40)" />
+                <RLabels className="mt-6 mb-3 ml-10" w="w-[200px]" rows={[['Name of the Registered Person', co.name], ['BIN of the Registered Person', c.branch?.bin || co.bin],
                     ['Address in the Issued Invoice', c.branch?.address || co.address]]} />
                 <div className="mb-3 grid grid-cols-[1fr_auto] gap-x-8">
-                    <InfoRows rows={[[send ? 'Name of the Recipient (Contract Manufacturer)' : 'Name of the Recipient (Owner of the Goods)', <b key="p">{c.party_name}</b>],
-                        ['BIN of the Recipient', c.party_bin || '-'], ['Destination', c.party_address], ['Purpose', DIR[c.direction]],
-                        c.location && ['From Store', c.location.name],
-                        c.contract_no && ['Contract No / Date', `${c.contract_no}${c.contract_date ? `, ${dmy(c.contract_date)}` : ''}`]]} />
-                    <div className="text-right text-[12px] leading-6">
-                        <div>Invoice No : <b>{c.number}</b></div>
-                        <div>Date of Issue : <b>{dmy(c.date)}</b></div>
-                        <div>Time of Issue : <b>{c.issue_time}</b></div>
-                        {c.vehicle_no && <div>Vehicle : {c.vehicle_no}</div>}
-                    </div>
+                    <RLabels w="w-[140px]" rows={[['Name of the Recipient', c.party_name], ['BIN of the Recipient', <b key="b">{c.party_bin || '-'}</b>], ['Destination', c.party_address]]} />
+                    <table className="self-start text-[12px] leading-5"><tbody>
+                        <tr><td className="pr-1 text-right">Invoice No</td><td><b>: {c.number}</b></td></tr>
+                        <tr><td className="pr-1 text-right">Date of Issue</td><td><b>: {dmy(c.date).replace(/\//g, '-')}</b></td></tr>
+                        <tr><td className="pr-1 text-right">Time of Issue</td><td><b>: {c.issue_time}</b></td></tr>
+                    </tbody></table>
                 </div>
-                <table className="grid-tbl">
+                <table className="grid-tbl text-[12px]">
                     <thead>
-                        <tr><th className="w-10">SL No</th><th>Type (Input / Output Goods)</th><th>Description of Goods</th><th>Quantity</th><th>Remarks</th></tr>
-                        <tr className="text-[10px]">{[1, 2, 3, 4, 5].map((n) => <th key={n}>{n}</th>)}</tr>
+                        <tr><th className="w-14">S.L No.</th><th>Type (Input/Output Goods)</th><th>Description of Goods</th><th>Quantity</th><th>Remarks</th></tr>
+                        <tr>{[1, 2, 3, 4, 5].map((n) => <th key={n}>{n}</th>)}</tr>
                     </thead>
                     <tbody>
                         {c.lines.map((l) => (
                             <tr key={l.id}>
                                 <td className="text-center">{l.sl}</td>
                                 <td className="text-center">{input ? 'Input' : 'Output'}</td>
-                                <td>{l.item.name}{l.description ? ` - ${l.description}` : ''}{l.item.hs_code ? ` (HS ${l.item.hs_code})` : ''}</td>
+                                <td>{l.item.name}{l.description ? ` - ${l.description}` : ''}</td>
                                 <td className="text-right">{qty(l.qty)} {l.item.unit?.name}</td>
-                                <td>{[l.remarks, Number(l.value) ? `Value Tk ${money(l.value)}` : ''].filter(Boolean).join('; ')}</td>
+                                <td>{l.remarks}</td>
                             </tr>
                         ))}
-                        <tr className="font-semibold"><td colSpan="3" className="text-right">Total :</td><td className="text-right">{qty(c.total_qty)}</td><td>{Number(c.total_value) ? `Tk ${money(c.total_value)}` : ''}</td></tr>
+                        <tr><td colSpan="3" className="text-right font-bold">Total:</td><td className="text-right">{qty(c.total_qty)}</td><td></td></tr>
                     </tbody>
                 </table>
                 {c.note && <div className="mt-2 text-xs">Note: {c.note}</div>}
-                <OfficerSign company={co} />
+                <OfficerQr company={co} qr={`Mushak-6.4 ${c.number} | ${dmy(c.date)} | BIN ${c.branch?.bin || co.bin} | To ${c.party_name}${c.party_bin ? ` (BIN ${c.party_bin})` : ''} | Qty ${qty(c.total_qty)}`} />
             </div></div>
         </>
     );

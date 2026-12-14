@@ -150,6 +150,9 @@ Production.jsx: storeFor() sets location_id when contract_party_id changes.
 ## Phase 38 - Demo data and 9.1 prepare fix (2026-12-14)
 app/Console/Commands/DemoData.php calls the API controllers as the company admin inside a DB transaction. VatReturnController: new returns start with trader_option / refund_requested false and compute() gets a bool. Test: VatReturnPrepareTest.
 
+## Phase 39 - Government form layouts with the seal (2026-12-14)
+Shared heading NbrHead (seal, form box) with RLabels and OfficerQr in components/PrintParts.jsx; the seal is public/images/gov-seal.svg (public domain, Wikimedia Commons). 6.10 and 9.1 have the new heading only, their body is unchanged. The layout wrapper drops the menu padding in print.
+
 ## Test approach
 - Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
 - Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.
