@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.40.0] - 2026-12-14
+### Added
+Mushak-6.1, 6.2 and 6.2.1 registers and Mushak-9.4 print in the government form layout: 6.1 with total stock and consumption under Purchased Stock, 6.2 with the Goods/Service Sales band, 6.2.1 with all 26 numbered columns (seller, purchaser, challan and invoice details, taxable value, comments, sub total), 9.4 in four parts with the declaration and signature box. Mushak-4.3 and 9.3 have the government seal heading. Fix: the right border of printed tables was cut off; contract challan rows in the registers now open the challan.
+
 ## [0.39.0] - 2026-12-14
 ### Added
 Mushak forms 4.4, 4.5, 4.6, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.10 and 9.1 print with the Government Seal of Bangladesh at the top left. The layout of 4.4-4.6 and 6.3-6.8 follows the government form: Arial, numbered columns, label and officer blocks, office part on page 2 of 4.4-4.6. Mushak-6.7 and 6.8 now print on A4 landscape with 11 columns. QR code on 6.4-6.8 carries the document details. Fix: landscape prints left an empty strip where the menu stands, which made every landscape form narrower.

@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth';
 import { dmy, money, today } from '../lib/format';
 import { useToast } from '../lib/toast';
 import { Empty, ExportBtn, Field, Modal, PageHeader, Spinner, StatusBadge } from '../components/ui';
+import { NbrHead } from '../components/PrintParts';
 
 /** Mushak-9.3 (late submission) and 9.4 (return correction) share these screens. */
 export const RFORMS = {
@@ -166,6 +167,45 @@ export function ReturnAppForm({ form }) {
     );
 }
 
+/** Mushak-9.4 in the NBR layout: taxpayer, return, corrections and declaration parts. */
+function Print94({ x, co }) {
+    const H = ({ children }) => <div className="mt-6 mb-3 text-center text-[12px] font-bold">{children}</div>;
+    const info = (rows) => (
+        <table className="grid-tbl"><tbody>{rows.map(([k, v]) => <tr key={k}><td className="w-[38%] pl-4">{k}</td><td className="w-8 text-center">:</td><td>{v}</td></tr>)}</tbody></table>
+    );
+    return (
+        <>
+            {x.approval_date && <div className="no-print mb-3 rounded-md bg-slate-100 px-4 py-2 text-sm">{x.status === 'rejected' ? 'Rejected' : 'Approved'} by the VAT office{x.approval_no ? `, ref ${x.approval_no}` : ''}, on {dmy(x.approval_date)}{x.remarks ? ` - ${x.remarks}` : ''}</div>}
+            <div className="overflow-x-auto"><div className="print-sheet portrait nbr">
+                <NbrHead form="9.4" upper small title="Application For Corrected Return" sub="[See Rule 49(2)]" />
+                <H>Part - 1: TAXPAYER'S INFORMATION</H>
+                {info([['1) Name of Taxpayer', co.name], ['2) BIN', co.bin]])}
+                <H>Part - 2: RETURN SUBMISSION DATA</H>
+                {info([['1) Tax Period', period(x)], ['2) Date of Submission', `${dmy(x.vat_return?.submission_date)}${x.vat_return?.revision ? ` (amended #${x.vat_return.revision})` : ''}`]])}
+                <H>Part - 3: CORRECTED RETURN SUBMISSION INFORMATION</H>
+                <table className="grid-tbl">
+                    <thead><tr>{['Nature of Correction', 'Item No', 'Existing Data', 'Corrected Data', 'Reason For Correction'].map((h, i) => <th key={h}><b>{h}<br />({i + 1})</b></th>)}</tr></thead>
+                    <tbody>
+                        {(x.corrections || []).map((c, i) => (
+                            <tr key={i}><td>{c.nature}</td><td className="text-center">{c.note}</td><td className="text-right">{c.existing}</td><td className="text-right">{c.corrected}</td><td>{c.reason || x.reason}</td></tr>
+                        ))}
+                    </tbody>
+                </table>
+                <H>Part - 4: DECLARATION</H>
+                <table className="grid-tbl"><tbody>
+                    <tr><td colSpan="3"><div className="py-2 pl-4 font-bold">I hereby declare that all information provided in this Return Form are complete, true &amp; accurate.</div></td></tr>
+                    <tr><td className="w-[21%]">Name</td><td colSpan="2">{co.authorized_person}</td></tr>
+                    <tr><td>Designation</td><td colSpan="2">{co.authorized_designation}</td></tr>
+                    <tr><td>Date of Submission</td><td className="w-[34%]">{dmy(x.date)}</td><td rowSpan="3"></td></tr>
+                    <tr><td>Mobile Number</td><td>{co.phone}</td></tr>
+                    <tr><td>Email</td><td>{co.email}</td></tr>
+                    <tr><td colSpan="2" style={{ border: 0 }}></td><td className="text-center">Signature</td></tr>
+                </tbody></table>
+            </div></div>
+        </>
+    );
+}
+
 /* ---------------- View + print ---------------- */
 export function ReturnAppView({ form }) {
     const { id } = useParams();
@@ -195,13 +235,9 @@ export function ReturnAppView({ form }) {
                 {!['approved', 'cancelled'].includes(x.status) && can('manager') && <button className="btn-danger" onClick={() => act('cancel')}>Cancel</button>}
                 <button className="btn-primary" onClick={() => window.print()}>Print</button>
             </PageHeader>
-            <div className="overflow-x-auto"><div className="print-sheet portrait">
-                <div className="relative mb-3 text-center">
-                    <div className="absolute top-0 right-0 border-2 border-black px-2 py-0.5 font-bold">MUSHAK-{x.form}</div>
-                    <div>Government of the People's Republic of Bangladesh</div>
-                    <div>National Board of Revenue</div>
-                    <div className="mt-1 text-lg font-bold">{F.print}</div>
-                </div>
+            {x.form === '9.4' ? <Print94 x={x} co={co} /> : (
+            <div className="overflow-x-auto"><div className="print-sheet portrait nbr">
+                <NbrHead form={x.form} upper small title={F.print} />
                 <div className="mb-3 text-right">No: <b>{x.number}</b> · Date: {dmy(x.date)}</div>
                 <table className="grid-tbl mb-3">
                     <tbody>
@@ -210,25 +246,10 @@ export function ReturnAppView({ form }) {
                         <tr><td>Address</td><td>{co.address}</td></tr>
                         <tr><td>Tax period</td><td>{period(x)}</td></tr>
                         <tr><td>Due date of the return</td><td>{dmy(x.due_date)}</td></tr>
-                        {x.form === '9.3'
-                            ? <tr><td>Proposed date of submission</td><td>{dmy(x.proposed_date)}</td></tr>
-                            : <tr><td>Date the return was submitted</td><td>{dmy(x.vat_return?.submission_date)}{x.vat_return?.revision ? ` (amended #${x.vat_return.revision})` : ''}</td></tr>}
-                        <tr><td>{x.form === '9.3' ? 'Reason for late submission' : 'Reason for correction'}</td><td className="whitespace-pre-line">{x.reason}</td></tr>
+                        <tr><td>Proposed date of submission</td><td>{dmy(x.proposed_date)}</td></tr>
+                        <tr><td>Reason for late submission</td><td className="whitespace-pre-line">{x.reason}</td></tr>
                     </tbody>
                 </table>
-                {x.form === '9.4' && (
-                    <table className="grid-tbl mb-3">
-                        <thead>
-                            <tr><th className="w-8">SL</th><th>Nature of Correction</th><th>Return Note</th><th>Existing Data</th><th>Corrected Data</th><th>Reason</th></tr>
-                            <tr className="text-[10px]">{[1, 2, 3, 4, 5, 6].map((n) => <th key={n}>({n})</th>)}</tr>
-                        </thead>
-                        <tbody>
-                            {(x.corrections || []).map((c, i) => (
-                                <tr key={i}><td className="text-center">{i + 1}</td><td>{c.nature}</td><td className="text-center">{c.note}</td><td className="text-right">{c.existing}</td><td className="text-right">{c.corrected}</td><td>{c.reason}</td></tr>
-                            ))}
-                        </tbody>
-                    </table>
-                )}
                 {x.approval_date && <div>{x.status === 'rejected' ? 'Rejected' : 'Approved'} by the VAT office{x.approval_no ? `, ref ${x.approval_no}` : ''}, on {dmy(x.approval_date)}{x.remarks ? ` - ${x.remarks}` : ''}</div>}
                 <div className="mt-3 text-xs">I declare that the information given above is true and complete.</div>
                 <div className="mt-10 flex items-end justify-between">
@@ -239,6 +260,7 @@ export function ReturnAppView({ form }) {
                     <div className="w-56 border-t border-black pt-1 text-center text-xs">Signature &amp; Seal</div>
                 </div>
             </div></div>
+            )}
             {ask && (
                 <Modal title="VAT office decision" onClose={() => setAsk(null)}>
                     <div className="grid gap-3">

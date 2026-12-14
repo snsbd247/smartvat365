@@ -19,7 +19,7 @@ export function NbrHead({ form, title, rule, sub, copies = false, seal = true, r
             </div>
             <div className="flex flex-col items-end gap-2">
                 {copies && <div className="flex text-[12px]"><span className="border border-black px-1.5 py-0.5">1st Copy</span><span className="border border-l-0 border-black px-1.5 py-0.5">2nd Copy</span></div>}
-                <div className="border border-black px-3 py-0.5 text-[14px] font-bold">{['6.3', '6.6', '9.1'].includes(form) ? 'Mushak' : 'MUSHAK'}-{form}</div>
+                <div className="border border-black px-3 py-0.5 text-[14px] font-bold">{['4.3', '6.3', '6.6', '9.1', '9.3', '9.4'].includes(form) ? 'Mushak' : 'MUSHAK'}-{form}</div>
                 {right}
             </div>
         </div>

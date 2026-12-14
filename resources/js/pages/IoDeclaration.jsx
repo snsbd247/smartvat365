@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { NbrHead } from '../components/PrintParts';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import api, { errorOf } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -169,15 +170,7 @@ export function IoForm() {
 const q6 = (v) => Number(v || 0).toFixed(6);
 const q8 = (v) => Number(v || 0).toFixed(8);
 function Head43() {
-    return (
-        <div className="relative text-center">
-            <div className="absolute top-0 right-0 border-2 border-black px-2 py-0.5 font-bold">Mushak-4.3</div>
-            <div className="text-[14px] font-bold">Government of the People's Republic of Bangladesh</div>
-            <div className="text-[14px] font-bold">National Board of Revenue</div>
-            <div className="text-[11px]">Input-Output Coefficient Declaration</div>
-            <div className="text-[11px]">[See rule 21]</div>
-        </div>
-    );
+    return <NbrHead form="4.3" small title="Input-Output Coefficient Declaration" sub="[See rule 21]" />;
 }
 function Box({ title, rows, wide }) {
     return (
@@ -220,7 +213,7 @@ export function IoView() {
                 <button className="btn-primary" onClick={() => window.print()}>Print</button>
             </PageHeader>
             {t.status === 'draft' && <div className="no-print mb-3 rounded-md bg-amber-50 px-4 py-2 text-sm text-amber-800">Draft: submit it when the figures are final.</div>}
-            <div className="overflow-x-auto"><div className="print-sheet portrait text-[12px]">
+            <div className="overflow-x-auto"><div className="print-sheet portrait nbr text-[12px]">
                 <Head43 />
                 <Box title="Part-1: Taxpayer's Information" rows={[
                     ['Name of the taxpayer', co.name], ['Address', co.address], ['BIN', co.bin], ['Date of submission', dmy(t.date)]]} />

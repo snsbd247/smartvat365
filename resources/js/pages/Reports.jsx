@@ -118,54 +118,68 @@ export function StockMovement() {
     );
 }
 
-/** Mushak-6.2.1: purchases and sales of a traded item in one register, with stock qty and value */
-function Book621({ d, from }) {
-    const P = ['PURCHASE', 'IMPORT', 'DEBIT_NOTE'];
-    const blank = (n) => Array.from({ length: n }).map((_, i) => <td key={i}></td>);
-    const side = (r) => [
-        <td key="n"><Link className="no-underline" to={`/vouchers/${SLUG[r.vtype]}/${r.voucher_id}`}>{r.challan_no}</Link>{r.vtype.endsWith('NOTE') ? ` (${r.vtype === 'DEBIT_NOTE' ? 'DN' : 'CN'})` : ''}</td>,
-        <td key="d">{dmy(r.challan_date)}</td>, <td key="p">{r.party_name}</td>, <td key="b">{r.party_bin}</td>,
-        <td key="q" className="text-right">{qty(Math.abs(r.qty))}</td>, <td key="v" className="text-right">{money(r.value)}</td>,
-        <td key="s" className="text-right">{money(r.sd)}</td>, <td key="t" className="text-right">{money(r.vat)}</td>,
-    ];
-    let prevQ = d.opening_qty; let prevV = d.opening_value;
+/** Mushak-6.2.1: purchases and sales of a traded item in one register, the 26 columns of the government form. */
+const W621 = [2, 4.4, 3.2, 4.6, 3.2, 4.6, 3.2, 4.6, 4.5, 4.4, 4.7, 4.6, 4.4, 3.8, 3.2, 4.6, 3.4, 4, 4.5, 4.4, 4.7, 4.6, 4.4, 3.2, 4.6, 4.4];
+function Book621({ d }) {
+    const V = 'Value (Excluding all type of taxes)';
+    const ID = 'Registered /Enlisted/ National ID No';
+    const nums = ['1', '2', '3', '4', '5', '6', '(7) =(3+5)', '(8) =(4+6)', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '(24) =(7)-(15)', '(25) =(8)-(16)', '26'];
+    const t = { pq: 0, pv: 0, q: 0, v: 0, sd: 0, vat: 0 };
+    const rows = d.rows.map((r, i) => {
+        const buy = r.vtype === 'DEBIT_NOTE' || (r.qty > 0 && r.vtype !== 'CREDIT_NOTE');
+        const sign = r.qty < 0 ? -1 : 1;
+        const pv = r.in_book ? sign * r.value : r.move_value;
+        if (buy) { t.pq += r.qty; t.pv += pv; } else {
+            t.q -= r.qty;
+            if (r.in_book) { t.v -= sign * r.value; t.sd -= sign * r.sd; t.vat -= sign * r.vat; }
+        }
+        const party = r.in_book ? [r.party_name, r.party_address, r.party_bin] : ['', '', ''];
+        const doc = <Link className="no-underline" to={docLink(r)}>{buy ? r.challan_no : r.in_book ? r.number : r.challan_no}</Link>;
+        const sale = !buy && r.in_book;
+        return (
+            <tr key={i}>
+                <td className="text-center">{i + 1}</td><td className="nowrap">{dmy(r.date)}</td>
+                <td className="text-right">{qty(r.open_qty)}</td><td className="text-right">{money(r.open_value)}</td>
+                <td className="text-right">{buy ? qty(r.qty) : ''}</td><td className="text-right">{buy ? money(pv) : ''}</td>
+                <td className="text-right">{qty(r.open_qty + (buy ? r.qty : 0))}</td><td className="text-right">{money(r.open_value + (buy ? r.move_value : 0))}</td>
+                {[0, 1, 2].map((k) => <td key={`s${k}`}>{buy ? party[k] : ''}</td>)}
+                <td>{buy ? doc : ''}</td><td className="nowrap">{buy ? dmy(r.challan_date) : ''}</td>
+                <td>{buy ? '' : d.item.name}</td><td className="text-right">{buy ? '' : qty(-r.qty)}</td>
+                <td className="text-right">{sale ? money(-sign * r.value) : ''}</td><td className="text-right">{sale ? money(-sign * r.sd) : ''}</td><td className="text-right">{sale ? money(-sign * r.vat) : ''}</td>
+                {[0, 1, 2].map((k) => <td key={`b${k}`}>{buy ? '' : party[k]}</td>)}
+                <td>{buy ? '' : doc}</td><td className="nowrap">{buy ? '' : dmy(r.date)}</td>
+                <td className="text-right">{qty(r.balance)}</td><td className="text-right">{money(r.stock_value)}</td>
+                <td>{moveName(r)}</td>
+            </tr>
+        );
+    });
     return (
-        <table className="grid-tbl">
+        <table className="grid-tbl book-tbl book26">
+            <colgroup>{W621.map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}</colgroup>
             <thead>
-                <tr><th rowSpan="2">SL</th><th rowSpan="2">Date</th><th colSpan="2">Opening Stock</th><th colSpan="8">Purchase</th><th colSpan="8">Sale</th><th colSpan="2">Closing Stock</th></tr>
-                <tr><th>Qty</th><th>Value</th>
-                    <th>Challan No</th><th>Date</th><th>Seller</th><th>BIN</th><th>Qty</th><th>Value</th><th>SD</th><th>VAT</th>
-                    <th>Invoice No</th><th>Date</th><th>Buyer</th><th>BIN</th><th>Qty</th><th>Value</th><th>SD</th><th>VAT</th>
-                    <th>Qty</th><th>Value</th></tr>
+                <tr><th rowSpan="2">SL No</th><th rowSpan="2">Date</th><th colSpan="2">Opening Balance of Saleable stock</th><th colSpan="2">Purchase</th><th colSpan="2">Total Stock</th><th colSpan="3">Seller Information</th>
+                    <th colSpan="2">Purchase Challan/Goods Declaration details</th><th colSpan="5">Sold/Supplied goods description</th><th colSpan="3">Purchaser Information</th><th colSpan="2">Sales Invoice Details</th><th colSpan="2">Closing Balance of stock</th><th rowSpan="2">Comments</th></tr>
+                <tr>{[1, 2, 3].map((k) => <Fragment key={k}><th>Quantity (Unit)</th><th>{V}</th></Fragment>)}
+                    <th>Name</th><th>Address</th><th>{ID}</th><th>Number</th><th>Date</th>
+                    <th>Des.</th><th>Quantity</th><th>Taxable Value (Excluding all type of taxes)</th><th>Supplementary Duty (If any)</th><th>VAT</th>
+                    <th>Name</th><th>Address</th><th>{ID}</th><th>Number</th><th>Date</th><th>Quantity (Unit)</th><th>{V}</th></tr>
+                <tr>{nums.map((x) => <th key={x}>{x}</th>)}</tr>
             </thead>
             <tbody>
-                <tr className="font-semibold"><td></td><td>{dmy(from)}</td><td className="text-right">{qty(d.opening_qty)}</td><td className="text-right">{money(d.opening_value)}</td>
-                    <td colSpan="16">Opening Balance</td><td className="text-right">{qty(d.opening_qty)}</td><td className="text-right">{money(d.opening_value)}</td></tr>
-                {d.rows.map((r, i) => {
-                    const oq = prevQ; const ov = prevV; prevQ = r.balance; prevV = r.stock_value;
-                    const purchase = P.includes(r.vtype);
-                    return (
-                        <tr key={i}>
-                            <td className="text-center">{i + 1}</td><td>{dmy(r.date)}</td>
-                            <td className="text-right">{qty(oq)}</td><td className="text-right">{money(ov)}</td>
-                            {r.vtype === 'PRODUCTION'
-                                ? <td colSpan="16" className="italic"><Link className="no-underline" to={`/productions/${r.voucher_id}`}>{r.number}</Link> · {r.qty > 0 ? 'Produced' : 'Used in production'} · {qty(Math.abs(r.qty))}</td>
-                                : r.vtype === 'DISPOSAL'
-                                ? <td colSpan="16" className="italic"><Link className="no-underline" to={`/disposals/${r.voucher_id}`}>{r.number}</Link> · Disposed (Mushak-4.4 / 4.5) · {qty(Math.abs(r.qty))}</td>
-                                : <>{purchase ? side(r) : blank(8)}{purchase ? blank(8) : side(r)}</>}
-                            <td className="text-right">{qty(r.balance)}</td><td className="text-right">{money(r.stock_value)}</td>
-                        </tr>
-                    );
-                })}
-                <tr className="font-semibold"><td colSpan="20" className="text-right">Closing Stock</td><td className="text-right">{qty(d.closing_qty)}</td><td className="text-right">{money(d.closing_value)}</td></tr>
+                <tr><td colSpan="14">Item Name : {d.item.name}{d.item.hs_code ? ` · HS Code: ${d.item.hs_code}` : ''} · Unit: {d.item.unit?.name}</td>
+                    <td colSpan="12" className="text-right">Opening Qty : {qty(d.opening_qty)} &nbsp; Opening Amount : {money(d.opening_value)}</td></tr>
+                {rows}
+                <tr className="font-semibold"><td colSpan="4" className="text-right">Sub Total :</td><td className="text-right">{qty(t.pq)}</td><td className="text-right">{money(t.pv)}</td><td colSpan="8"></td>
+                    <td className="text-right">{qty(t.q)}</td><td className="text-right">{money(t.v)}</td><td className="text-right">{money(t.sd)}</td><td className="text-right">{money(t.vat)}</td><td colSpan="5"></td>
+                    <td className="text-right">{qty(d.closing_qty)}</td><td className="text-right">{money(d.closing_value)}</td><td></td></tr>
             </tbody>
         </table>
     );
 }
 
-const MOVE = { SALES: 'Sales', PURCHASE: 'Purchase', IMPORT: 'Import', CREDIT_NOTE: 'Sales Return', DEBIT_NOTE: 'Purchase Return', DISPOSAL: 'Disposal / Damage', TRANSFER: 'Transfer' };
+const MOVE = { SALES: 'Sales', PURCHASE: 'Purchase', IMPORT: 'Import', CREDIT_NOTE: 'Sales Return', DEBIT_NOTE: 'Purchase Return', DISPOSAL: 'Disposal / Damage', TRANSFER: 'Transfer', CONTRACT: 'Contract' };
 const moveName = (r) => r.vtype === 'PRODUCTION' ? (r.qty > 0 ? 'Production' : 'Consumption') : MOVE[r.vtype] || r.vtype;
-const docLink = (r) => r.vtype === 'DISPOSAL' ? `/disposals/${r.voucher_id}` : r.vtype === 'PRODUCTION' ? `/productions/${r.voucher_id}` : `/vouchers/${SLUG[r.vtype]}/${r.voucher_id}`;
+const docLink = (r) => r.vtype === 'CONTRACT' ? `/contract-challans/${r.voucher_id}` : r.vtype === 'DISPOSAL' ? `/disposals/${r.voucher_id}` : r.vtype === 'PRODUCTION' ? `/productions/${r.voucher_id}` : `/vouchers/${SLUG[r.vtype]}/${r.voucher_id}`;
 const nz = (v, f = money) => (v ? f(v) : '');
 
 /** Official Mushak-6.1: one row per movement; purchases fill cols 5-14, everything going out is "consumption" (17-18). */
@@ -283,24 +297,26 @@ function BookHead({ is61 }) {
     const nums = is61
         ? ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15=(3+11)', '16=(4+12)', '17', '18', '19=(15-17)', '20=(16-18)', '21']
         : ['1', '2', '3', '4', '5', '6', '7=(3+5)', '8=(4+6)', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19=(7-15)', '20=(8-16)', '21'];
-    const V = 'Value (excluding all types of taxes)';
+    const V = 'Value (Excluding all type of taxes)';
+    const ID = 'Registered /Enlisted/ National ID No.';
     return is61 ? (
         <thead>
-            <tr><th rowSpan="3">SL No</th><th rowSpan="3">Date</th><th colSpan="2" rowSpan="2">Opening Balance of Input Stock</th><th colSpan="10">Purchased Stock</th>
-                <th colSpan="2" rowSpan="2">Total Stock Quantity</th><th colSpan="2" rowSpan="2">Stock Consumption for Production / Process</th><th colSpan="2" rowSpan="2">Closing Balance of Stock</th><th rowSpan="3">Comments</th></tr>
-            <tr><th rowSpan="2">Challan / Bill of Entry No</th><th rowSpan="2">Date</th><th colSpan="3">Seller / Supplier</th><th rowSpan="2">Description</th><th rowSpan="2">Quantity</th><th rowSpan="2">{V}</th><th rowSpan="2">Supplementary Duty (if any)</th><th rowSpan="2">VAT</th></tr>
-            <tr><th>Quantity (Unit)</th><th>{V}</th><th>Name</th><th>Address</th><th>Registration / Enlistment / National ID No</th>
-                <th>Quantity (Unit)</th><th>{V}</th><th>Quantity (Unit)</th><th>{V}</th><th>Quantity (Unit)</th><th>{V}</th></tr>
-            <tr>{nums.map((x) => <th key={x} className="font-normal">{x}</th>)}</tr>
+            <tr><th rowSpan="3">SL No</th><th rowSpan="3">Date</th><th colSpan="2">Opening Balance of Input Stock</th><th colSpan="14">Purchased Stock</th><th colSpan="2">Closing Balance of Stock</th><th rowSpan="3">Comm.</th></tr>
+            <tr><th rowSpan="2">Quantity (Unit)</th><th rowSpan="2">{V}</th><th rowSpan="2">Challan No/Goods Declaration No.</th><th rowSpan="2">Date</th><th colSpan="3">Seller/Supplier</th>
+                <th rowSpan="2">Des.</th><th rowSpan="2">Quantity</th><th rowSpan="2">{V}</th><th rowSpan="2">Supplementary Duty (If applicable)</th><th rowSpan="2">VAT</th>
+                <th colSpan="2">Total Stock quantity</th><th colSpan="2">Stock Consumption for production/process</th><th rowSpan="2">Quantity (Unit)</th><th rowSpan="2">{V}</th></tr>
+            <tr><th>Name</th><th>Address</th><th>{ID}</th><th>Quantity (Unit)</th><th>{V}</th><th>Quantity (Unit)</th><th>{V}</th></tr>
+            <tr>{nums.map((x) => <th key={x}>{x}</th>)}</tr>
         </thead>
     ) : (
         <thead>
-            <tr><th rowSpan="2">SL No</th><th rowSpan="2">Date</th><th colSpan="2">Opening Stock of Produced Goods / Services</th><th colSpan="2">Production</th><th colSpan="2">Total Produced Goods / Services</th>
-                <th colSpan="3">Buyer / Receiver</th><th colSpan="2">Challan Details</th><th colSpan="5">Sold / Supplied Goods Details</th><th colSpan="2">Closing Balance of Goods / Services</th><th rowSpan="2">Remarks</th></tr>
-            <tr><th>Quantity (Unit)</th><th>Value</th><th>Quantity (Unit)</th><th>Value</th><th>Quantity (Unit)</th><th>Value</th>
-                <th>Name</th><th>Address</th><th>Registration / Enlistment / National ID No</th><th>No</th><th>Date</th>
-                <th>Description</th><th>Quantity</th><th>Taxable Value</th><th>Supplementary Duty (if any)</th><th>VAT</th><th>Quantity (Unit)</th><th>Value</th></tr>
-            <tr>{nums.map((x) => <th key={x} className="font-normal">{x}</th>)}</tr>
+            <tr><th colSpan="21"><b>Goods/Service Sales</b></th></tr>
+            <tr><th rowSpan="2">SL No</th><th rowSpan="2">Date</th><th colSpan="2">Opening stock of Goods/Services</th><th colSpan="2">Production</th><th colSpan="2">Total Produced Goods/Services</th>
+                <th colSpan="3">Buyer/Supply Recipient</th><th colSpan="2">Challan Details</th><th colSpan="5">Sold/Supplied Goods Description</th><th colSpan="2">Closing Balance of Goods/Services</th><th rowSpan="2">Comments</th></tr>
+            <tr>{[1, 2, 3].map((k) => <Fragment key={k}><th>Quantity (Unit)</th><th>{V}</th></Fragment>)}
+                <th>Name</th><th>Address</th><th>{ID}</th><th>Number</th><th>Date</th>
+                <th>Des.</th><th>Quantity</th><th>Taxable Value</th><th>Supplementary Duty (If applicable)</th><th>VAT</th><th>Quantity (Unit)</th><th>{V}</th></tr>
+            <tr>{nums.map((x) => <th key={x}>{x}</th>)}</tr>
         </thead>
     );
 }
@@ -319,7 +335,7 @@ export function MushakBook() {
         ...items.filter((i) => i.item_type !== 'service').map((i) => ({ value: i.id, label: `${i.code} - ${i.name}`, sub: i.hs_code }))], [items, is621]);
     const c = me.company;
     const books = d ? (d.all ? d.books : [d]) : [];
-    const title = is621 ? 'Purchase-Sales Register' : is61 ? 'Purchase Register' : 'Sales Register';
+    const title = is621 ? 'Purchase, Sales Accounts Book' : is61 ? 'Purchase Register' : 'Sales Register';
 
     return (
         <>
@@ -328,28 +344,26 @@ export function MushakBook() {
                 <Field label="Item" className="w-80"><SearchSelect options={opts} value={p.item_id} onChange={(v) => setP({ ...p, item_id: v || '' })} placeholder={is621 ? 'Select...' : 'All items'} /></Field>
             </DateRange>
             {is621 && !p.item_id ? <Empty text="Select an item" /> : err ? <div className="text-rose-600">{err}</div> : !d ? <Spinner /> : (
-                <div className="overflow-x-auto"><div className="print-sheet">
-                    <div className="mb-3 grid grid-cols-[1fr_auto_1fr] items-start gap-4">
+                <div className="overflow-x-auto"><div className="print-sheet nbr">
+                    <div className="mb-2 grid grid-cols-[1fr_auto_1fr] items-end gap-4">
                         <div className="text-[12px] leading-snug">
                             <div className="text-[13px] font-bold">{c.name}</div>
-                            <div>{c.address}</div>
+                            <div className="max-w-[260px]">{c.address}</div>
                             <div>BIN : {c.bin}</div>
-                            <div>Date : {dmy(p.from)} To {dmy(p.to)}</div>
+                            {!is621 && <div>Date : {dmy(p.from)} To {dmy(p.to)}</div>}
                         </div>
-                        <div className="text-center">
-                            <div className="font-bold">Government of the People's Republic of Bangladesh</div>
-                            <div className="font-bold">National Board of Revenue</div>
-                            <div className="mt-1 font-bold">{title}</div>
-                            <div className="text-[12px]">{is621
-                                ? 'Applicable for the registered / enlisted person involved in trading'
-                                : is61 ? 'Applicable for the registered / enlisted person involved in product / service processing'
-                                    : 'Applicable for the registered / enlisted person involved in product / service processing'}</div>
-                            <div className="text-[12px]">[{is621 ? 'See clause (a) and (b) of sub-rule (1) of rule 40 and clause (c) of rule 41' : is61 ? 'See clause (a) of sub-rule (1) of rule 40 and clause (a) of rule 41' : 'See clause (b) of sub-rule (1) of rule 40 and clause (b) of rule 41'}]</div>
-                            {!is621 && <div className="mt-1 text-[11px] font-semibold">{is61 ? 'Goods / Services Input Purchase' : 'Goods / Services Production, Supply / Sale'}</div>}
+                        <div className="text-center leading-snug">
+                            <div className="text-[16px] font-bold">Government of the People's Republic of Bangladesh</div>
+                            <div className="text-[16px] font-bold">National Board of Revenue</div>
+                            <div className="mt-1 text-[13px] font-bold">{title}</div>
+                            <div className={`text-[12px] ${is621 ? 'font-bold' : ''}`}>Applicable for the registered / listed person involved in {is621 ? 'trading' : 'product / service processing'}</div>
+                            <div className={`text-[12px] ${is621 ? 'font-bold' : ''}`}>[{is621 ? 'See Clauses (a) and (b) of Sub-Rule (1) of Rule 40 and Clause (c) of Rule 41' : is61 ? 'See Clause (a) of Sub-Rule (1) of Rule 40 and Clause (a) of Rule 41' : 'See Clause (b) of Sub-Rule (1) of Rule 40 and Clause (b) of Rule 41'}]</div>
+                            {is61 && <div className="mt-1 text-[10px] font-bold">Goods/Services input Purchase</div>}
+                            {is621 && <div className="mt-1 text-[12px]">Date : {dmy(p.from)} To {dmy(p.to)}</div>}
                         </div>
-                        <div className="text-right"><span className="inline-block border-2 border-black px-3 py-1 font-bold">MUSHAK-{form}</span></div>
+                        <div className="self-center text-right"><span className="inline-block border border-black px-3 py-1 text-[14px] font-bold">MUSHAK-{form}</span></div>
                     </div>
-                    {is621 ? <Book621 d={d} from={p.from} /> : books.length === 0 ? <Empty text="No movement in this period" /> : <OfficialBook books={books} is61={is61} />}
+                    {is621 ? <Book621 d={d} /> : books.length === 0 ? <Empty text="No movement in this period" /> : <OfficialBook books={books} is61={is61} />}
                     <div className="mt-2 flex justify-between text-[10px] text-slate-500"><span>Printed from SmartVAT365</span><span>Report date: {dmy(today())}</span></div>
                 </div></div>
             )}
