@@ -25,7 +25,7 @@ class VdsService
         $q = Voucher::whereIn('vtype', [Voucher::PAYMENT, Voucher::RECEIPT, Voucher::JOURNAL])
             ->where('status', '!=', 'cancelled')
             ->whereHas('accountLines', fn ($l) => $l->where($c['side'], '>', 0)->whereHas('ledger', fn ($x) => $x->where('system_key', $c['key'])))
-            ->with(['accountLines.ledger:id,name,kind,bin,address,system_key', 'accountLines.against:id,vtype,number,date,total_value,total_sd,total_vat,net_amount'])
+            ->with(['accountLines.ledger:id,name,kind,bin,address,system_key', 'accountLines.against:id,vtype,number,date,supplier_challan_no,supplier_challan_date,total_value,total_sd,total_vat,net_amount'])
             ->orderBy('date')->orderBy('id');
         if (! empty($f['from'])) $q->where('date', '>=', $f['from']);
         if (! empty($f['to'])) $q->where('date', '<=', $f['to']);
@@ -45,6 +45,9 @@ class VdsService
             $bill = $p?->against;
             $d = $deposits[$v->id] ?? null;
             $ce = $certs[$v->id] ?? null;
+            // the other side of the payment: cash / bank paid out (issued) or received (received)
+            $cash = $v->accountLines->first(fn ($l) => $l->ledger->system_key !== $c['key'] && $l->ledger_id !== $p?->ledger_id
+                && (float) $l->{$c['side']} > 0);
 
             return [
                 'voucher_id' => $v->id, 'vtype' => $v->vtype, 'number' => $v->number, 'date' => $v->date->toDateString(), 'status' => $v->status,
@@ -53,6 +56,9 @@ class VdsService
                 'bill_id' => $bill?->id, 'bill_no' => $bill?->number, 'bill_date' => $bill?->date?->toDateString(),
                 'bill_value' => $bill ? round((float) $bill->total_value + (float) $bill->total_sd, 2) : null,
                 'bill_vat' => $bill ? round((float) $bill->total_vat, 2) : null,
+                'bill_challan_no' => $bill?->supplier_challan_no, 'bill_challan_date' => $bill?->supplier_challan_date?->toDateString(),
+                'credit_ledger' => $cash?->ledger->name, 'credit_amount' => $cash ? round((float) $cash->{$c['side']}, 2) : null,
+                'cheque_no' => $v->meta['cheque_no'] ?? null, 'cheque_date' => $v->meta['cheque_date'] ?? null,
                 'vds' => round((float) $vds, 2),
                 'deposit' => $d ? ['id' => $d->challan->id, 'number' => $d->challan->number, 'challan_no' => $d->challan->challan_no,
                     'date' => $d->challan->date->toDateString(), 'status' => $d->challan->status] : null,

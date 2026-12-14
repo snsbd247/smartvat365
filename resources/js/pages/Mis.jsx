@@ -84,6 +84,10 @@ export const MIS = {
         cols: [C('sl', 'SL No.'), D(), C('opening', 'Opening Bal.', 'money'), M('rebate', 'Rebate Amount'), M('payable', 'Payable Amount'), M('at', 'AT'),
             M('increase', 'Increase Adj.'), M('decrease', 'Decrease Adj.'), M('total_payable', 'Total Payable'), M('adj_186', 'Mushak-18.6 Adj.'),
             M('net_payable', 'Net Payable'), M('deposit', 'Treasury Deposit'), M('refund', 'Refund Amount'), C('closing', 'Closing Bal.', 'money')] },
+    'vds-payable': { title: 'Statement of VAT Deduct At Source Payable', menu: 'Statement of VDS Payable', land: true,
+        cols: [D(), V('Voucher No.'), C('party_name', "Supplier's Name"), C('credit_ledger', 'Credit Ledger'), C('cheque_no', 'Cheque No.'), D('cheque_date', 'Cheque Date'),
+            C('bill_challan_no', 'Challan / Bill No.'), D('bill_challan_date', 'Challan / Bill Date'), C('cert_no', 'VDS Certificate No'), D('cert_date', 'VDS Certificate date'),
+            M('bill_value', 'Bill Amount'), M('bill_vat', 'VAT Amount'), M('credit_amount', 'Credit Amount'), M('vds', 'VDS Amount')] },
     'comparative-service': { title: 'Comparative Service Statement', compare: ['qty', 'value', 'sd', 'vat'], land: true },
 };
 
@@ -319,7 +323,9 @@ export default function MisReport() {
         if (!def) return;
         setD(null); setErr('');
         const params = { from: p.from, to: p.to, ...(def.compare ? { prev_from: p.prev_from, prev_to: p.prev_to } : {}), ...(p.item_id ? { item_id: p.item_id } : {}) };
-        api.get(`/mis/${key}`, { params }).then((r) => setD(r.data)).catch((x) => setErr(errorOf(x).message));
+        api.get(`/mis/${key}`, { params }).then((r) => setD(key === 'vds-payable'
+            ? { ...r.data, rows: r.data.rows.map((x) => ({ ...x, bill_challan_no: x.bill_challan_no || x.bill_no, bill_challan_date: x.bill_challan_date || x.bill_date,
+                cert_no: x.certificate?.number, cert_date: x.certificate?.date })) } : r.data)).catch((x) => setErr(errorOf(x).message));
     }, [key, p.from, p.to, p.prev_from, p.prev_to, p.item_id]);
     if (!def) return <Empty text="Unknown report" />;
     const empty = d && (def.noDates ? !(d.declarations?.length || d.items?.length) : d.rows.length === 0);
@@ -363,9 +369,9 @@ export const MIS_MENU = [
     ['Sales', ['local-sales', 'direct-export', 'deemed-export', 'sales-payable', 'comparative-sales']],
     ['Purchase', ['local-purchase', 'import-purchase', 'lc-purchase', 'rebate-adjustment']],
     ['Stock', ['reconciliation', 'group-reconciliation', 'deviation', 'stock-transfer', 'location-stock', 'comparative-production', 'comparative-coefficient', 'coefficient-history']],
-    ['Accounts', ['local-service', 'import-service', 'lc-service', 'vds', 'revenue', 'comparative-service']],
+    ['Accounts', ['local-service', 'import-service', 'lc-service', 'vds-payable', 'revenue', 'comparative-service']],
 ];
-export const misLink = (k) => (k === 'vds' ? ['Statement of VDS Payable', '/vds/register'] : [MIS[k].menu || MIS[k].title, `/mis/${k}`]);
+export const misLink = (k) => [MIS[k].menu || MIS[k].title, `/mis/${k}`];
 
 export function MisIndex() {
     return (

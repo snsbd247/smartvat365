@@ -41,10 +41,10 @@ export const MENU = [
         ['Report', [['Trial Balance', '/reports/trial-balance'], ['Receipt & Payment', '/reports/receipt-payment'], ['Ledger', '/reports/ledger'],
             ['Day Book', '/reports/day-book'], ['Cash Book', '/reports/books/cash'], ['Bank Book', '/reports/books/bank'], ['Group Summary', '/reports/group-summary'],
             ['Cash Flow', '/reports/cash-flow'], ['Profit And Loss', '/reports/profit-loss'], ['Balance Sheet', '/reports/balance-sheet'], ['Fixed Asset Reports', '/fixed-assets'], ['Cost Centers Wise', '/reports/cost-centres'],
-            ['Statement of VDS Payable', '/vds/register'], ['VAT Summary Statement', '/reports/vat-summary']]],
+            ['Statement of VDS Payable', '/mis/vds-payable'], ['VAT Summary Statement', '/reports/vat-summary']]],
         ['Mushak', [['Mushak-6.6', '/vds/certificates'], ['Mushak-9.1', '/vat-return'], ['Mushak-9.3', '/late-submissions'], ['Mushak-9.4', '/return-corrections'],
             ['T.R Form (6)', '/treasury-challans']]],
-        ['MIS', [['Statement of Local Service', '/mis/local-service'], ['Statement of Import Service', '/mis/import-service'], ['Statement of L/C Wise Service', '/mis/lc-service'], ['Statement of VDS Payable', '/vds/register'], ['Revenue Statement', '/mis/revenue'], ['Comparative Service Statement', '/mis/comparative-service']]],
+        ['MIS', [['Statement of Local Service', '/mis/local-service'], ['Statement of Import Service', '/mis/import-service'], ['Statement of L/C Wise Service', '/mis/lc-service'], ['Statement of VDS Payable', '/mis/vds-payable'], ['Revenue Statement', '/mis/revenue'], ['Comparative Service Statement', '/mis/comparative-service']]],
     ] },
     { title: 'Mushak', sections: [
         ['Mushak', [['Mushak-4.3', '/io-declarations'], ['Mushak-4.4', '/disposals'], ['Mushak-4.5', '/fg-damages'], ['Mushak-4.6', '/wastage-settlements'],
@@ -58,7 +58,7 @@ export const MENU = [
         ['Sales', [['Statement of Local Sales', '/mis/local-sales'], ['Statement of Direct Export', '/mis/direct-export'], ['Statement of Deemed Export', '/mis/deemed-export'], ['Statement of Sales Payable', '/mis/sales-payable'], ['Comparative Sales Statement', '/mis/comparative-sales']]],
         ['Purchase', [['Statement of Local Purchase', '/mis/local-purchase'], ['Statement of Import Purchase', '/mis/import-purchase'], ['Statement of L/C Wise Purchase', '/mis/lc-purchase'], ['Statement of Rebate Adjustment', '/mis/rebate-adjustment']]],
         ['Stock', [['Item wise Reconciliation', '/mis/reconciliation'], ['Group Wise Reconciliation', '/mis/group-reconciliation'], ['Item Wise Deviation', '/mis/deviation'], ['Location wise Stock Transfer', '/mis/stock-transfer'], ['Location wise Stock Summary', '/mis/location-stock'], ['Comparative Production Report', '/mis/comparative-production'], ['Comparative Co-efficient Report', '/mis/comparative-coefficient'], ['Co-efficient History Report', '/mis/coefficient-history']]],
-        ['Accounts', [['Statement of Local Service', '/mis/local-service'], ['Statement of Import Service', '/mis/import-service'], ['Statement of L/C Wise Service', '/mis/lc-service'], ['Statement of VDS Payable', '/vds/register'], ['Revenue Statement', '/mis/revenue'], ['Comparative Service Statement', '/mis/comparative-service']]],
+        ['Accounts', [['Statement of Local Service', '/mis/local-service'], ['Statement of Import Service', '/mis/import-service'], ['Statement of L/C Wise Service', '/mis/lc-service'], ['Statement of VDS Payable', '/mis/vds-payable'], ['Revenue Statement', '/mis/revenue'], ['Comparative Service Statement', '/mis/comparative-service']]],
     ] },
     { title: 'Tools', sections: [
         ['Tools', [['Edit Company', '/settings/company'], ['User Management', '/settings/users', 'admin'], ['Financial Years', '/settings/years', 'admin'],

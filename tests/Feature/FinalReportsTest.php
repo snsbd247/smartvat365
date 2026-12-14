@@ -68,7 +68,7 @@ class FinalReportsTest extends VatTestCase
         $this->assertEquals(2, $fg['sales']);
         foreach (['direct-export', 'deemed-export', 'import-purchase', 'lc-purchase', 'rebate-adjustment', 'comparative-purchase', 'group-reconciliation', 'deviation',
             'stock-transfer', 'location-stock', 'negative-stock', 'comparative-production', 'coefficient-history', 'comparative-coefficient', 'consumption-history',
-            'local-service', 'import-service', 'lc-service', 'comparative-service'] as $k) {
+            'local-service', 'import-service', 'lc-service', 'vds-payable', 'comparative-service'] as $k) {
             $this->getJson("/api/mis/{$k}?{$q}")->assertOk()->assertJsonStructure(['rows']);
         }
         $loc = collect($this->getJson("/api/mis/location-stock?{$q}")->json('rows'))->firstWhere('id', $this->ids['fg']);

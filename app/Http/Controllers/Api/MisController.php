@@ -65,6 +65,8 @@ class MisController extends Controller
             isset(self::COMPARATIVE[$key]) => $this->comparative($key, $r, $from, $to),
             $key === 'comparative-production' => $this->comparativeProduction($r, $from, $to),
             $key === 'revenue' => $this->revenue($from, $to),
+            $key === 'vds-payable' => ['rows' => \App\Services\VdsService::register('issued', ['from' => $from, 'to' => $to])
+                ->filter(fn ($x) => $x['status'] === 'approved')->values()],
             $key === 'reconciliation' => $this->reconciliation($from, $to, false),
             $key === 'group-reconciliation' => $this->reconciliation($from, $to, true),
             $key === 'deviation' => $this->deviation($from, $to),
