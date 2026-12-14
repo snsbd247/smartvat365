@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.42.0] - 2026-12-14
+### Added
+Mushak-6.10, 7.1 and 9.3 in the layout published by NBR (VAT and SD Rules, 2016). Mushak-7.1 now lists the imports with SD and the exports the adjustment is claimed for (rule 45), with a warning after six months. Mushak-9.3 has its four parts with boxed BIN and dates. Mushak-6.10 shows the National ID when a party has no BIN. Export sales label the reference as Bill of Export No.
+
 ## [0.41.0] - 2026-12-14
 ### Added
 Mushak-9.1 body, 4.3, 10.1, TR-6 and Chak-Ka / Kha / 1 / 2 in the government layout. Chak-Ka lists Mushak-6.5 transfers, Chak-Kha supplies with VAT and SD, Chak-1 input stock and Chak-2 goods stock (they replace the earlier branch summaries). Mushak-7.1 has the government heading. Registers: goods produced and sold on the same date now leave stock at their production cost. Print: right border of full-width tables no longer cut.

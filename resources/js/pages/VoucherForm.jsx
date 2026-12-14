@@ -263,7 +263,7 @@ function VoucherForm() {
                         </select>
                     </Field>
                 )}
-                <Field label="Reference"><input className="input" value={h.reference || ''} onChange={(e) => set('reference', e.target.value)} /></Field>
+                <Field label={slug === 'sales' && ['export', 'deemed_export'].includes(h.supply_type) ? 'Bill of Export No' : 'Reference'}><input className="input" value={h.reference || ''} onChange={(e) => set('reference', e.target.value)} /></Field>
             </div>
 
             <div className="card mb-3 overflow-x-auto">

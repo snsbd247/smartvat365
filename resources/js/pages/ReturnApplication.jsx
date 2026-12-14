@@ -167,6 +167,43 @@ export function ReturnAppForm({ form }) {
     );
 }
 
+/** One boxed character per cell, as the forms ask for the BIN and the dates. */
+const Boxes = ({ v }) => <div className="my-1 flex">{v.split('').map((ch, i) => <span key={i} className={`h-6 w-6 border border-black pt-0.5 text-center ${i ? 'border-l-0' : ''}`}>{ch}</span>)}</div>;
+const Decision = ({ x }) => (x.approval_date ? <div className="no-print mb-3 rounded-md bg-slate-100 px-4 py-2 text-sm">{x.status === 'rejected' ? 'Rejected' : 'Approved'} by the VAT office{x.approval_no ? `, ref ${x.approval_no}` : ''}, on {dmy(x.approval_date)}{x.remarks ? ` - ${x.remarks}` : ''}</div> : null);
+
+/** Mushak-9.3 in the layout of the VAT and SD Rules, 2016. */
+function Print93({ x, co }) {
+    const H = ({ children, grey }) => <div className={`border border-black py-1 text-center text-[12px] font-bold ${grey ? 'border-y-0 bg-[#d9d9d9]' : 'mt-6 border-b-0 bg-[#fbd5b5]'}`}>{children}</div>;
+    const row = (k, v) => <tr key={k} className="[&>td]:!py-1.5"><td className="w-[42%]"><b>{k}</b></td><td className="w-6 text-center"><b>:</b></td><td>{v}</td></tr>;
+    return (
+        <>
+            <Decision x={x} />
+            <div className="overflow-x-auto"><div className="print-sheet portrait nbr">
+                <NbrHead form="9.3" small title="Application for Late Submission of Return" sub="[See sub-rule (1) of Rule 48]" />
+                <H>Part-1: Taxpayer's Information</H>
+                <table className="grid-tbl"><tbody>{row('(1) Name of Taxpayer', co.name)}{row('(2) Business Identification Number (BIN)', <Boxes v={co.bin || ' '.repeat(9)} />)}</tbody></table>
+                <H>Part-2: Return Submission Data</H>
+                <table className="grid-tbl"><tbody>{row('(1) Tax Period (Month/Quarter / Year)', `${MONTHS[x.period_month - 1]} / ${x.period_year}`)}{row('(2) Date of Submission', <Boxes v={dmy(x.date)} />)}</tbody></table>
+                <H>Part-3: Information on Late Submission</H>
+                <table className="grid-tbl"><tbody>
+                    <tr><td className="w-[45%]"><b>Proposed Date of Submission</b></td><td><Boxes v={dmy(x.proposed_date)} /></td></tr>
+                    <tr className="h-16"><td><b>Reason for Late Submission</b></td><td className="whitespace-pre-line">{x.reason}</td></tr>
+                </tbody></table>
+                <H grey>Part-4: Declaration</H>
+                <table className="grid-tbl"><tbody>
+                    <tr><td colSpan="3"><div className="py-1">I declare that the information given in this application is complete, true and accurate in all respects.</div></td></tr>
+                    <tr><td className="w-[33%]">Name</td><td colSpan="2">{co.authorized_person}</td></tr>
+                    <tr><td>Designation</td><td className="w-[35%]">{co.authorized_designation}</td><td rowSpan="4"></td></tr>
+                    <tr><td>Date</td><td>{dmy(x.date)}</td></tr>
+                    <tr><td>Mobile Number</td><td>{co.phone}</td></tr>
+                    <tr><td>Email</td><td>{co.email}</td></tr>
+                    <tr><td colSpan="2" style={{ border: 0 }}></td><td className="text-center">Signature</td></tr>
+                </tbody></table>
+            </div></div>
+        </>
+    );
+}
+
 /** Mushak-9.4 in the NBR layout: taxpayer, return, corrections and declaration parts. */
 function Print94({ x, co }) {
     const H = ({ children }) => <div className="mt-6 mb-3 text-center text-[12px] font-bold">{children}</div>;
@@ -175,7 +212,7 @@ function Print94({ x, co }) {
     );
     return (
         <>
-            {x.approval_date && <div className="no-print mb-3 rounded-md bg-slate-100 px-4 py-2 text-sm">{x.status === 'rejected' ? 'Rejected' : 'Approved'} by the VAT office{x.approval_no ? `, ref ${x.approval_no}` : ''}, on {dmy(x.approval_date)}{x.remarks ? ` - ${x.remarks}` : ''}</div>}
+            <Decision x={x} />
             <div className="overflow-x-auto"><div className="print-sheet portrait nbr">
                 <NbrHead form="9.4" upper small title="Application For Corrected Return" sub="[See Rule 49(2)]" />
                 <H>Part - 1: TAXPAYER'S INFORMATION</H>
@@ -235,32 +272,7 @@ export function ReturnAppView({ form }) {
                 {!['approved', 'cancelled'].includes(x.status) && can('manager') && <button className="btn-danger" onClick={() => act('cancel')}>Cancel</button>}
                 <button className="btn-primary" onClick={() => window.print()}>Print</button>
             </PageHeader>
-            {x.form === '9.4' ? <Print94 x={x} co={co} /> : (
-            <div className="overflow-x-auto"><div className="print-sheet portrait nbr">
-                <NbrHead form={x.form} upper small title={F.print} />
-                <div className="mb-3 text-right">No: <b>{x.number}</b> · Date: {dmy(x.date)}</div>
-                <table className="grid-tbl mb-3">
-                    <tbody>
-                        <tr><td className="w-1/3">Name of the registered person</td><td><b>{co.name}</b></td></tr>
-                        <tr><td>BIN</td><td><b>{co.bin}</b></td></tr>
-                        <tr><td>Address</td><td>{co.address}</td></tr>
-                        <tr><td>Tax period</td><td>{period(x)}</td></tr>
-                        <tr><td>Due date of the return</td><td>{dmy(x.due_date)}</td></tr>
-                        <tr><td>Proposed date of submission</td><td>{dmy(x.proposed_date)}</td></tr>
-                        <tr><td>Reason for late submission</td><td className="whitespace-pre-line">{x.reason}</td></tr>
-                    </tbody>
-                </table>
-                {x.approval_date && <div>{x.status === 'rejected' ? 'Rejected' : 'Approved'} by the VAT office{x.approval_no ? `, ref ${x.approval_no}` : ''}, on {dmy(x.approval_date)}{x.remarks ? ` - ${x.remarks}` : ''}</div>}
-                <div className="mt-3 text-xs">I declare that the information given above is true and complete.</div>
-                <div className="mt-10 flex items-end justify-between">
-                    <div className="text-xs">
-                        <div>Name: {co.authorized_person}</div>
-                        <div>Designation: {co.authorized_designation}</div>
-                    </div>
-                    <div className="w-56 border-t border-black pt-1 text-center text-xs">Signature &amp; Seal</div>
-                </div>
-            </div></div>
-            )}
+            {x.form === '9.4' ? <Print94 x={x} co={co} /> : <Print93 x={x} co={co} />}
             {ask && (
                 <Modal title="VAT office decision" onClose={() => setAsk(null)}>
                     <div className="grid gap-3">

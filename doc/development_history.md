@@ -159,6 +159,9 @@ Only the print layout changed, the figures come from the same report data. Musha
 ## Phase 41 - Remaining government forms (2026-12-14)
 Matched the remaining official forms with the government layout: 9.1 parts 1-12, 4.3 with its two sub-forms, TR-6 (landscape, List of Company & VAT page), 10.1 (four parts, blank) and the four Chak statements with new data from transfers, invoices and the stock books. No layout source was available for 7.1, 9.3 and 6.10 bodies, so only their headings follow the government style.
 
+## Phase 42 - Forms 6.10, 7.1 and 9.3 from the gazette (2026-12-14)
+Layout source: nbr.gov.bd (Mushak_6.10_.pdf, VATR2016.pdf pages 102, 103 and 119, and the Authentic English Text of the Rules, 2025). The earlier 7.1 listed local purchases with SD, which rule 45 does not cover: /api/reports/sd-inputs was replaced by /api/reports/mushak-7-1. Rule 55 no longer names form 10.1 since 11 June 2020 (SRO 142/2020); the blank form is kept.
+
 ## Test approach
 - Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
 - Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.

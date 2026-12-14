@@ -34,7 +34,11 @@ class ChakFormTest extends VatTestCase
         $this->getJson("/api/reports/chak/kha?{$q}&branch_id={$this->ids['branch']}")->assertJsonCount(0, 'rows');
         $this->getJson("/api/reports/chak/9?{$q}")->assertNotFound();
 
-        $this->getJson('/api/reports/sd-inputs?from='.$this->date())->assertJsonCount(1)->assertJsonPath('0.id', $p);
+        // Mushak-7.1 takes the SD paid on imports only, not on this local purchase
+        $this->getJson("/api/reports/mushak-7-1?{$q}")->assertOk()->assertJsonCount(0, 'imports')->assertJsonCount(0, 'exports');
+        \App\Models\Voucher::whereKey($p)->update(['vtype' => 'IMPORT']);
+        $this->getJson("/api/reports/mushak-7-1?{$q}")->assertJsonCount(1, 'imports')->assertJsonPath('imports.0.bill_no', 'SD-1')
+            ->assertJsonPath('imports.0.sd', 2000)->assertJsonPath('imports.0.lines.0.qty', 10);
     }
 
 
@@ -60,6 +64,8 @@ class ChakFormTest extends VatTestCase
         $this->assertEquals(['qty' => 120, 'value' => 6000], $c['total']);
         $this->assertEquals(['qty' => 70, 'value' => 3500], $c['used']);
         $this->assertEquals(['qty' => 50, 'value' => 2500], $c['closing']);
+
+        $this->getJson("/api/reports/mushak-7-1?{$q}")->assertOk()->assertJsonCount(1, 'exports')->assertJsonPath('exports.0.lines.0.qty', 2);
 
         $c = $this->getJson("/api/reports/chak/2?{$q}")->assertOk()->assertJsonCount(1, 'rows')->json('rows.0.cols');
         $this->assertEquals(['qty' => 10, 'value' => 3500], $c['production']);

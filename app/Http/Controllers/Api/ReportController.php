@@ -706,14 +706,14 @@ class ReportController extends Controller
         $pick = fn (array $types) => Voucher::whereIn('vtype', $types)->where('status', 'approved')
             ->whereBetween('date', [$from, $to])->where('net_amount', '>', $limit)
             ->orderBy('date')->orderBy('id')
-            ->get(['id', 'vtype', 'number', 'date', 'party_name', 'party_bin', 'party_address', 'supplier_challan_no', 'supplier_challan_date',
+            ->get(['id', 'vtype', 'number', 'date', 'party_name', 'party_bin', 'party_nid', 'party_address', 'supplier_challan_no', 'supplier_challan_date',
                 'total_value', 'total_sd', 'total_vat', 'net_amount'])
             ->map(fn ($v) => [
                 'voucher_id' => $v->id, 'vtype' => $v->vtype, 'number' => $v->number,
                 // a purchase is identified by the seller's own invoice / challan number
                 'invoice_no' => $v->vtype === Voucher::SALES ? $v->number : ($v->supplier_challan_no ?: $v->number),
                 'invoice_date' => ($v->vtype === Voucher::SALES ? $v->date : ($v->supplier_challan_date ?? $v->date))->toDateString(),
-                'party_name' => $v->party_name, 'party_bin' => $v->party_bin, 'party_address' => $v->party_address,
+                'party_name' => $v->party_name, 'party_bin' => $v->party_bin ?: $v->party_nid, 'party_address' => $v->party_address,
                 'value' => (float) $v->total_value + (float) $v->total_sd, 'vat' => (float) $v->total_vat, 'total' => (float) $v->net_amount,
             ])->values();
 
@@ -866,13 +866,24 @@ class ReportController extends Controller
         return ['item_id' => $b['item']->id, 'item' => $b['item']->name, 'unit' => $b['item']->unit?->name, 'cols' => $cols, 'other_qty' => round($other, 3)];
     }
 
-    /** Purchases / imports of a period that paid supplementary duty, for the Mushak-7.1 SD adjustment application. */
-    public function sdInputs(Request $r)
+    /** Mushak-7.1 (rule 45): imports on which supplementary duty was paid and the exports the adjustment is claimed for. */
+    public function mushak71(Request $r)
     {
-        $from = $r->validate(['from' => 'nullable|date'])['from'] ?? now()->startOfMonth()->toDateString();
+        [$from, $to] = $this->range($r);
+        $pick = fn ($q) => $q->where('status', 'approved')->whereBetween('date', [$from, $to])->orderBy('date')->orderBy('id')->with('lines.item.unit')->get()
+            ->map(fn ($v) => [
+                'id' => $v->id, 'vtype' => $v->vtype, 'number' => $v->number, 'party_name' => $v->party_name,
+                // an import is known by its Bill of Entry, an export by the Bill of Export number kept in the reference
+                'bill_no' => ($v->vtype === Voucher::SALES ? $v->reference : $v->supplier_challan_no) ?: $v->number,
+                'bill_date' => ($v->vtype === Voucher::SALES ? $v->date : ($v->supplier_challan_date ?? $v->date))->toDateString(),
+                'sd' => (float) $v->total_sd,
+                'lines' => $v->lines->filter(fn ($l) => $v->vtype === Voucher::SALES || $l->sd_amount > 0)->map(fn ($l) => [
+                    'id' => $l->id, 'hs_code' => $l->item?->hs_code, 'item' => $l->item?->name ?: $l->description,
+                    'qty' => (float) $l->qty, 'unit' => $l->item?->unit?->name, 'sd' => (float) $l->sd_amount])->values(),
+            ])->values();
 
-        return Voucher::whereIn('vtype', [Voucher::PURCHASE, Voucher::IMPORT])->where('status', 'approved')
-            ->where('date', '>=', $from)->where('total_sd', '>', 0)->orderBy('date')->orderBy('id')
-            ->get(['id', 'vtype', 'number', 'date', 'party_name', 'supplier_challan_no', 'supplier_challan_date', 'total_value', 'total_sd']);
+        return ['from' => $from, 'to' => $to,
+            'imports' => $pick(Voucher::where('vtype', Voucher::IMPORT)->where('total_sd', '>', 0)),
+            'exports' => $pick(Voucher::where('vtype', Voucher::SALES)->whereIn('supply_type', ['export', 'deemed_export']))];
     }
 }

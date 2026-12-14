@@ -108,7 +108,7 @@ Route::prefix('api')->middleware(\App\Http\Middleware\AuditTrail::class)->group(
         Route::get('reports/outstanding', [ReportController::class, 'outstanding']);
         Route::get('reports/mushak-6-10', [ReportController::class, 'mushak610']);
         Route::get('reports/chak/{form}', [ReportController::class, 'chak']);
-        Route::get('reports/sd-inputs', [ReportController::class, 'sdInputs']);
+        Route::get('reports/mushak-7-1', [ReportController::class, 'mushak71']);
         Route::get('io-declarations', [IoDeclarationController::class, 'index']);
         Route::get('io-declarations/current', [IoDeclarationController::class, 'current']);
         Route::get('io-declarations/{id}', [IoDeclarationController::class, 'show'])->whereNumber('id');

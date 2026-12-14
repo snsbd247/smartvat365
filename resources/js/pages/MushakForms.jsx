@@ -149,73 +149,87 @@ export function ChakForm() {
     );
 }
 
-/* ---------------- Mushak-7.1: application for adjustment of supplementary duty ---------------- */
+/* ---------------- Mushak-7.1 (rule 45): adjustment of the SD paid on imported inputs of exported goods ---------------- */
+const monthsBefore = (d, n) => { const x = new Date(`${d}T12:00:00`); x.setMonth(x.getMonth() - n); return x.toLocaleDateString('en-CA'); };
+
 export function Mushak71() {
     const { me } = useAuth();
     const c = me.company || {};
-    const [from, setFrom] = useState(monthStart());
-    const [list] = useGet('/reports/sd-inputs', { from });
-    const [id, setId] = useState('');
-    const [v, setV] = useState(null);
-    useEffect(() => { setId(''); }, [from]);
-    useEffect(() => {
-        setV(null);
-        const x = list?.find((l) => String(l.id) === String(id));
-        if (x) api.get(`/vouchers/${VTYPE_SLUG[x.vtype]}/${x.id}`).then((r) => setV(r.data));
-    }, [id]);
-    const lines = (v?.lines || []).filter((l) => +l.sd_amount > 0);
-    const imp = v?.vtype === 'IMPORT';
+    const [p, setP] = useState({ from: monthsBefore(today(), 6), to: today() });
+    const [d, err] = useGet('/reports/mushak-7-1', p);
+    const [f, setF] = useState({ date: today(), imports: [], exports: [], amount: '' });
+    useEffect(() => { setF((x) => ({ ...x, imports: [], exports: [], amount: '' })); }, [p.from, p.to]);
+    const toggle = (k, id) => setF((x) => ({ ...x, amount: k === 'imports' ? '' : x.amount, [k]: x[k].includes(id) ? x[k].filter((i) => i !== id) : [...x[k], id] }));
+    const imports = (d?.imports || []).filter((v) => f.imports.includes(v.id));
+    const exports = (d?.exports || []).filter((v) => f.exports.includes(v.id));
+    const paid = imports.reduce((a, v) => a + v.sd, 0);
+    const claim = f.amount === '' ? paid : Number(f.amount);
+    const exportDates = exports.map((v) => v.bill_date).sort();
+    const late = exportDates[0] && exportDates[0] < monthsBefore(f.date || today(), 6);
+    const Pick = ({ k, title, none }) => (
+        <div className="card p-3">
+            <div className="mb-2 font-semibold">{title}</div>
+            {(d?.[k] || []).length === 0 && <div className="text-sm text-slate-500">{none}</div>}
+            {(d?.[k] || []).map((v) => (
+                <label key={v.id} className="flex items-center gap-2 py-1 text-sm">
+                    <input type="checkbox" checked={f[k].includes(v.id)} onChange={() => toggle(k, v.id)} />
+                    <span>{v.bill_no} · {dmy(v.bill_date)} · {v.party_name}{k === 'imports' ? ` · SD ${money(v.sd)}` : ''}</span>
+                </label>
+            ))}
+        </div>
+    );
+    const Goods = ({ bills, head, min }) => {
+        const rows = bills.flatMap((v) => v.lines.map((l) => ({ ...l, bill: `${v.bill_no}, ${dmy(v.bill_date)}` })));
+        return (
+            <>
+                <tr><th>{head} Number and Date</th><th>HS Code</th><th>Description of Goods</th><th>Quantity</th></tr>
+                {rows.map((l) => <tr key={l.id}><td>{l.bill}</td><td>{l.hs_code}</td><td>{l.item}</td><td className="text-right">{qty(l.qty)} {l.unit}</td></tr>)}
+                {Array.from({ length: Math.max(0, min - rows.length) }, (_, i) => <tr key={`b${i}`} className="h-6"><td></td><td></td><td></td><td></td></tr>)}
+            </>
+        );
+    };
+    const Cols = () => <colgroup>{[22, 14, 42, 22].map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}</colgroup>;
     return (
         <>
-            <PageHeader title="Mushak-7.1" subtitle="Application for adjustment of supplementary duty paid on inputs">{v && <PrintBtn />}</PageHeader>
-            <div className="no-print card mb-4 flex flex-wrap items-end gap-3 p-3">
-                <Field label="From Date"><input type="date" className="input" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-                <Field label="Voucher No (purchase / import with SD)">
-                    <select className="input min-w-72" value={id} onChange={(e) => setId(e.target.value)}>
-                        <option value="">— select —</option>
-                        {(list || []).map((l) => <option key={l.id} value={l.id}>{l.number} · {dmy(l.date)} · {l.party_name} · SD {money(l.total_sd)}</option>)}
-                    </select>
-                </Field>
-                {list && list.length === 0 && <span className="text-sm text-slate-500">No approved purchase or import with SD from this date.</span>}
-            </div>
-            {id && !v && <Spinner />}
-            {v && (
+            <PageHeader title="Mushak-7.1" subtitle="Application for adjustment of the supplementary duty paid on imported inputs of exported goods">{d && <PrintBtn />}</PageHeader>
+            <DateRange from={p.from} to={p.to} onChange={(x) => setP({ ...p, ...x })}>
+                <Field label="Application Date"><input type="date" className="input" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
+                <Field label="SD to be Adjusted (Tk)"><input type="number" min="0" step="0.01" className="input w-40" value={f.amount} placeholder={money(paid)} onChange={(e) => setF({ ...f, amount: e.target.value })} /></Field>
+            </DateRange>
+            {err ? <div className="text-rose-600">{err}</div> : !d ? <Spinner /> : (<>
+                <div className="no-print mb-4 grid gap-4 md:grid-cols-2">
+                    {Pick({ k: 'imports', title: 'Imports with supplementary duty', none: 'No approved import with SD in these dates.' })}
+                    {Pick({ k: 'exports', title: 'Exports', none: 'No approved export sale in these dates.' })}
+                </div>
+                {claim > paid + 0.005 && <div className="no-print mb-3 text-sm text-rose-600">The amount to be adjusted is more than the SD paid on the selected imports ({money(paid)}).</div>}
+                {late && <div className="no-print mb-3 text-sm text-amber-700">An export is more than six months before the application date. Rule 45 then needs the approval of the divisional officer.</div>}
                 <div className="overflow-x-auto"><div className="print-sheet portrait nbr">
-                    <NbrHead form="7.1" seal={false} small title="Application for Adjustment of Supplementary Duty" sub="[See section 62 and rule 45(1)]" />
-                    <div className="mb-3">To<br />The Divisional Officer / Commissioner,<br />Customs, Excise and VAT ............................................</div>
-                    <table className="grid-tbl mb-3">
-                        <tbody>
-                            <tr><td className="w-1/3">Name of the registered person</td><td>{c.name}</td></tr>
-                            <tr><td>BIN</td><td>{c.bin}</td></tr>
-                            <tr><td>Address</td><td>{c.address}</td></tr>
-                            <tr><td>{imp ? 'Bill of Entry No and Date' : 'Supplier\'s Tax Invoice (Mushak-6.3) No and Date'}</td><td>{v.supplier_challan_no} · {dmy(v.supplier_challan_date || v.date)}</td></tr>
-                            <tr><td>{imp ? 'Customs House / Exporter' : 'Supplier Name and BIN'}</td><td>{v.party_name}{v.party_bin ? ` · ${v.party_bin}` : ''}</td></tr>
-                            <tr><td>Our purchase voucher</td><td>{v.number} · {dmy(v.date)}</td></tr>
-                        </tbody>
-                    </table>
-                    <div className="mb-1 font-semibold">Particulars of inputs on which supplementary duty was paid</div>
-                    <table className="grid-tbl">
-                        <thead><tr><th className="w-8">SL</th><th>Description of Input</th><th>HS Code</th><th>Quantity</th><th>Value (Tk)</th><th>SD Rate %</th><th>SD Paid (Tk)</th><th>SD Claimed for Adjustment (Tk)</th></tr>
-                            <tr className="text-[10px]">{[1, 2, 3, 4, 5, 6, 7, 8].map((n) => <th key={n}>({n})</th>)}</tr></thead>
-                        <tbody>
-                            {lines.map((l, i) => (
-                                <tr key={l.id}><td className="text-center">{i + 1}</td><td>{l.item?.name}</td><td>{l.item?.hs_code}</td><td className="text-right">{qty(l.qty)} {l.item?.unit?.name}</td>
-                                    <td className="text-right">{money(l.base_amount)}</td><td className="text-right">{+l.sd_rate}</td><td className="text-right">{money(l.sd_amount)}</td><td className="text-right">{money(l.sd_amount)}</td></tr>
-                            ))}
-                            <tr className="font-semibold"><td colSpan="6" className="text-right">Total</td><td className="text-right">{money(v.total_sd)}</td><td className="text-right">{money(v.total_sd)}</td></tr>
-                        </tbody>
-                    </table>
-                    <p className="mt-3 text-justify">
-                        The supplementary duty shown above was paid on inputs used in the production of goods on which supplementary duty is payable at the time of supply.
-                        I request that it be allowed as an adjustment against the supplementary duty payable in the return for the tax period of ........................ .
-                        I declare that the information given in this application is true and correct and that the same duty has not been adjusted or refunded before.
-                    </p>
-                    <div className="mt-10 grid grid-cols-2 gap-8 text-xs">
-                        <div>Date: ....................</div>
-                        <div className="text-center"><div className="border-t border-black pt-1">Signature of the authorised person</div><div className="mt-1 text-left">Name:<br />Designation:<br />NID / Mobile:</div></div>
+                    <NbrHead form="7.1" small title="Application for Adjustment of Supplementary Duty" sub="[See sub-rule (1) of Rule 45]" />
+                    <div className="mt-6 mb-4 text-[12px] leading-6">
+                        <div>Name of the applicant : {c.name}</div><div>BIN of the applicant : {c.bin}</div><div>Address of the applicant : {c.address}</div>
+                        <div className="mt-2">Date of application : {dmy(f.date)}</div><div>Date of export of goods : {[...new Set(exportDates)].map(dmy).join(', ')}</div>
+                    </div>
+                    <table className="grid-tbl"><tbody>
+                        <tr className="h-16"><td className="w-[37%] !text-center">Amount of supplementary duty to be adjusted (in Taka) :<div className="mt-1 font-bold">{imports.length ? money(claim) : ''}</div></td>
+                            <td className="!text-center">Amount of supplementary duty paid at import stage on the exported goods (in Taka) :<div className="mt-1 font-bold">{imports.length ? money(paid) : ''}</div></td></tr>
+                    </tbody></table>
+                    <table className="grid-tbl !border-t-0"><Cols /><tbody>
+                        <tr><td colSpan="4" style={{ borderTop: 0 }}>Description of imported goods :</td></tr>
+                        {Goods({ bills: imports, head: 'Bill of Entry', min: 3 })}
+                        <tr><td colSpan="2"><div className="leading-6">Import documents<br />Attachments</div></td><td colSpan="2"><div className="leading-6">1. Bill of entry with release order<br />2. Invoice and packing list certified by a customs officer<br />3. Bill of lading / airway bill / postal document</div></td></tr>
+                    </tbody></table>
+                    <table className="grid-tbl mt-5"><Cols /><tbody>
+                        <tr><td colSpan="4">Description of exported goods :</td></tr>
+                        {Goods({ bills: exports, head: 'Bill of Export', min: 4 })}
+                        <tr><td colSpan="2"><div className="leading-6">Export documents<br />Attachments</div></td><td colSpan="2"><div className="leading-6">1. Bill of export;<br />2. Bill of lading or airway bill or truck receipt (where applicable); and<br />3. Proceeds Realization Certificate (PRC) of foreign exchange.</div></td></tr>
+                    </tbody></table>
+                    <div className="mt-5 break-inside-avoid border border-black p-2 text-[12px]">
+                        <div>I declare that the information given in this application is complete, true and accurate in all respects.</div>
+                        <div className="mt-5 flex justify-between leading-6"><div>Date : ..................</div>
+                            <div className="w-64">Signature of the applicant<div>Name : {c.authorized_person}</div><div>Designation : {c.authorized_designation}</div></div></div>
                     </div>
                 </div></div>
-            )}
+            </>)}
         </>
     );
 }

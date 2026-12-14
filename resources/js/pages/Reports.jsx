@@ -743,7 +743,7 @@ export function Mushak610() {
             <table className="grid-tbl">
                 <thead>
                     <tr><th rowSpan="2" className="w-8">SL No</th><th colSpan="6">{head}</th></tr>
-                    <tr><th>Challan / Invoice No</th><th>Date of Issue</th><th>Value</th><th>Name of {who}</th><th>Address of {who}</th><th>BIN / National ID No of {who}</th></tr>
+                    <tr><th>Challan / Invoice No</th><th>Date of Issue</th><th>Value</th><th>Name of {who}</th><th>Address of {who}</th><th>BIN / National ID No of {who} *</th></tr>
                     <tr className="text-[10px]">{[1, 2, 3, 4, 5, 6, 7].map((n) => <th key={n}>{n}</th>)}</tr>
                 </thead>
                 <tbody>
@@ -771,14 +771,14 @@ export function Mushak610() {
             {err ? <div className="text-rose-600">{err}</div> : !d ? <Spinner /> : (
                 <div className="overflow-x-auto"><div className="print-sheet portrait nbr">
                     <NbrHead form="6.10" small title={`Invoice data for purchase / sales valued more than Taka ${money(d.threshold).replace('.00', '')}`}
-                        sub={<><div>[See clause (1) of rule 42]</div><div>{dmy(d.from)} To {dmy(d.to)}</div></>} />
+                        sub={<><div>[See sub-rule (1) of rule 42]</div><div>{dmy(d.from)} To {dmy(d.to)}</div></>} />
                     <div className="mb-2 flex justify-between text-[12px]"><span>Name of Registered / Enlisted Person : <b>{c.name}</b></span><span>BIN : <b>{c.bin}</b></span></div>
                     <Part title="PART A: Purchase Information" head="Purchase" who="Seller" rows={d.purchases} />
                     <Part title="PART B: Sales Information" head="Sales" who="Purchaser" rows={d.sales} />
-                    <div className="mt-10 flex items-end justify-between text-xs leading-6">
-                        <div><div>Name of Organization Officer-in-charge : {c.authorized_person}</div><div>Designation : {c.authorized_designation}</div><div>Signature :</div></div>
-                        <div className="w-56 border-t border-black pt-1 text-center">Seal</div>
+                    <div className="mt-8 text-[12px] leading-8">
+                        <div>Signature of the responsible person :</div><div>Name : {c.authorized_person}</div><div>Date :</div>
                     </div>
+                    <p className="mt-4 text-justify text-[10px] font-bold">* Where goods / services are purchased from or sold to an unregistered person, the full name, address and National ID number of that person must be given in the relevant columns.</p>
                 </div></div>
             )}
         </>
