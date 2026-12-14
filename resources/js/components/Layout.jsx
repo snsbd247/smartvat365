@@ -1,92 +1,68 @@
 import { useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 
+/** Modules, each split into Master / Transaction / Report / Mushak like a VAT office's own registers. */
 export const MENU = [
     { title: 'Dashboard', to: '/' },
-    { title: 'Sales', items: [
-        ['Customers', '/masters/customers'],
-        ['Sales Order', '/sales-orders'],
-        ['Price Levels', '/masters/price-levels'],
-        ['Sales Price List', '/sales-prices'],
-        ['Sales Invoice (6.3)', '/vouchers/sales'],
-        ['POS Sale', '/pos'],
-        ['POS Sales List', '/pos/sales'],
-        ['Credit Note (6.7)', '/vouchers/credit-note'],
+    { title: 'Sales', sections: [
+        ['Master', [['Customers', '/masters/customers'], ['Price Level', '/masters/price-levels'], ['Sales Price', '/sales-prices']]],
+        ['Transaction', [['Sales Order', '/sales-orders'], ['Sales Invoice (6.3)', '/vouchers/sales'], ['Sales Invoice POS', '/pos'],
+            ['Credit Note (6.7)', '/vouchers/credit-note']]],
+        ['Report', [['Receivables', '/reports/outstanding/customer'], ['POS Sales', '/pos/sales'], ['Sales Price List', '/sales-prices']]],
+        ['Mushak', [['Mushak-6.2', '/reports/mushak/6.2'], ['Mushak-6.2.1', '/reports/mushak/6.2.1'], ['Mushak-6.3', '/vouchers/sales'],
+            ['Mushak-6.7', '/vouchers/credit-note'], ['Mushak-6.10', '/reports/mushak-6.10']]],
     ] },
-    { title: 'Purchase', items: [
-        ['Suppliers', '/masters/suppliers'],
-        ['Local Purchase', '/vouchers/purchase'],
-        ['Import Purchase', '/vouchers/import'],
-        ['Debit Note (6.8)', '/vouchers/debit-note'],
-        ['Custom Houses', '/masters/custom-houses'],
+    { title: 'Purchase', sections: [
+        ['Master', [['Suppliers', '/masters/suppliers'], ['Customs House', '/masters/custom-houses']]],
+        ['Transaction', [['Local Purchase', '/vouchers/purchase'], ['Import Purchase', '/vouchers/import'], ['Debit Note (6.8)', '/vouchers/debit-note']]],
+        ['Report', [['Payables', '/reports/outstanding/supplier']]],
+        ['Mushak', [['Mushak-6.1', '/reports/mushak/6.1'], ['Mushak-6.2.1', '/reports/mushak/6.2.1'], ['Mushak-6.8', '/vouchers/debit-note'],
+            ['Mushak-6.10', '/reports/mushak-6.10']]],
     ] },
-    { title: 'Stock', items: [
-        ['Stock Items', '/masters/items'],
-        ['Stock Groups', '/masters/item-groups'],
-        ['Units', '/masters/units'],
-        ['Stock Transfer (6.5)', '/stock-transfers'],
-        ['Contract Manufacturing (6.4)', '/contract-challans'],
-        ['Batches', '/masters/batches'],
-        ['Batch Stock & Expiry', '/reports/batches'],
-        ['Production', '/productions'],
-        ['Unused Raw Materials (4.4)', '/disposals'],
-        ['Finished Goods Damage (4.5)', '/fg-damages'],
-        ['Wastage Settlement (4.6)', '/wastage-settlements'],
-        ['Stock Summary', '/reports/stock-summary'],
+    { title: 'Stock', sections: [
+        ['Master', [['Stock Groups', '/masters/item-groups'], ['Stock Items', '/masters/items'], ['Locations', '/masters/locations'],
+            ['Measurement Unit', '/masters/units'], ['Input Output Co-efficient', '/io-declarations'], ['Batch', '/masters/batches']]],
+        ['Transaction', [['MFG. Voucher', '/productions'], ['Unused Raw Materials (4.4)', '/disposals'], ['Finished Goods Damage (4.5)', '/fg-damages'],
+            ['Wastage Settlement (4.6)', '/wastage-settlements'], ['Issue Subcontract (6.4)', '/contract-challans'], ['Stock Transfer (6.5)', '/stock-transfers']]],
+        ['Report', [['Stock Summary', '/reports/stock-summary'], ['Batch Stock & Expiry', '/reports/batches']]],
+        ['Mushak', [['Mushak-4.3', '/io-declarations'], ['Mushak-4.4', '/disposals'], ['Mushak-4.5', '/fg-damages'], ['Mushak-4.6', '/wastage-settlements'],
+            ['Mushak-6.4', '/contract-challans'], ['Mushak-6.5', '/stock-transfers']]],
     ] },
-    { title: 'Accounts', items: [
-        ['Payment Voucher', '/vouchers/payment'],
-        ['Receipt Voucher', '/vouchers/receipt'],
-        ['Journal Voucher', '/vouchers/journal'],
-        ['Contra Voucher', '/vouchers/contra'],
-        ['Ledgers', '/masters/ledgers'],
-        ['Account Groups', '/masters/account-groups'],
-        ['Ledger Statement', '/reports/ledger'],
-        ['Party Outstanding', '/reports/outstanding'],
-        ['Trial Balance', '/reports/trial-balance'],
-        ['Fixed Asset Register', '/fixed-assets'],
-        ['Depreciation Runs', '/depreciation'],
-        ['Cost Centres', '/masters/cost-centres'],
-        ['Cost Centre Summary', '/reports/cost-centres'],
-        ['Profit & Loss', '/reports/profit-loss'],
-        ['Balance Sheet', '/reports/balance-sheet'],
+    { title: 'Accounts', sections: [
+        ['Master', [['Branch', '/masters/branches'], ['Groups', '/masters/account-groups'], ['Ledgers', '/masters/ledgers'], ['Customers', '/masters/customers'],
+            ['Suppliers', '/masters/suppliers'], ['VDS Certificate (6.6)', '/vds/certificates'], ['Cost Centers', '/masters/cost-centres'], ['Fixed Assets', '/fixed-assets']]],
+        ['Transaction', [['Payment', '/vouchers/payment'], ['Receipt', '/vouchers/receipt'], ['Journal', '/vouchers/journal'], ['Contra', '/vouchers/contra'],
+            ['Treasury Challan (T.R-6)', '/treasury-challans'], ['Late Submission (9.3)', '/late-submissions'], ['Return Correction (9.4)', '/return-corrections'],
+            ['VDS Refund', '/vds/refunds'], ['Depreciation', '/depreciation']]],
+        ['Report', [['Trial Balance', '/reports/trial-balance'], ['Ledger', '/reports/ledger'], ['Profit And Loss', '/reports/profit-loss'],
+            ['Balance Sheet', '/reports/balance-sheet'], ['Fixed Asset Reports', '/fixed-assets'], ['Cost Centers Wise', '/reports/cost-centres'],
+            ['Statement of VDS Payable', '/vds/register'], ['VAT Summary Statement', '/reports/vat-summary']]],
+        ['Mushak', [['Mushak-6.6', '/vds/certificates'], ['Mushak-9.1', '/vat-return'], ['Mushak-9.3', '/late-submissions'], ['Mushak-9.4', '/return-corrections'],
+            ['T.R Form (6)', '/treasury-challans']]],
     ] },
-    { title: 'Mushak', items: [
-        ['Mushak-6.1 Purchase Book', '/reports/mushak/6.1'],
-        ['Mushak-6.2 Sales Book', '/reports/mushak/6.2'],
-        ['Mushak-6.2.1 Purchase-Sales Book', '/reports/mushak/6.2.1'],
-        ['Mushak-6.10 (above Tk 2 lakh)', '/reports/mushak-6.10'],
-        ['SD Adjustment (Mushak-7.1)', '/mushak-7.1'],
-        ['Diplomatic Refund (Mushak-10.1)', '/mushak-10.1'],
-        ['Chak-Ka (Branch Supply)', '/reports/chak/ka'],
-        ['Chak-Kha (Branch Purchase)', '/reports/chak/kha'],
-        ['Chak-1 (Branch VAT Summary)', '/reports/chak/1'],
-        ['Chak-2 (Branch Transfers)', '/reports/chak/2'],
-        ['Input-Output Coefficient (4.3)', '/io-declarations'],
-        ['VDS Register', '/vds/register'],
-        ['VDS Certificate (Mushak-6.6)', '/vds/certificates'],
-        ['VDS Refunds', '/vds/refunds'],
-        ['Treasury Challan (TR-6)', '/treasury-challans'],
-        ['VAT Return (Mushak-9.1)', '/vat-return'],
-        ['Late Submission (Mushak-9.3)', '/late-submissions'],
-        ['Return Correction (Mushak-9.4)', '/return-corrections'],
-        ['VAT Summary', '/reports/vat-summary'],
+    { title: 'Mushak', sections: [
+        ['Mushak', [['Mushak-4.3', '/io-declarations'], ['Mushak-4.4', '/disposals'], ['Mushak-4.5', '/fg-damages'], ['Mushak-4.6', '/wastage-settlements'],
+            ['Mushak-6.1', '/reports/mushak/6.1'], ['Mushak-6.2', '/reports/mushak/6.2'], ['Mushak-6.2.1', '/reports/mushak/6.2.1'], ['Mushak-6.3', '/vouchers/sales'],
+            ['Mushak-6.4', '/contract-challans'], ['Mushak-6.5', '/stock-transfers'], ['Mushak-6.6', '/vds/certificates'], ['Mushak-6.7', '/vouchers/credit-note'],
+            ['Mushak-6.8', '/vouchers/debit-note'], ['Mushak-6.10', '/reports/mushak-6.10'], ['Mushak-7.1', '/mushak-7.1']]],
+        ['Return', [['Mushak-9.1', '/vat-return'], ['Mushak-9.3', '/late-submissions'], ['Mushak-9.4', '/return-corrections'], ['Mushak-10.1', '/mushak-10.1'],
+            ['T.R Form (6)', '/treasury-challans'], ['Chak-KA', '/reports/chak/ka'], ['Chak-KHA', '/reports/chak/kha'], ['Chak-1', '/reports/chak/1'], ['Chak-2', '/reports/chak/2']]],
     ] },
-    { title: 'Settings', items: [
-        ['Company', '/settings/company'],
-        ['Branches', '/masters/branches'],
-        ['Locations / Stores', '/masters/locations'],
-        ['Users', '/settings/users', 'admin'],
-        ['Financial Years', '/settings/years', 'admin'],
-        ['Audit Log', '/settings/audit-log', 'admin'],
-        ['Backup', '/settings/backup', 'admin'],
+    { title: 'Tools', sections: [
+        ['Tools', [['Edit Company', '/settings/company'], ['User Management', '/settings/users', 'admin'], ['Financial Years', '/settings/years', 'admin'],
+            ['Change Password', '/settings/password'], ['Audit Report', '/settings/audit-log', 'admin'], ['Backup', '/settings/backup', 'admin']]],
     ] },
 ];
+
+/** Module that holds the current page, so it starts open. */
+const moduleOf = (path) => MENU.find((m) => m.sections?.some(([, items]) => items.some(([, to]) => to !== '/' && (path === to || path.startsWith(`${to}/`)))))?.title;
 
 export default function Layout() {
     const { me, logout, setYear, can } = useAuth();
     const [open, setOpen] = useState(false);
+    const { pathname } = useLocation();
+    const [mod, setMod] = useState(() => moduleOf(pathname));
 
     const link = ({ isActive }) =>
         `block rounded-md px-3 py-1.5 text-[13px] ${isActive ? 'bg-white/15 font-medium text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white'}`;
@@ -98,17 +74,27 @@ export default function Layout() {
                     <div className="text-lg font-bold text-white">SmartVAT<span className="text-sky-300">365</span></div>
                     <div className="text-xs text-slate-400">VAT &amp; Accounts</div>
                 </div>
-                <nav className="space-y-3" onClick={() => setOpen(false)}>
+                <nav className="space-y-1">
                     {MENU.map((m) => m.to ? (
-                        <NavLink key={m.title} to={m.to} end className={link}>{m.title}</NavLink>
+                        <NavLink key={m.title} to={m.to} end className={link} onClick={() => setOpen(false)}>{m.title}</NavLink>
                     ) : (
                         <div key={m.title}>
-                            <div className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
-                                {m.title}
-                            </div>
-                            {m.items.filter(([, , role]) => !role || can(role)).map(([t, to]) => (
-                                <NavLink key={to} to={to} className={link}>{t}</NavLink>
-                            ))}
+                            <button type="button" onClick={() => setMod(mod === m.title ? null : m.title)}
+                                className={`flex w-full items-center justify-between rounded-md px-3 py-1.5 text-left text-[13px] font-semibold ${mod === m.title ? 'bg-white/10 text-white' : 'text-slate-200 hover:bg-white/10'}`}>
+                                {m.title}<span className="text-[10px] text-slate-400">{mod === m.title ? '▾' : '▸'}</span>
+                            </button>
+                            {mod === m.title && (
+                                <div className="mt-1 mb-2 space-y-2 pl-2" onClick={() => setOpen(false)}>
+                                    {m.sections.map(([sec, items]) => (
+                                        <div key={sec}>
+                                            <div className="px-3 pb-0.5 text-[10px] font-semibold tracking-wider text-sky-300/80 uppercase">{sec}</div>
+                                            {items.filter(([, , role]) => !role || can(role)).map(([t, to]) => (
+                                                <NavLink key={sec + to + t} to={to} end={to === '/vouchers/sales' || to === '/pos'} className={link}>{t}</NavLink>
+                                            ))}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
                         </div>
                     ))}
                 </nav>
