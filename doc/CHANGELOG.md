@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.37.2] - 2026-12-14
+### Added
+Production: choosing the owner of the inputs (contract manufacturing) switches the production location to the Customer Goods Store; clearing it goes back to the first store.
+
 ## [0.37.1] - 2026-12-14
 ### Added
 A new contract manufacturing challan (Mushak-6.4) starts on the store named 'Customer Goods Store' (any store whose name contains 'customer goods'); without one it starts on the first store as before. Editing a challan keeps its own store.

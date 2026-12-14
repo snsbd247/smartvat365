@@ -97,6 +97,9 @@ export function ProductionForm() {
     const fgOpts = useMemo(() => items.filter((i) => i.item_type === 'finished').map((i) => ({ value: i.id, label: `${i.code} - ${i.name}` })), [items]);
     const inOpts = useMemo(() => items.filter((i) => i.item_type !== 'service').map((i) => ({ value: i.id, label: `${i.code} - ${i.name}`, sub: i.item_type })), [items]);
     if (!lk || !h) return <Spinner />;
+    // production for an owner uses its goods, kept in the "Customer Goods Store"; own production goes back to the first store
+    const homeStore = Math.min(...lk.locations.map((l) => l.id));
+    const storeFor = (owner) => (owner ? lk.locations.find((l) => /customer goods/i.test(l.name))?.id ?? h.location_id : homeStore);
     const owners = [{ value: '', label: 'Own production' }, ...[...(lk.customers || []), ...(lk.suppliers || [])].map((p) => ({ value: p.id, label: p.name, sub: p.kind }))];
     const itemOf = (iid) => items.find((i) => i.id === Number(iid));
     const setLine = (i, p) => setLines(lines.map((l, k) => (k === i ? { ...l, ...p } : l)));
@@ -151,7 +154,7 @@ export function ProductionForm() {
                 <Field label="Value addition (labour, overheads)" error={errs.value_addition}><input type="number" min="0" className="input text-right" value={h.value_addition} onChange={(e) => setH({ ...h, value_addition: e.target.value })} /></Field>
                 <Field label="Remarks" className="md:col-span-3"><input className="input" value={h.remarks} onChange={(e) => setH({ ...h, remarks: e.target.value })} /></Field>
                 <Field label="Contract manufacturing: owner of the inputs" error={errs.contract_party_id} className="md:col-span-2">
-                    <SearchSelect value={h.contract_party_id} onChange={(v) => setH({ ...h, contract_party_id: v, contract_no: v ? h.contract_no : '' })} options={owners} />
+                    <SearchSelect value={h.contract_party_id} onChange={(v) => setH({ ...h, contract_party_id: v, contract_no: v ? h.contract_no : '', location_id: storeFor(v) })} options={owners} />
                 </Field>
                 {h.contract_party_id && <Field label="Contract No" error={errs.contract_no}><input className="input" value={h.contract_no} onChange={(e) => setH({ ...h, contract_no: e.target.value })} /></Field>}
                 {h.contract_party_id && <div className="self-end text-xs text-slate-500">The inputs below are the owner's goods received under Mushak-6.4; the statement shows what is left to return.</div>}
