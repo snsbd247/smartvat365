@@ -17,7 +17,7 @@ const time12 = (t) => {
 function GovHeader({ form, title, rule }) {
     return (
         <div className="relative mb-3 text-center">
-            <div className="absolute top-0 right-0 rounded border border-black px-2 py-0.5 font-semibold">MUSHAK-{form}</div>
+            <div className="absolute top-0 right-0 border-2 border-black px-2 py-0.5 font-bold">MUSHAK-{form}</div>
             <div>Government of the People's Republic of Bangladesh</div>
             <div>National Board of Revenue</div>
             <div className="mt-1 text-lg font-bold">{title}</div>
@@ -29,11 +29,12 @@ function GovHeader({ form, title, rule }) {
 function Signature({ company }) {
     return (
         <div className="mt-10 flex items-end justify-between">
-            <div className="text-xs">
-                <div>Name of the authorized person: {company.authorized_person}</div>
-                <div>Designation: {company.authorized_designation}</div>
+            <div className="text-xs leading-6">
+                <div>Name of Organization Officer-in-charge : {company.authorized_person}</div>
+                <div>Designation : {company.authorized_designation}</div>
+                <div>Signature :</div>
             </div>
-            <div className="w-56 border-t border-black pt-1 text-center text-xs">Signature &amp; Seal</div>
+            <div className="w-56 border-t border-black pt-1 text-center text-xs">Seal</div>
         </div>
     );
 }
@@ -44,34 +45,37 @@ function Mushak63({ v }) {
     return (
         <div className="print-sheet portrait">
             <GovHeader form="6.3" title="TAX INVOICE" rule="See clauses (c) and (f) of sub-rule (1) of rule 40" />
-            <div className="mb-3 text-center">
-                <div>Name of Registered Person: <b>{c.name}</b></div>
-                <div>BIN of Registered Person: <b>{v.branch?.bin || c.bin}</b></div>
-                <div>Address of Invoice Issue: {v.branch?.address || c.address}</div>
-            </div>
-            <div className="mb-3 grid grid-cols-2 gap-x-10">
-                <div>
-                    <div>Buyer Name: <b>{v.party_name}</b></div>
-                    <div>Buyer BIN: {v.party_bin}</div>
-                    <div>Buyer Address: {v.party_address}</div>
-                    <div>Destination of Supply: {v.destination}</div>
-                    <div>Type and No. of Vehicle: {v.vehicle_no}</div>
-                </div>
+            <table className="mb-2 text-[12px]"><tbody>
+                {[['Name of Registered Person', <b key="n">{c.name}</b>], ['BIN of Registered Person', v.branch?.bin || c.bin],
+                    ['Address of Registered Person', c.address], ['Challan Issuing Place', v.branch?.name || c.name],
+                    ['Challan Issuing Address', v.branch?.address || c.address]].map(([k, x]) => (
+                    <tr key={k}><td className="w-52 pr-2 align-top">{k}</td><td className="pr-2 align-top">:</td><td>{x}</td></tr>
+                ))}
+            </tbody></table>
+            <div className="mb-3 grid grid-cols-[1fr_auto] gap-x-8 text-[12px]">
+                <table><tbody>
+                    {[['Name of Purchaser', <b key="p">{v.party_name}</b>], ['BIN of Purchaser', v.party_bin], ['Address of Purchaser', v.party_address],
+                        ['Destination of Supply', v.destination], ['Vehicle Nature & No.', v.vehicle_no]].map(([k, x]) => (
+                        <tr key={k}><td className="w-52 pr-2 align-top">{k}</td><td className="pr-2 align-top">:</td><td>{x}</td></tr>
+                    ))}
+                </tbody></table>
                 <div className="text-right">
                     <div>Invoice No: <b>{v.number}</b></div>
-                    <div>Date of Issue: {dmy(v.date)}</div>
-                    <div>Time of Issue: {time12(v.issue_time)}</div>
+                    <div>Date of Issue: <b>{dmy(v.date)}</b></div>
+                    <div>Time of Issue: <b>{time12(v.issue_time)}</b></div>
                 </div>
             </div>
-            <table className="grid-tbl">
+            <table className="grid-tbl inv13">
+                <colgroup>{[4, 17, 7, 6, 7, 8, 7, 8, 6, 7, 6, 8, 9].map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}</colgroup>
                 <thead>
                     <tr>
-                        <th>SL No</th><th>Description of Goods or Services (with brand name, if any)</th><th>Unit of Supply</th><th>Quantity</th>
-                        <th>Unit Price¹ (Tk)</th><th>Total Price¹ (Tk)</th><th>SD Rate</th><th>SD Amount (Tk)</th>
-                        <th>VAT Rate / Specific VAT</th><th>VAT / Specific VAT Amount (Tk)</th>
-                        <th>Value Including All Duties and Taxes</th>
+                        <th>SL No</th><th>Description of Goods / Services (along with the brand name, if applicable)</th><th>Unit of Measurement</th><th>Quantity</th>
+                        <th>Unit Price¹ (BDT)</th><th>Total Price¹ (BDT)</th><th>Total Discount Amount (BDT)</th><th>Total Base Value after Discount (BDT)</th>
+                        <th>Supplementary Duty Rate</th><th>Supplementary Duty Amount (BDT)</th>
+                        <th>VAT / Specific Tax Rate</th><th>VAT / Specific Tax Amount (BDT)</th>
+                        <th>Total Price inclusive of all Duties and Tax</th>
                     </tr>
-                    <tr className="text-xs">{['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'].map((n) => <th key={n}>({n})</th>)}</tr>
+                    <tr className="text-xs">{['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13'].map((n) => <th key={n}>{n}</th>)}</tr>
                 </thead>
                 <tbody>
                     {v.lines.map((l) => (
@@ -81,6 +85,8 @@ function Mushak63({ v }) {
                             <td className="text-center">{l.item.unit?.name}</td>
                             <td className="text-right">{qty(l.qty)}</td>
                             <td className="text-right">{money(l.rate)}</td>
+                            <td className="text-right">{money(Number(l.base_amount) + Number(l.discount_amount || 0))}</td>
+                            <td className="text-right">{money(l.discount_amount || 0)}</td>
                             <td className="text-right">{money(l.base_amount)}</td>
                             <td className="text-center">{pct(l.sd_rate)}</td>
                             <td className="text-right">{money(l.sd_amount)}</td>
@@ -90,13 +96,16 @@ function Mushak63({ v }) {
                         </tr>
                     ))}
                     <tr className="font-semibold">
-                        <td colSpan="3" className="text-right">Grand Total</td>
+                        <td colSpan="3" className="text-right">Total :</td>
                         <td className="text-right">{qty(v.total_qty)}</td><td></td>
+                        <td className="text-right">{money(v.lines.reduce((a, l) => a + Number(l.base_amount) + Number(l.discount_amount || 0), 0))}</td>
+                        <td className="text-right">{money(v.lines.reduce((a, l) => a + Number(l.discount_amount || 0), 0))}</td>
                         <td className="text-right">{money(v.total_value)}</td><td></td>
                         <td className="text-right">{money(v.total_sd)}</td><td></td>
                         <td className="text-right">{money(v.total_vat)}</td>
                         <td className="text-right">{money(v.total_amount)}</td>
                     </tr>
+                    <tr className="font-semibold"><td colSpan="5" className="text-right">Total Price inclusive of all duties and Tax :</td><td colSpan="8">{takaInWords(v.total_amount)}</td></tr>
                 </tbody>
             </table>
             {(Number(v.less_amount) > 0 || Number(v.add_amount) > 0) && (
@@ -104,7 +113,6 @@ function Mushak63({ v }) {
                     Less: {money(v.less_amount)} · Add: {money(v.add_amount)} · Net Payable: <b>{money(v.net_amount)}</b>
                 </div>
             )}
-            <div className="mt-2 text-xs">In words: {takaInWords(v.net_amount)}</div>
             <Signature company={c} />
             <div className="mt-4 text-[11px]">
                 <div>¹ Price excluding all types of taxes.</div>
