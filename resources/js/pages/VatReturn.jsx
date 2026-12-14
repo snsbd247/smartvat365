@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { VTYPE_SLUG } from './voucherTypes';
 import api, { errorOf } from '../lib/api';
@@ -455,16 +455,17 @@ export function VatReturnPrint() {
                     {part === 9 && <th className="w-32">Account Code</th>}
                     {cols.map((k, i) => <th key={k} className="w-24">{COL_TITLE[k]}{cols.length > 1 ? ` (${'abc'[i]})` : ''}</th>)}<th className="w-14"></th></tr></thead>
                 <tbody>
-                    {rows.map(({ n, g, sub, first, span }) => (
-                        <tr key={n.no} className={n.src === 'formula' ? 'font-semibold' : ''}>
+                    {rows.map(({ n, g, sub, first, span }) => (<Fragment key={n.no}>
+                        <tr className={[9, 23, 28, 33].includes(n.no) ? 'font-semibold' : ''}>
                             {grouped ? (sub ? (first && <td rowSpan={span} className="w-1/4">{g}</td>) : null) : null}
                             <td colSpan={grouped && !sub ? 2 : 1}>{sub || g}</td>
                             <td className="text-center">{n.no}</td>
                             {part === 9 && <td className="text-center">{codeOf(n.no)}</td>}
-                            {cols.map((k) => <td key={k} className="text-right">{cell(n, k)}</td>)}
+                            {cols.map((k) => <td key={k} className="text-right">{n.no <= 3 && k !== 'value' ? '' : cell(n, k)}</td>)}
                             <td className="text-center text-[10px] whitespace-nowrap">{SUB.has(n.no) ? 'Sub-form' : ''}</td>
                         </tr>
-                    ))}
+                        {(n.no === 27 || n.no === 32) && <tr><td colSpan={2 + cols.length + (grouped ? 1 : 0)} className="py-1.5"><div className="h-5 border border-black px-1">{r.notes?.[`note_${n.no}_detail`] || ''}</div></td></tr>}
+                    </Fragment>))}
                 </tbody>
             </table>
         );
@@ -510,7 +511,7 @@ export function VatReturnPrint() {
                     <tr><td>3) Any activities in this tax period<div className="text-[10px]">(If selected "No" please fill only the relevant part)</div></td><td className="text-center">:</td>
                         <td><span className="mr-2">Yes</span>{box(r.any_activity)}<span className="mr-2 ml-10">No</span>{box(!r.any_activity)}</td></tr>
                     <tr><td>4) Date of Submission</td><td className="text-center">:</td>
-                        <td>{digits.split('').map((ch, i) => <span key={i} className={`inline-block w-5 border border-black text-center ${i === 2 || i === 4 ? 'ml-3' : ''}`}>{ch}</span>)}</td></tr>
+                        <td>{digits.split('').map((ch, i) => <span key={i} className="inline-flex items-center">{(i === 2 || i === 4) && <span className="mx-1">/</span>}<span className="inline-block w-5 border border-black text-center">{ch}</span></span>)}</td></tr>
                 </tbody></table>
 
                 <PrintHead title="Part - 3: SUPPLY - OUTPUT TAX" />
@@ -528,7 +529,7 @@ export function VatReturnPrint() {
                 {[[5, 'Part - 5: INCREASING ADJUSTMENTS (VAT)', 'Adjustment Details'], [6, 'Part - 6: DECREASING ADJUSTMENTS (VAT)', 'Adjustment Details'],
                     [7, 'Part - 7: NET TAX CALCULATION', 'Items'], [8, 'Part - 8: ADJUSTMENT FOR OLD ACCOUNT CURRENT BALANCE', 'Items'],
                     [9, 'Part - 9: ACCOUNTS CODE WISE PAYMENT SCHEDULE (TREASURY DEPOSIT)', 'Items'], [10, 'Part - 10: CLOSING BALANCE', 'Items']].map(([part, t, h]) => (
-                    <div key={part} style={{ breakInside: 'avoid' }}>
+                    <div key={part} style={{ breakInside: 'avoid', breakBefore: part === 9 ? 'page' : 'auto' }}>
                         <PrintHead title={t} />
                         <Grid part={part} cols={['amount']} head={h} />
                         {part === 9 && challans.length > 0 && (
@@ -556,9 +557,8 @@ export function VatReturnPrint() {
                     <PrintHead title="Part - 12: DECLARATION" />
                     <p className="mb-2 text-[11px] font-semibold">I hereby declare that all information provided in this Return Form is complete, true &amp; accurate. In case of any untrue / incomplete statement, I may be subjected to penal action under The Value Added Tax and Supplementary Duty Act, 2012 or any other applicable Act prevailing at present.</p>
                     <table className="grid-tbl text-[12px]"><tbody>
-                        <tr><td className="w-1/4">Name</td><td>{dec.name}</td><td rowSpan="6" className="w-1/3 align-bottom text-[10px]">Signature [Not required for electronic submission]</td></tr>
+                        <tr><td className="w-1/4">Name</td><td>{dec.name}</td><td rowSpan="5" className="w-1/3 align-bottom text-[10px]">Signature [Not required for electronic submission]</td></tr>
                         <tr><td>Designation</td><td>{dec.designation}</td></tr>
-                        <tr><td>Date</td><td>{dmy(dec.date)}</td></tr>
                         <tr><td>Mobile Number</td><td>{dec.mobile}</td></tr>
                         <tr><td>NID / Passport No</td><td>{dec.nid}</td></tr>
                         <tr><td>Email</td><td>{dec.email}</td></tr>
