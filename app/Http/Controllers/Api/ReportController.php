@@ -114,8 +114,20 @@ class ReportController extends Controller
     public function itemBook(Request $r, string $form)
     {
         [$from, $to] = $this->range($r);
-        $r->validate(['item_id' => 'required|integer']);
-        $item = Item::with('unit')->findOrFail($r->query('item_id'));
+        $r->validate(['item_id' => 'nullable|integer']);
+        if ($r->filled('item_id')) {
+            return $this->bookFor(Item::with('unit')->findOrFail($r->query('item_id')), $form, $from, $to);
+        }
+        // all goods items, as the printed register lists them one after another
+        $books = Item::with('unit')->where('item_type', '!=', 'service')->orderBy('name')->get()
+            ->map(fn ($i) => $this->bookFor($i, $form, $from, $to))
+            ->filter(fn ($b) => collect($b['rows'])->contains('in_book', true))->values();
+
+        return ['all' => true, 'books' => $books];
+    }
+
+    private function bookFor(Item $item, string $form, string $from, string $to): array
+    {
         $types = match ($form) {
             '6.1' => [Voucher::PURCHASE, Voucher::IMPORT, Voucher::DEBIT_NOTE],
             '6.2' => [Voucher::SALES, Voucher::CREDIT_NOTE],
@@ -160,10 +172,12 @@ class ReportController extends Controller
             $cost = in_array($x->vtype, [Voucher::PURCHASE, Voucher::IMPORT], true)
                 ? (float) $x->base_amount + (float) $x->cd_amount + (float) $x->rd_amount
                 : ($x->vtype === 'PRODUCTION' && $q > 0 ? (float) $x->base_amount : $q * $avg);
+            $preQ = $bal; $preV = $val;
             $bal += $q;
             $val = $bal > 0.0005 ? $val + $cost : 0;
             if ($date < $from) continue;
             $out[] = [
+                'open_qty' => $preQ, 'open_value' => round($preV, 2), 'move_value' => round($val - $preV, 2),
                 'date' => $date, 'number' => $x->number, 'vtype' => $x->vtype, 'voucher_id' => $x->voucher_id,
                 'in_book' => in_array($x->vtype, $types, true),
                 'party_name' => $x->party_name, 'party_address' => $x->party_address, 'party_bin' => $x->party_bin,
