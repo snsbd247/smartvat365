@@ -1,0 +1,18 @@
+{
+    "php.validate.executablePath": "C:\\xampp\\php\\php.exe",
+    "intelephense.environment.phpVersion": "8.2.12",
+    "editor.tabSize": 4,
+    "editor.insertSpaces": true,
+    "files.eol": "\n",
+    "files.insertFinalNewline": true,
+    "files.trimTrailingWhitespace": true,
+    "files.associations": { "*.blade.php": "blade" },
+    "emmet.includeLanguages": { "javascript": "javascriptreact", "blade": "html" },
+    "tailwindCSS.experimental.classRegex": [["className=\\{?[\"'`]([^\"'`]*)[\"'`]"]],
+    "search.exclude": {
+        "**/vendor": true, "**/node_modules": true, "public/build": true, "storage": true, "bootstrap/cache": true
+    },
+    "files.watcherExclude": {
+        "**/vendor/**": true, "**/node_modules/**": true, "**/storage/**": true, "public/build/**": true
+    }
+}

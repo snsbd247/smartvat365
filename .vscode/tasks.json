@@ -1,0 +1,56 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Start app (http://localhost:8000)",
+            "type": "shell",
+            "command": "C:\\xampp\\php\\php.exe artisan serve --host=127.0.0.1 --port=8000",
+            "isBackground": true,
+            "problemMatcher": [],
+            "group": { "kind": "build", "isDefault": true },
+            "detail": "Needs XAMPP MySQL running. Serves the last build in public/build."
+        },
+        {
+            "label": "Frontend: watch (Vite dev)",
+            "type": "shell",
+            "command": "npm run dev",
+            "isBackground": true,
+            "problemMatcher": [],
+            "detail": "Hot reload while editing React files. Stop it and run Build before committing."
+        },
+        {
+            "label": "Frontend: build",
+            "type": "shell",
+            "command": "npm run build",
+            "problemMatcher": []
+        },
+        {
+            "label": "Run tests",
+            "type": "shell",
+            "command": "C:\\xampp\\php\\php.exe artisan test",
+            "group": "test",
+            "problemMatcher": [],
+            "detail": "Feature tests on the MySQL database smartvat365_test."
+        },
+        {
+            "label": "Database: migrate",
+            "type": "shell",
+            "command": "C:\\xampp\\php\\php.exe artisan migrate",
+            "problemMatcher": []
+        },
+        {
+            "label": "Database: backup",
+            "type": "shell",
+            "command": "C:\\xampp\\php\\php.exe artisan smartvat:backup",
+            "problemMatcher": []
+        },
+        {
+            "label": "Deploy to vat.smartpos365.click",
+            "type": "shell",
+            "command": "bash tools/deploy.sh",
+            "options": { "shell": { "executable": "C:\\Program Files\\Git\\bin\\bash.exe", "args": ["-lc"] } },
+            "problemMatcher": [],
+            "detail": "Commit first. Builds, uploads and migrates the live server (SSH key ~/.ssh/smartvat_deploy)."
+        }
+    ]
+}
