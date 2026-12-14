@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import api, { errorOf } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { dmy, money, qty, takaInWords } from '../lib/format';
@@ -314,11 +314,15 @@ function AccountVoucher({ v, title }) {
     );
 }
 
-/** Delivery challan: goods and quantities only (no prices), signed by the receiver. */
-function DeliveryChallan({ v }) {
+/** Delivery challan number: one challan per product line of the tax invoice (Mushak-6.3). */
+export const challanNo = (number, sl) => `${number}-DC${sl}`;
+
+/** Delivery challans: one per product of the invoice, quantity only (no prices), signed by the receiver. `line` prints just one. */
+function DeliveryChallans({ v, line }) {
     const c = v.company;
-    return (
-        <div className="print-sheet portrait">
+    const lines = v.lines.filter((l) => !line || String(l.sl) === String(line));
+    return lines.map((l) => (
+        <div key={l.id} className="print-sheet portrait">
             <div className="mb-4 text-center">
                 <div className="text-lg font-bold">{c.name}</div>
                 <div>{v.branch?.address || c.address}</div>
@@ -333,9 +337,10 @@ function DeliveryChallan({ v }) {
                     <div>Deliver to: {v.destination}</div>
                 </div>
                 <div className="text-right">
-                    <div>Challan No: <b>{v.number}</b></div>
+                    <div>Challan No: <b>{challanNo(v.number, l.sl)}</b></div>
                     <div>Date: {dmy(v.delivery_date || v.date)}</div>
                     <div>Tax Invoice (Mushak-6.3): {v.number}</div>
+                    <div>Product {l.sl} of {v.lines.length}</div>
                     {v.sales_order && <div>Sales Order: {v.sales_order.number}</div>}
                     {v.reference && <div>Customer PO: {v.reference}</div>}
                     <div>Vehicle: {v.vehicle_no}</div>
@@ -344,10 +349,7 @@ function DeliveryChallan({ v }) {
             <table className="grid-tbl">
                 <thead><tr><th className="w-10">SL</th><th>Description of Goods</th><th>Unit</th><th>Quantity</th><th>Remarks</th></tr></thead>
                 <tbody>
-                    {v.lines.map((l, i) => (
-                        <tr key={l.id}><td className="text-center">{i + 1}</td><td>{l.item?.name}{l.description ? ` - ${l.description}` : ''}{l.batch ? <div className="text-[10px]">Batch {l.batch.batch_no}{l.batch.expiry_date ? `, exp ${dmy(l.batch.expiry_date)}` : ''}</div> : null}</td><td>{l.item?.unit?.name}</td><td className="text-right">{qty(l.qty)}</td><td></td></tr>
-                    ))}
-                    <tr className="font-semibold"><td colSpan="3" className="text-right">Total</td><td className="text-right">{qty(v.lines.reduce((a, l) => a + Number(l.qty), 0))}</td><td></td></tr>
+                    <tr><td className="text-center">1</td><td>{l.item?.code ? `${l.item.code} - ` : ''}{l.item?.name}{l.description ? ` - ${l.description}` : ''}{l.batch ? <div className="text-[10px]">Batch {l.batch.batch_no}{l.batch.expiry_date ? `, exp ${dmy(l.batch.expiry_date)}` : ''}</div> : null}</td><td>{l.item?.unit?.name}</td><td className="text-right">{qty(l.qty)}</td><td></td></tr>
                 </tbody>
             </table>
             <div className="mt-2 text-xs">Received the above goods in good condition.</div>
@@ -357,16 +359,65 @@ function DeliveryChallan({ v }) {
                 <div className="w-48 border-t border-black pt-1 text-center">Authorized Signature</div>
             </div>
         </div>
+    ));
+}
+
+/** Goods received note: what came into the store against the purchase, quantities only, signed by the storekeeper. */
+function GoodsReceivedNote({ v }) {
+    const c = v.company;
+    const imp = v.vtype === 'IMPORT';
+    return (
+        <div className="print-sheet portrait">
+            <div className="mb-4 text-center">
+                <div className="text-lg font-bold">{c.name}</div>
+                <div>{v.branch?.address || c.address}</div>
+                <div>BIN: {v.branch?.bin || c.bin}</div>
+                <div className="mt-2 text-base font-bold underline">GOODS RECEIVED NOTE</div>
+            </div>
+            <div className="mb-3 grid grid-cols-2 gap-x-10">
+                <div>
+                    <div>Supplier: <b>{v.party_name}</b></div>
+                    <div>Address: {v.party_address}</div>
+                    <div>BIN: {v.party_bin}</div>
+                    <div>Received at: {v.location?.name}</div>
+                </div>
+                <div className="text-right">
+                    <div>GRN No: <b>{v.number}</b></div>
+                    <div>Date: {dmy(v.date)}</div>
+                    <div>{imp ? 'Bill of Entry' : 'Supplier Challan'}: {v.supplier_challan_no}{v.supplier_challan_date ? ` (${dmy(v.supplier_challan_date)})` : ''}</div>
+                    {v.reference && <div>Reference: {v.reference}</div>}
+                    {v.vehicle_no && <div>Vehicle: {v.vehicle_no}</div>}
+                </div>
+            </div>
+            <table className="grid-tbl">
+                <thead><tr><th className="w-10">SL</th><th>Description of Goods</th><th>Unit</th><th>Quantity Received</th><th>Remarks</th></tr></thead>
+                <tbody>
+                    {v.lines.map((l, i) => (
+                        <tr key={l.id}><td className="text-center">{i + 1}</td><td>{l.item?.code ? `${l.item.code} - ` : ''}{l.item?.name}{l.description ? ` - ${l.description}` : ''}{l.batch ? <div className="text-[10px]">Batch {l.batch.batch_no}{l.batch.expiry_date ? `, exp ${dmy(l.batch.expiry_date)}` : ''}</div> : null}</td><td>{l.item?.unit?.name}</td><td className="text-right">{qty(l.qty)}</td><td></td></tr>
+                    ))}
+                    <tr className="font-semibold"><td colSpan="3" className="text-right">Total</td><td className="text-right">{qty(v.lines.reduce((a, l) => a + Number(l.qty), 0))}</td><td></td></tr>
+                </tbody>
+            </table>
+            <div className="mt-2 text-xs">Received the above goods in good condition and in the quantities shown.</div>
+            <div className="mt-12 flex justify-between text-xs">
+                <div className="w-48 border-t border-black pt-1 text-center">Received by (Store)</div>
+                <div className="w-48 border-t border-black pt-1 text-center">Checked by (Quality)</div>
+                <div className="w-48 border-t border-black pt-1 text-center">Authorized Signature</div>
+            </div>
+        </div>
     );
 }
 
 export default function VoucherView() {
     const { slug, id } = useParams();
+    const [params] = useSearchParams();
     const t = VTYPES[slug];
     const { can } = useAuth();
     const toast = useToast();
     const [v, setV] = useState(null);
-    const [doc, setDoc] = useState('invoice');   // sales: 'invoice' (Mushak-6.3) or 'challan' (delivery challan)
+    // sales: 'invoice' (Mushak-6.3) or 'challan' (delivery challan); purchase / import: 'invoice' or 'grn' (goods received note)
+    const [doc, setDoc] = useState(params.get('doc') || 'invoice');
+    const purchaseSide = slug === 'purchase' || slug === 'import';
 
     const load = async () => {
         const { data } = await api.get(`/vouchers/${slug}/${id}`);
@@ -394,7 +445,12 @@ export default function VoucherView() {
                 {v.status !== 'cancelled' && can('manager') && <button className="btn-danger" onClick={() => act('cancel')}>Cancel</button>}
                 {slug === 'sales' && (
                     <select className="input w-auto" value={doc} onChange={(e) => setDoc(e.target.value)} title="Document to show and print">
-                        <option value="invoice">Tax Invoice (6.3)</option><option value="challan">Delivery Challan</option>
+                        <option value="invoice">Tax Invoice (6.3)</option><option value="challan">Delivery Challans (one per product)</option>
+                    </select>
+                )}
+                {purchaseSide && (
+                    <select className="input w-auto" value={doc} onChange={(e) => setDoc(e.target.value)} title="Document to show and print">
+                        <option value="invoice">Purchase Voucher</option><option value="grn">Goods Received Note</option>
                     </select>
                 )}
                 <button className="btn-primary" onClick={() => window.print()}>Print</button>
@@ -402,10 +458,10 @@ export default function VoucherView() {
             </PageHeader>
             {v.status === 'cancelled' && <div className="no-print mb-3 rounded-md bg-rose-50 px-4 py-2 text-sm text-rose-700">This voucher is cancelled and has no effect on stock, VAT or accounts.</div>}
             <div className="overflow-x-auto rounded-lg shadow-sm">
-                {slug === 'sales' && (doc === 'challan' ? <DeliveryChallan v={v} /> : <Mushak63 v={v} />)}
+                {slug === 'sales' && (doc === 'challan' ? <div><DeliveryChallans v={v} line={params.get('line')} /></div> : <Mushak63 v={v} />)}
                 {slug === 'credit-note' && <NoteForm v={v} form="6.7" />}
                 {slug === 'debit-note' && <NoteForm v={v} form="6.8" />}
-                {(slug === 'purchase' || slug === 'import') && <PurchaseVoucher v={v} />}
+                {purchaseSide && (doc === 'grn' ? <GoodsReceivedNote v={v} /> : <PurchaseVoucher v={v} />)}
                 {t.accounts && <AccountVoucher v={v} title={t.title} />}
             </div>
         </>

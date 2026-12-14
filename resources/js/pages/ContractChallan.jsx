@@ -7,7 +7,13 @@ import { GovHead, InfoRows, OfficerSign } from '../components/PrintParts';
 import { useToast } from '../lib/toast';
 import { Empty, ExportBtn, Field, PageHeader, SearchSelect, Spinner, StatusBadge } from '../components/ui';
 
-const DIR = { send: 'Inputs sent to contract manufacturer', return: 'Produced goods returned to owner' };
+// issued by us (Mushak-6.4 printed) or received from the other side of the contract (their challan recorded)
+const DIR = {
+    send: 'Inputs sent to contract manufacturer', receive_back: 'Produced goods received back from contract manufacturer',
+    receive: 'Inputs received from owner of the goods', return: 'Produced goods returned to owner',
+};
+const RECEIVED = ['receive', 'receive_back'];
+const AS_OWNER = ['send', 'receive_back'];
 
 /* ---------------- List ---------------- */
 export function ContractList() {
@@ -22,7 +28,8 @@ export function ContractList() {
 
     return (
         <>
-            <PageHeader title="Contract Manufacturing Challan (Mushak-6.4)" subtitle="Inputs sent to a contract manufacturer, or produced goods returned to their owner. A register document: no stock or ledger effect.">
+            <PageHeader title="Contract Manufacturing Challan (Mushak-6.4)" subtitle="Challans issued to (and received from) the other side of a manufacturing contract. A register: no stock or ledger effect; bill the processing charge with a sales invoice (Mushak-6.3).">
+                <Link className="btn-light" to="/contract-challans/statement">Statement</Link>
                 {rows?.length > 0 && <ExportBtn name="mushak-6.4" />}
                 {can('operator') && <Link className="btn-primary" to="/contract-challans/new">+ New Challan</Link>}
             </PageHeader>
@@ -42,12 +49,12 @@ export function ContractList() {
             <div className="card overflow-x-auto">
                 {!rows ? <Spinner /> : rows.length === 0 ? <Empty /> : (
                     <table className="tbl">
-                        <thead><tr><th>Challan No</th><th>Date</th><th>Type</th><th>Party</th><th>Contract No</th><th className="num">Quantity</th><th className="num">Value</th><th>Status</th></tr></thead>
+                        <thead><tr><th>Challan No</th><th>Date</th><th>Type</th><th>Party</th><th>Their Challan</th><th>Contract No</th><th className="num">Quantity</th><th className="num">Value</th><th>Status</th></tr></thead>
                         <tbody>
                             {rows.map((c) => (
                                 <tr key={c.id} className={c.status === 'cancelled' ? 'text-slate-400 line-through' : ''}>
                                     <td><Link to={`/contract-challans/${c.id}`}>{c.number}</Link></td><td>{dmy(c.date)}</td><td>{DIR[c.direction]}</td>
-                                    <td>{c.party_name}</td><td>{c.contract_no}</td><td className="num">{qty(c.total_qty)}</td><td className="num">{money(c.total_value)}</td>
+                                    <td><Link to={`/parties/${c.party_id}`}>{c.party_name}</Link></td><td>{c.party_challan_no}{c.party_challan_date ? ` (${dmy(c.party_challan_date)})` : ''}</td><td>{c.contract_no}</td><td className="num">{qty(c.total_qty)}</td><td className="num">{money(c.total_value)}</td>
                                     <td><StatusBadge status={c.status} /></td>
                                 </tr>
                             ))}
@@ -76,12 +83,13 @@ export function ContractForm() {
     useEffect(() => {
         api.get('/lookups').then(({ data: L }) => {
             setLk(L);
-            if (!id) setH({ direction: 'send', date: today(), issue_time: '', branch_id: me.user.branch_id || L.branches[0]?.id, party_id: '', party_address: '', contract_no: '', contract_date: '', vehicle_no: '', note: '' });
+            if (!id) setH({ direction: 'send', date: today(), issue_time: '', branch_id: me.user.branch_id || L.branches[0]?.id, party_id: '', party_address: '', contract_no: '', contract_date: '', vehicle_no: '', note: '', party_challan_no: '', party_challan_date: '' });
         });
         if (id) {
             api.get(`/contract-challans/${id}`).then(({ data: c }) => {
                 setH({ direction: c.direction, date: c.date, issue_time: c.issue_time || '', branch_id: c.branch_id, party_id: c.party_id, party_address: c.party_address || '',
-                    contract_no: c.contract_no || '', contract_date: c.contract_date || '', vehicle_no: c.vehicle_no || '', note: c.note || '' });
+                    contract_no: c.contract_no || '', contract_date: c.contract_date || '', vehicle_no: c.vehicle_no || '', note: c.note || '',
+                    party_challan_no: c.party_challan_no || '', party_challan_date: c.party_challan_date || '' });
                 setLines(c.lines.map((l) => ({ item_id: l.item_id, description: l.description || '', qty: l.qty, rate: l.rate, remarks: l.remarks || '' })));
             });
         }
@@ -117,7 +125,7 @@ export function ContractForm() {
                 </Field>
                 <Field label="Date" required error={errs.date}><input type="date" className="input" value={h.date} onChange={(e) => setH({ ...h, date: e.target.value })} /></Field>
                 <Field label="Issue Time"><input type="time" className="input" value={h.issue_time} onChange={(e) => setH({ ...h, issue_time: e.target.value })} /></Field>
-                <Field label={h.direction === 'send' ? 'Contract Manufacturer' : 'Owner of the Goods'} required error={errs.party_id} className="md:col-span-2">
+                <Field label={AS_OWNER.includes(h.direction) ? 'Contract Manufacturer' : 'Owner of the Goods'} required error={errs.party_id} className="md:col-span-2">
                     <SearchSelect options={parties} value={h.party_id} onChange={(v, o) => setH({ ...h, party_id: v, party_address: [o.p.address, o.p.city].filter(Boolean).join(', ') })} />
                 </Field>
                 <Field label="Branch" required error={errs.branch_id}>
@@ -127,7 +135,11 @@ export function ContractForm() {
                 <Field label="Address" className="md:col-span-2"><input className="input" value={h.party_address} onChange={(e) => setH({ ...h, party_address: e.target.value })} /></Field>
                 <Field label="Contract No"><input className="input" value={h.contract_no} onChange={(e) => setH({ ...h, contract_no: e.target.value })} /></Field>
                 <Field label="Contract Date"><input type="date" className="input" value={h.contract_date} onChange={(e) => setH({ ...h, contract_date: e.target.value })} /></Field>
-                <Field label="Note" className="md:col-span-4"><input className="input" value={h.note} onChange={(e) => setH({ ...h, note: e.target.value })} /></Field>
+                {RECEIVED.includes(h.direction) && <>
+                    <Field label="Their Mushak-6.4 Challan No" required error={errs.party_challan_no}><input className="input" value={h.party_challan_no} onChange={(e) => setH({ ...h, party_challan_no: e.target.value })} /></Field>
+                    <Field label="Their Challan Date"><input type="date" className="input" value={h.party_challan_date} onChange={(e) => setH({ ...h, party_challan_date: e.target.value })} /></Field>
+                </>}
+                <Field label="Note" className={RECEIVED.includes(h.direction) ? 'md:col-span-2' : 'md:col-span-4'}><input className="input" value={h.note} onChange={(e) => setH({ ...h, note: e.target.value })} /></Field>
             </div>
             <div className="card overflow-x-auto">
                 <table className="tbl">
@@ -168,6 +180,8 @@ export function ContractView() {
         try { const { data } = await api.post(`/contract-challans/${id}/${what}`); setC(data); toast('Done'); } catch (x) { toast(errorOf(x).message, 'error'); }
     };
     const send = c.direction === 'send';
+    const input = c.direction === 'send' || c.direction === 'receive';
+    if (RECEIVED.includes(c.direction)) return <ReceivedView c={c} co={co} act={act} can={can} id={id} />;
 
     return (
         <>
@@ -202,7 +216,7 @@ export function ContractView() {
                         {c.lines.map((l) => (
                             <tr key={l.id}>
                                 <td className="text-center">{l.sl}</td>
-                                <td className="text-center">{send ? 'Input' : 'Output'}</td>
+                                <td className="text-center">{input ? 'Input' : 'Output'}</td>
                                 <td>{l.item.name}{l.description ? ` - ${l.description}` : ''}{l.item.hs_code ? ` (HS ${l.item.hs_code})` : ''}</td>
                                 <td className="text-right">{qty(l.qty)} {l.item.unit?.name}</td>
                                 <td>{[l.remarks, Number(l.value) ? `Value Tk ${money(l.value)}` : ''].filter(Boolean).join('; ')}</td>
@@ -214,6 +228,107 @@ export function ContractView() {
                 {c.note && <div className="mt-2 text-xs">Note: {c.note}</div>}
                 <OfficerSign company={co} />
             </div></div>
+        </>
+    );
+}
+
+/** A challan received from the other side: the record of goods taken in against their Mushak-6.4. */
+function ReceivedView({ c, co, act, can, id }) {
+    return (
+        <>
+            <PageHeader title={`Contract Goods Received ${c.number}`} subtitle={<StatusBadge status={c.status} />}>
+                <Link className="btn-light" to="/contract-challans">List</Link>
+                {c.status === 'draft' && can('operator') && <Link className="btn-light" to={`/contract-challans/${id}/edit`}>Edit</Link>}
+                {c.status === 'draft' && can('manager') && <button className="btn-primary" onClick={() => act('approve')}>Approve</button>}
+                {c.status !== 'cancelled' && can('manager') && <button className="btn-danger" onClick={() => act('cancel')}>Cancel</button>}
+                <button className="btn-primary" onClick={() => window.print()}>Print</button>
+            </PageHeader>
+            <div className="overflow-x-auto"><div className="print-sheet portrait">
+                <div className="mb-4 text-center">
+                    <div className="text-lg font-bold">{co.name}</div>
+                    <div>{c.branch?.address || co.address}</div>
+                    <div>BIN: {c.branch?.bin || co.bin}</div>
+                    <div className="mt-2 text-base font-bold underline">CONTRACT MANUFACTURING - GOODS RECEIVED</div>
+                    <div className="text-xs">{DIR[c.direction]}</div>
+                </div>
+                <div className="mb-3 grid grid-cols-2 gap-x-10">
+                    <InfoRows rows={[[c.direction === 'receive' ? 'Owner of the Goods' : 'Contract Manufacturer', <b key="p">{c.party_name}</b>],
+                        ['BIN', c.party_bin || '-'], ['Address', c.party_address],
+                        c.contract_no && ['Contract No / Date', `${c.contract_no}${c.contract_date ? `, ${dmy(c.contract_date)}` : ''}`]]} />
+                    <div className="text-right text-[12px] leading-6">
+                        <div>Record No : <b>{c.number}</b></div>
+                        <div>Date Received : <b>{dmy(c.date)}</b></div>
+                        <div>Their Mushak-6.4 No : <b>{c.party_challan_no}</b></div>
+                        {c.party_challan_date && <div>Their Challan Date : {dmy(c.party_challan_date)}</div>}
+                        {c.vehicle_no && <div>Vehicle : {c.vehicle_no}</div>}
+                    </div>
+                </div>
+                <table className="grid-tbl">
+                    <thead><tr><th className="w-10">SL</th><th>Type</th><th>Description of Goods</th><th>Quantity</th><th>Value</th><th>Remarks</th></tr></thead>
+                    <tbody>
+                        {c.lines.map((l) => (
+                            <tr key={l.id}><td className="text-center">{l.sl}</td><td className="text-center">{c.direction === 'receive' ? 'Input' : 'Output'}</td>
+                                <td>{l.item.name}{l.description ? ` - ${l.description}` : ''}{l.item.hs_code ? ` (HS ${l.item.hs_code})` : ''}</td>
+                                <td className="text-right">{qty(l.qty)} {l.item.unit?.name}</td><td className="text-right">{Number(l.value) ? money(l.value) : ''}</td><td>{l.remarks}</td></tr>
+                        ))}
+                        <tr className="font-semibold"><td colSpan="3" className="text-right">Total :</td><td className="text-right">{qty(c.total_qty)}</td><td className="text-right">{Number(c.total_value) ? money(c.total_value) : ''}</td><td></td></tr>
+                    </tbody>
+                </table>
+                {c.note && <div className="mt-2 text-xs">Note: {c.note}</div>}
+                <div className="mt-12 flex justify-between text-xs">
+                    <div className="w-48 border-t border-black pt-1 text-center">Received by (Store)</div>
+                    <div className="w-48 border-t border-black pt-1 text-center">Checked by</div>
+                    <div className="w-48 border-t border-black pt-1 text-center">Authorized Signature</div>
+                </div>
+            </div></div>
+        </>
+    );
+}
+
+/* ---------------- Statement of contracts ---------------- */
+export function ContractStatement() {
+    const [f, setF] = useState({ from: '', to: '', party_id: '' });
+    const [lk, setLk] = useState(null);
+    const [d, setD] = useState(null);
+    useEffect(() => { api.get('/lookups').then((r) => setLk(r.data)); }, []);
+    useEffect(() => { setD(null); api.get('/contract-challans/statement', { params: f }).then((r) => setD(r.data)); }, [f]);
+    const parties = useMemo(() => [{ value: '', label: 'All parties' }, ...[...(lk?.suppliers || []), ...(lk?.customers || [])].map((p) => ({ value: p.id, label: p.name, sub: p.kind }))], [lk]);
+    const lineList = (list) => list.length === 0 ? <span className="text-slate-400">-</span> : list.map((x) => (
+        <div key={x.item_id}>{x.code} - {x.name}: <b>{qty(x.qty)}</b> {x.unit}{x.value ? ` (Tk ${money(x.value)})` : ''}</div>
+    ));
+
+    return (
+        <>
+            <PageHeader title="Contract Manufacturing Statement" subtitle="Approved Mushak-6.4 challans by party and contract: inputs and produced goods that moved each way.">
+                <Link className="btn-light" to="/contract-challans">Challans</Link>
+                <button className="btn-primary" onClick={() => window.print()}>Print</button>
+            </PageHeader>
+            <div className="card no-print mb-3 flex flex-wrap items-end gap-3 p-3">
+                <Field label="Party" className="w-72"><SearchSelect options={parties} value={f.party_id} onChange={(v) => setF({ ...f, party_id: v })} /></Field>
+                <Field label="From"><input type="date" className="input" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></Field>
+                <Field label="To"><input type="date" className="input" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></Field>
+            </div>
+            <div className="card overflow-x-auto">
+                {!d ? <Spinner /> : d.rows.length === 0 ? <Empty /> : (
+                    <table className="tbl">
+                        <thead><tr><th>Party</th><th>Contract No</th><th>We are</th><th>Period</th>
+                            <th>Inputs (raw materials)</th><th className="num">Input Qty</th><th>Produced Goods</th><th className="num">Output Qty</th></tr></thead>
+                        <tbody>
+                            {d.rows.map((r) => (
+                                <tr key={`${r.party_id}-${r.contract_no}-${r.role}`} className="align-top">
+                                    <td><Link to={`/parties/${r.party_id}`}>{r.party_name}</Link></td><td>{r.contract_no || '-'}</td>
+                                    <td>{r.role === 'owner' ? 'Owner (sent out for manufacture)' : 'Contract manufacturer'}</td>
+                                    <td className="whitespace-nowrap">{dmy(r.first_date)} - {dmy(r.last_date)}</td>
+                                    <td className="text-xs">{lineList(r.inputs)}<div className="text-slate-500">{r.role === 'owner' ? 'sent' : 'received'}</div></td>
+                                    <td className="num">{qty(r.input_qty)}</td>
+                                    <td className="text-xs">{lineList(r.outputs)}<div className="text-slate-500">{r.role === 'owner' ? 'received back' : 'returned'}</div></td>
+                                    <td className="num">{qty(r.output_qty)}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                )}
+            </div>
         </>
     );
 }

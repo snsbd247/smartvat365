@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import api, { errorOf } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { money } from '../lib/format';
@@ -111,6 +111,8 @@ export default function MasterPage() {
                                     <td className="text-slate-400">{i + 1}</td>
                                     {cfg.cols.map(([k, , c]) => {
                                         const val = get(r, k);
+                                        // customer / supplier name opens the party profile (invoices, challans, GRNs, payments)
+                                        if (k === 'name' && (res === 'customers' || res === 'suppliers')) return <td key={k}><Link className="text-brand-700 hover:underline" to={`/parties/${r.id}`}>{val}</Link></td>;
                                         return <td key={k} className={c}>{typeof val === 'boolean' ? (val ? 'Yes' : '') : c === 'num' ? money(val) : val}</td>;
                                     })}
                                     <td className="text-right whitespace-nowrap">

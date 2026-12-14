@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\ReturnApplicationController;
 use App\Http\Controllers\Api\StockTransferController;
 use App\Http\Controllers\Api\DisposalController;
 use App\Http\Controllers\Api\ContractChallanController;
+use App\Http\Controllers\Api\PartyController;
 use App\Http\Controllers\Api\SalesOrderController;
 use App\Http\Controllers\Api\IoDeclarationController;
 use App\Http\Controllers\Api\TreasuryChallanController;
@@ -40,6 +41,7 @@ Route::prefix('api')->middleware(\App\Http\Middleware\AuditTrail::class)->group(
         Route::post('password', [AuthController::class, 'changePassword']);
 
         Route::get('lookups', [MasterController::class, 'lookups']);
+        Route::get('parties/{id}/profile', [PartyController::class, 'profile'])->whereNumber('id');
         Route::get('items/{id}/stock', [MasterController::class, 'itemStock'])->whereNumber('id');
 
         // Masters
@@ -130,6 +132,7 @@ Route::prefix('api')->middleware(\App\Http\Middleware\AuditTrail::class)->group(
             Route::post('sales-orders/{id}/cancel', [SalesOrderController::class, 'cancel'])->whereNumber('id');
         });
         Route::get('contract-challans', [ContractChallanController::class, 'index']);
+        Route::get('contract-challans/statement', [ContractChallanController::class, 'statement']);
         Route::get('contract-challans/{id}', [ContractChallanController::class, 'show'])->whereNumber('id');
         Route::middleware('role:operator')->group(function () {
             Route::post('contract-challans', [ContractChallanController::class, 'store']);

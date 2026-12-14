@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.36.0] - 2026-12-14
+### Added
+Customer and supplier profiles: click a name under Customers or Suppliers to open the profile with details, balance (receivable / payable), totals, a date filter and tabs. Customer: sales invoices (Mushak-6.3) with expandable products, delivery challans, credit notes, sales orders, receipts and contract challans. Supplier: purchase invoices (local and import), purchase challans (supplier challan / bill of entry no and date), goods received notes, debit notes, payments and contract challans. Delivery challans are now one per product: an invoice with N products prints N delivery challans (No INVOICE-DC1, -DC2 ...), each on its own page, and the profile can print a single one. New Goods Received Note print for local and import purchases. Contract manufacturing (Mushak-6.4) now also records challans received from the other side (inputs received from the owner, produced goods received back from the contract manufacturer) with their challan no and date (register number CR#), and a Contract Manufacturing Statement shows, per party and contract, the inputs and produced goods that moved each way.
+
 ## [0.35.0] - 2026-12-15
 ### Added
 Mushak-6.3 QR code verification: every issued tax invoice (and POS receipt) prints a QR code; scanning it opens a public page, without login, showing whether the invoice is genuine and valid or cancelled, with seller, purchaser, items, SD, VAT and totals. The link carries a secret code made from the app key, so invoices cannot be opened by guessing numbers; drafts are not shown. Portrait forms (Mushak-6.3 and others) now print on A4 portrait: the page size is set from the sheet just before printing.

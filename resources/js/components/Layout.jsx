@@ -27,7 +27,7 @@ export const MENU = [
             ['Measurement Unit', '/masters/units'], ['Input Output Co-efficient', '/io-declarations'], ['Batch', '/masters/batches']]],
         ['Transaction', [['MFG. Voucher', '/productions'], ['Unused Raw Materials (4.4)', '/disposals'], ['Finished Goods Damage (4.5)', '/fg-damages'],
             ['Wastage Settlement (4.6)', '/wastage-settlements'], ['Issue Subcontract (6.4)', '/contract-challans'], ['Stock Transfer (6.5)', '/stock-transfers']]],
-        ['Report', [['Stock Summary', '/reports/stock-summary'], ['Stock Movement', '/reports/stock-movement'], ['Batch Stock & Expiry', '/reports/batches']]],
+        ['Report', [['Stock Summary', '/reports/stock-summary'], ['Contract Manufacturing Statement', '/contract-challans/statement'], ['Stock Movement', '/reports/stock-movement'], ['Batch Stock & Expiry', '/reports/batches']]],
         ['Mushak', [['Mushak-4.3', '/io-declarations'], ['Mushak-4.4', '/disposals'], ['Mushak-4.5', '/fg-damages'], ['Mushak-4.6', '/wastage-settlements'],
             ['Mushak-6.4', '/contract-challans'], ['Mushak-6.5', '/stock-transfers']]],
         ['MIS', [['Item wise Reconciliation', '/mis/reconciliation'], ['Group Wise Reconciliation', '/mis/group-reconciliation'], ['Item Wise Deviation', '/mis/deviation'], ['Location wise Stock Transfer', '/mis/stock-transfer'], ['Location wise Stock Summary', '/mis/location-stock'], ['Comparative Production Report', '/mis/comparative-production'], ['Comparative Co-efficient Report', '/mis/comparative-coefficient'], ['Co-efficient History Report', '/mis/coefficient-history']]],

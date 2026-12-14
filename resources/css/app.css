@@ -38,6 +38,8 @@
 /* Printing Mushak forms */
 .print-sheet { @apply mx-auto bg-white p-8 font-sans text-[13px] text-black; width: 297mm; }
 .print-sheet.portrait { width: 210mm; page: a4portrait; }
+/* several documents in one print (one delivery challan per product): each starts on a new page */
+.print-sheet + .print-sheet { margin-top: 1.5rem; break-before: page; }
 @page a4portrait { size: A4 portrait; margin: 10mm; }
 .print-sheet table.grid-tbl { @apply w-full border-collapse; }
 .print-sheet table.grid-tbl th, .print-sheet table.grid-tbl td { @apply border border-black px-1.5 py-1 align-top; }

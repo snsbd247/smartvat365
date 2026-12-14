@@ -31,6 +31,7 @@ Conventions: every table has `id` (bigint PK). `created_at`/`updated_at` timesta
 - `2026_12_15_000004_fixed_assets.php`
 - `2026_12_15_000005_vds_refunds.php`
 - `2026_12_15_000006_pos_sales.php`
+- `2026_12_16_000001_contract_challan_received.php`
 
 ## account_groups
 
@@ -140,6 +141,8 @@ Mushak-6.4 challans. `direction`: send (inputs to contract manufacturer) | retur
 | party_name | varchar(200) |  |  |
 | party_address | varchar(300) | yes |  |
 | party_bin | varchar(20) | yes |  |
+| party_challan_no | varchar(60) | yes |  |
+| party_challan_date | date | yes |  |
 | contract_no | varchar(100) | yes |  |
 | contract_date | date | yes |  |
 | vehicle_no | varchar(100) | yes |  |

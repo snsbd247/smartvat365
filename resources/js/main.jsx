@@ -9,6 +9,7 @@ import { ToastProvider } from './lib/toast';
 import Dashboard from './pages/Dashboard';
 import Login from './pages/Login';
 import MasterPage from './pages/MasterPage';
+import PartyProfile from './pages/PartyProfile';
 import { CashBook, DayBook, Register } from './pages/AccountBooks';
 import MisReport, { MisIndex } from './pages/Mis';
 import VerifyInvoice from './pages/VerifyInvoice';
@@ -16,7 +17,7 @@ import { BalanceSheet, BatchReport, CashFlow, CostCentreReport, GroupSummary, Le
 import { AuditLog, BackupPage, ChangePassword, CompanySettings, Users, Years } from './pages/Settings';
 import { IoForm, IoList, IoView } from './pages/IoDeclaration';
 import { OrderForm, OrderList, OrderView } from './pages/SalesOrder';
-import { ContractForm, ContractList, ContractView } from './pages/ContractChallan';
+import { ContractForm, ContractList, ContractStatement, ContractView } from './pages/ContractChallan';
 import { DisposalForm, DisposalList, DisposalView } from './pages/Disposal';
 import { ReturnAppForm, ReturnAppList, ReturnAppView } from './pages/ReturnApplication';
 import { ProductionForm, ProductionList, ProductionView } from './pages/Production';
@@ -54,6 +55,7 @@ function App() {
             <Route element={<Protected />}>
                 <Route index element={<Dashboard />} />
                 <Route path="masters/:res" element={<MasterPage />} />
+                <Route path="parties/:id" element={<PartyProfile />} />
                 <Route path="vouchers/:slug" element={<VoucherList />} />
                 <Route path="vouchers/:slug/new" element={<VoucherForm />} />
                 <Route path="vouchers/:slug/:id" element={<VoucherView />} />
@@ -97,6 +99,7 @@ function App() {
                 <Route path="io-declarations/:id/edit" element={<IoForm />} />
                 <Route path="contract-challans" element={<ContractList />} />
                 <Route path="contract-challans/new" element={<ContractForm />} />
+                <Route path="contract-challans/statement" element={<ContractStatement />} />
                 <Route path="contract-challans/:id" element={<ContractView />} />
                 <Route path="contract-challans/:id/edit" element={<ContractForm />} />
                 <Route path="disposals" element={<DisposalList />} />
