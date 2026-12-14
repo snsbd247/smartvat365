@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import api, { errorOf } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { dmy, money, qty, round2, today } from '../lib/format';
+import { GovHead, InfoRows, OfficerSign } from '../components/PrintParts';
 import { useToast } from '../lib/toast';
 import { Empty, ExportBtn, Field, PageHeader, SearchSelect, Spinner, StatusBadge } from '../components/ui';
 
@@ -178,57 +179,40 @@ export function ContractView() {
                 <button className="btn-primary" onClick={() => window.print()}>Print</button>
             </PageHeader>
             <div className="overflow-x-auto"><div className="print-sheet portrait">
-                <div className="relative mb-3 text-center">
-                    <div className="absolute top-0 right-0 rounded border border-black px-2 py-0.5 font-semibold">MUSHAK-6.4</div>
-                    <div>Government of the People's Republic of Bangladesh</div>
-                    <div>National Board of Revenue</div>
-                    <div className="mt-1 text-lg font-bold">CONTRACTUAL PRODUCTION CHALLAN</div>
-                    <div className="text-xs">[See clause (d) of sub-rule (1) of rule 40]</div>
-                </div>
-                <div className="mb-3 text-center">
-                    <div>Name of Registered Person: <b>{co.name}</b></div>
-                    <div>BIN: <b>{c.branch?.bin || co.bin}</b></div>
-                    <div>Address of Challan Issue: {c.branch?.address || co.address}</div>
-                </div>
-                <div className="mb-3 grid grid-cols-2 gap-x-10">
-                    <div>
-                        <div>{send ? 'Name of Contract Manufacturer' : 'Name of Owner of the Goods'}: <b>{c.party_name}</b></div>
-                        <div>BIN: {c.party_bin}</div>
-                        <div>Address: {c.party_address}</div>
-                        <div>Purpose: {DIR[c.direction]}</div>
-                        {c.contract_no && <div>Contract No / Date: {c.contract_no}{c.contract_date ? `, ${dmy(c.contract_date)}` : ''}</div>}
-                    </div>
-                    <div className="text-right">
-                        <div>Challan No: <b>{c.number}</b></div>
-                        <div>Date of Issue: {dmy(c.date)}</div>
-                        <div>Time of Issue: {c.issue_time}</div>
-                        <div>Type and No. of Vehicle: {c.vehicle_no}</div>
+                <GovHead form="6.4" title="Invoice of Contractual Production" rule="See clause (d) of sub-rule (1) of rule 40" />
+                <InfoRows className="mb-3" rows={[['Name of the Registered Person', <b key="n">{co.name}</b>], ['BIN of the Registered Person', c.branch?.bin || co.bin],
+                    ['Address in the Issued Invoice', c.branch?.address || co.address]]} />
+                <div className="mb-3 grid grid-cols-[1fr_auto] gap-x-8">
+                    <InfoRows rows={[[send ? 'Name of the Recipient (Contract Manufacturer)' : 'Name of the Recipient (Owner of the Goods)', <b key="p">{c.party_name}</b>],
+                        ['BIN of the Recipient', c.party_bin || '-'], ['Destination', c.party_address], ['Purpose', DIR[c.direction]],
+                        c.contract_no && ['Contract No / Date', `${c.contract_no}${c.contract_date ? `, ${dmy(c.contract_date)}` : ''}`]]} />
+                    <div className="text-right text-[12px] leading-6">
+                        <div>Invoice No : <b>{c.number}</b></div>
+                        <div>Date of Issue : <b>{dmy(c.date)}</b></div>
+                        <div>Time of Issue : <b>{c.issue_time}</b></div>
+                        {c.vehicle_no && <div>Vehicle : {c.vehicle_no}</div>}
                     </div>
                 </div>
                 <table className="grid-tbl">
                     <thead>
-                        <tr><th className="w-8">SL</th><th>Description of Goods {send ? '(inputs)' : '(produced goods)'}</th><th>Quantity</th><th>Value (Tk)</th><th>Remarks</th></tr>
-                        <tr className="text-[10px]">{[1, 2, 3, 4, 5].map((n) => <th key={n}>({n})</th>)}</tr>
+                        <tr><th className="w-10">SL No</th><th>Type (Input / Output Goods)</th><th>Description of Goods</th><th>Quantity</th><th>Remarks</th></tr>
+                        <tr className="text-[10px]">{[1, 2, 3, 4, 5].map((n) => <th key={n}>{n}</th>)}</tr>
                     </thead>
                     <tbody>
                         {c.lines.map((l) => (
                             <tr key={l.id}>
                                 <td className="text-center">{l.sl}</td>
+                                <td className="text-center">{send ? 'Input' : 'Output'}</td>
                                 <td>{l.item.name}{l.description ? ` - ${l.description}` : ''}{l.item.hs_code ? ` (HS ${l.item.hs_code})` : ''}</td>
-                                <td className="text-right">{qty(l.qty)} {l.item.unit?.name}</td><td className="text-right">{money(l.value)}</td><td>{l.remarks}</td>
+                                <td className="text-right">{qty(l.qty)} {l.item.unit?.name}</td>
+                                <td>{[l.remarks, Number(l.value) ? `Value Tk ${money(l.value)}` : ''].filter(Boolean).join('; ')}</td>
                             </tr>
                         ))}
-                        <tr className="font-semibold"><td colSpan="2" className="text-right">Total</td><td className="text-right">{qty(c.total_qty)}</td><td className="text-right">{money(c.total_value)}</td><td></td></tr>
+                        <tr className="font-semibold"><td colSpan="3" className="text-right">Total :</td><td className="text-right">{qty(c.total_qty)}</td><td>{Number(c.total_value) ? `Tk ${money(c.total_value)}` : ''}</td></tr>
                     </tbody>
                 </table>
                 {c.note && <div className="mt-2 text-xs">Note: {c.note}</div>}
-                <div className="mt-10 flex items-end justify-between">
-                    <div className="text-xs">
-                        <div>Name of the authorized person: {co.authorized_person}</div>
-                        <div>Designation: {co.authorized_designation}</div>
-                    </div>
-                    <div className="w-56 border-t border-black pt-1 text-center text-xs">Signature &amp; Seal</div>
-                </div>
+                <OfficerSign company={co} />
             </div></div>
         </>
     );

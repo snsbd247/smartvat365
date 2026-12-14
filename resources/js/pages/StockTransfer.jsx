@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import api, { errorOf } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { dmy, money, qty, round2, today } from '../lib/format';
+import { GovHead, InfoRows, OfficerSign } from '../components/PrintParts';
 import { useToast } from '../lib/toast';
 import { Empty, ExportBtn, Field, PageHeader, SearchSelect, Spinner, StatusBadge } from '../components/ui';
 
@@ -198,39 +199,18 @@ export function TransferView() {
             {t.status === 'cancelled' && <div className="no-print mb-3 rounded-md bg-rose-50 px-4 py-2 text-sm text-rose-700">This transfer is cancelled; no stock moved.</div>}
             {t.status === 'draft' && <div className="no-print mb-3 rounded-md bg-amber-50 px-4 py-2 text-sm text-amber-800">Draft: stock has not moved yet. Approve to move it.</div>}
             <div className="overflow-x-auto"><div className="print-sheet portrait">
-                <div className="relative mb-3 text-center">
-                    <div className="absolute top-0 right-0 rounded border border-black px-2 py-0.5 font-semibold">MUSHAK-6.5</div>
-                    <div>Government of the People's Republic of Bangladesh</div>
-                    <div>National Board of Revenue</div>
-                    <div className="mt-1 text-lg font-bold">TRANSFER CHALLAN FOR GOODS TRANSFERRED FROM CENTRAL REGISTERED UNIT TO BRANCH / WAREHOUSE</div>
-                    <div className="text-xs">[See clause (e) of sub-rule (1) of rule 40]</div>
-                </div>
-                <div className="mb-3 text-center">
-                    <div>Name of Registered Person: <b>{co.name}</b></div>
-                    <div>BIN: <b>{co.bin}</b></div>
-                </div>
-                <div className="mb-3 grid grid-cols-2 gap-x-10">
-                    <div>
-                        <div>Name of Sending Branch / Store: <b>{t.from_location.name}{fb ? `, ${fb.name}` : ''}</b></div>
-                        <div>Address: {fb?.address}</div>
-                        {fb?.bin && <div>Branch BIN: {fb.bin}</div>}
-                    </div>
-                    <div>
-                        <div>Challan No: <b>{t.number}</b></div>
-                        <div>Date of Issue: {dmy(t.date)}</div>
-                        <div>Time of Issue: {t.issue_time}</div>
-                    </div>
-                    <div className="mt-2">
-                        <div>Name of Receiving Branch / Store: <b>{t.to_location.name}{tb ? `, ${tb.name}` : ''}</b></div>
-                        <div>Address: {tb?.address}</div>
-                        {tb?.bin && <div>Branch BIN: {tb.bin}</div>}
-                    </div>
-                    <div className="mt-2"><div>Type and No. of Vehicle: {t.vehicle_no}</div></div>
+                <GovHead form="6.5" title="Transfer Challan" rule="See clause (e) of sub-rule (1) of rule 40" sub="For goods transferred from the central registered unit to a branch / warehouse or between branches" />
+                <InfoRows className="mb-3" rows={[['Name of the Registered Person', <b key="n">{co.name}</b>], ['BIN of the Registered Person', co.bin],
+                    ['Address of the Unit / Branch / Warehouse of Sender', `${t.from_location.name}${fb ? `, ${fb.name}` : ''}${fb?.address ? `, ${fb.address}` : ''}${fb?.bin ? ` (BIN ${fb.bin})` : ''}`],
+                    ['Address of the Unit / Branch / Warehouse of Recipient', `${t.to_location.name}${tb ? `, ${tb.name}` : ''}${tb?.address ? `, ${tb.address}` : ''}${tb?.bin ? ` (BIN ${tb.bin})` : ''}`]]} />
+                <div className="mb-3 grid grid-cols-2 text-[12px] leading-6">
+                    <div>Invoice No : <b>{t.number}</b><br />Vehicle Type &amp; No : {t.vehicle_no}</div>
+                    <div className="text-right">Date of Issue : <b>{dmy(t.date)}</b><br />Time of Issue : <b>{t.issue_time}</b></div>
                 </div>
                 <table className="grid-tbl">
                     <thead>
-                        <tr><th className="w-8">SL</th><th>Description of Goods (with brand, if any)</th><th>Quantity</th><th>Value excl. Taxes (Tk)</th><th>Applicable Tax (Tk)</th><th>Remarks</th></tr>
-                        <tr className="text-[10px]">{[1, 2, 3, 4, 5, 6].map((n) => <th key={n}>({n})</th>)}</tr>
+                        <tr><th className="w-10">SL No</th><th>Description of Goods (with specific brand name where applicable)</th><th>Quantity</th><th>Value</th><th>Remarks</th></tr>
+                        <tr className="text-[10px]">{[1, 2, 3, 4, 5].map((n) => <th key={n}>{n}</th>)}</tr>
                     </thead>
                     <tbody>
                         {t.lines.map((l) => (
@@ -239,21 +219,14 @@ export function TransferView() {
                                 <td>{l.item.name}{l.description ? ` - ${l.description}` : ''}{l.item.hs_code ? ` (HS ${l.item.hs_code})` : ''}</td>
                                 <td className="text-right">{qty(l.qty)} {l.item.unit?.name}</td>
                                 <td className="text-right">{money(l.value)}</td>
-                                <td className="text-right">{money(l.tax_amount)}</td>
-                                <td>{l.remarks}</td>
+                                <td>{[l.remarks, Number(l.tax_amount) ? `Tax Tk ${money(l.tax_amount)}` : ''].filter(Boolean).join('; ')}</td>
                             </tr>
                         ))}
-                        <tr className="font-semibold"><td colSpan="2" className="text-right">Total</td><td className="text-right">{qty(t.total_qty)}</td><td className="text-right">{money(t.total_value)}</td><td className="text-right">{money(t.total_tax)}</td><td></td></tr>
+                        <tr className="font-semibold"><td colSpan="2" className="text-right">Total :</td><td className="text-right">{qty(t.total_qty)}</td><td className="text-right">{money(t.total_value)}</td><td></td></tr>
                     </tbody>
                 </table>
                 {t.note && <div className="mt-2 text-xs">Note: {t.note}</div>}
-                <div className="mt-10 flex items-end justify-between">
-                    <div className="text-xs">
-                        <div>Name of the authorized person: {co.authorized_person}</div>
-                        <div>Designation: {co.authorized_designation}</div>
-                    </div>
-                    <div className="w-56 border-t border-black pt-1 text-center text-xs">Signature &amp; Seal</div>
-                </div>
+                <OfficerSign company={co} label="Name of the Person In-charge of the Company Authority" />
             </div></div>
         </>
     );
