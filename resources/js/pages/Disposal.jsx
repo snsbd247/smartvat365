@@ -29,6 +29,104 @@ export const FORMS = {
 };
 const STATUS = { draft: 'Draft', applied: 'Applied', disposed: 'Disposed / Settled', cancelled: 'Cancelled' };
 
+const PRINT = {
+    '4.4': { title: 'Application form for Disposal of Unused or Unusable Materials', rule: 'See Sub-Rule (1) of Rule 24(a)' },
+    '4.5': { title: 'Application form for Merit Settlement of goods damaged or destroyed in an accident', rule: 'See Clause (g) of Sub-Rule (1) of Rule 40' },
+    '4.6': { title: 'Application for supply & settlement of waste or by-product', rule: 'See Clause (g) of Sub-Rule (1) of Rule 40' },
+};
+const INSTRUCTIONS = {
+    '4.4': ['Name of the materials (column 2) shall be based on the purchase invoice; column (3) shall state the number of the purchase challan and column (4) the corresponding serial number of the purchase register.',
+        'Column (5) shows the quantity (with unit) of unused or unusable materials and column (6) its value on the basis of the invoice. In column (8) write the price per unit at which it is possible to supply the material.',
+        'The value added tax paid on the materials shall be written in column (7) on the basis of the invoice.',
+        'Reasons of disutility of the materials shall be recorded briefly and correctly in column (9).'],
+    '4.5': ['Column (4) shows the actual value of the damaged or destroyed goods and column (5) the amount recommended for settlement.',
+        'Reasons of disutility shall be recorded briefly and correctly in column (6).'],
+    '4.6': ['For supply of waste or by-products, the values shall be written correctly in correspondence with the market value.'],
+};
+
+/** Mushak-4.4 / 4.5 / 4.6 print in the official layout: identity box, item table, declaration, then the instructions and office part. */
+function DisposalPrint({ x, co }) {
+    const P = PRINT[x.form] || PRINT['4.4'];
+    const hs = [...new Set(x.lines.map((l) => l.item.hs_code).filter(Boolean))].join(', ');
+    const challan = x.against ? (x.against.supplier_challan_no || x.against.number) : x.transfer ? x.transfer.number : '';
+    const reg = x.against ? x.against.number : '';
+    const n = x.lines.length;
+    const reason = (i) => (i === 0 ? <td rowSpan={n} className="align-top">{x.reason}</td> : null);
+    const cols = x.form === '4.4'
+        ? ['Name of Materials', 'SL No. of Purchase Challan', 'SL No. of Purchase Register', 'Quantity of unused or unusable Materials', 'Value', 'Value Added Tax Amount', 'Proposal Value', 'Reason for Disutility']
+        : x.form === '4.5' ? ['Product Name', 'Quantity', 'Actual Value', 'Recommended Amount', 'Reason for Disutility']
+            : ['Product Name', 'Quantity', 'Units', 'Actual Value', 'Recommended Amount', 'Comments'];
+    return (
+        <>
+            <div className="relative mb-4 text-center">
+                <div className="absolute top-0 right-0 border-2 border-black px-2 py-0.5 font-bold">MUSHAK-{x.form}</div>
+                <div className="font-bold">Government of the People's Republic of Bangladesh</div>
+                <div className="font-bold">National Board of Revenue</div>
+                <div className="mt-2 text-[12px] font-semibold">{P.title}</div>
+                <div className="text-[11px]">[{P.rule}]</div>
+            </div>
+            <table className="grid-tbl mb-4 text-[12px]"><tbody>
+                <tr><td className="w-1/3 text-right">Name of the Registered / Enlisted Person :</td><td><b>{co.name}</b></td><td className="w-1/4">BIN : <b>{x.branch?.bin || co.bin}</b></td></tr>
+                <tr><td className="text-right">Address :</td><td>{x.branch?.address || co.address}</td><td>HS code of the product : {hs}</td></tr>
+            </tbody></table>
+            <div className="mb-1 flex justify-between text-[11px]"><span>Application No : <b>{x.number}</b> · Place of storage : {x.location?.name}</span><span>{x.against ? `${x.against.vtype === 'SALES' ? 'Customer' : 'Supplier'} : ${x.against.party_name}` : ''}</span></div>
+            <table className="grid-tbl">
+                <thead>
+                    <tr><th className="w-8">SL No</th>{cols.map((c) => <th key={c}>{c}</th>)}</tr>
+                    <tr className="text-[10px]">{[...Array(cols.length + 1)].map((_, i) => <th key={i}>{i + 1}</th>)}</tr>
+                </thead>
+                <tbody>
+                    {x.lines.map((l, i) => (
+                        <tr key={l.id}>
+                            <td className="text-center">{l.sl}</td>
+                            <td>{l.item.name}{l.description ? ` - ${l.description}` : ''}{l.batch ? <div className="text-[10px]">Batch {l.batch}</div> : null}</td>
+                            {x.form === '4.4' && <><td>{challan}</td><td>{reg}</td></>}
+                            <td className="text-right">{qty(l.qty)}{x.form !== '4.6' ? ` ${l.item.unit?.name || ''}` : ''}</td>
+                            {x.form === '4.6' && <td className="text-center">{l.item.unit?.name}</td>}
+                            <td className="text-right">{money(l.value)}</td>
+                            {x.form === '4.4' && <td className="text-right">{money(l.vat_amount)}</td>}
+                            <td className="text-right">{money(l.recovery_amount)}</td>
+                            {reason(i)}
+                        </tr>
+                    ))}
+                    <tr className="font-semibold">
+                        <td colSpan={x.form === '4.4' ? 4 : 2} className="text-right">Total</td>
+                        <td className="text-right">{qty(x.total_qty)}</td>{x.form === '4.6' && <td></td>}
+                        <td className="text-right">{money(x.total_value)}</td>
+                        {x.form === '4.4' && <td className="text-right">{money(x.total_vat)}</td>}
+                        <td className="text-right">{money(x.total_recovery)}</td><td></td>
+                    </tr>
+                </tbody>
+            </table>
+            {x.method && <div className="mt-2 text-[12px]">{x.form === '4.6' ? 'How it is supplied / settled' : 'Proposed method of disposal'} : {x.method}</div>}
+            <div className="mt-2 text-[12px]">I declare that the information provided in this application is absolutely complete, true and correct.</div>
+            <div className="mt-8 grid grid-cols-2 text-[12px] leading-6">
+                <div>Date : {dmy(x.date)}</div>
+                <div>
+                    <div>Name of Organization Officer-in-charge : {co.authorized_person}</div>
+                    <div>Designation : {co.authorized_designation}</div>
+                    <div>Signature :</div>
+                    <div>Seal :</div>
+                </div>
+            </div>
+            <div className="break-before-page mt-8 border border-black text-[11px]">
+                <div className="border-b border-black p-2 text-center font-bold">Instructions for the applicant</div>
+                <ol className="list-decimal space-y-1 p-2 pl-6">{INSTRUCTIONS[x.form].map((t) => <li key={t}>{t}</li>)}</ol>
+                <div className="border-t border-black p-2 text-center font-bold">(To be filled by the divisional office)</div>
+                <div className="space-y-3 p-2">
+                    {x.approval_no ? <div>Approval No : <b>{x.approval_no}</b> · Date : {dmy(x.approval_date)} · {x.form === '4.6' ? 'Settled' : 'Disposed'} on : {dmy(x.disposal_date)}</div> : null}
+                    <div>1. Permission is given to sell the materials at the mentioned price / instructed to destroy the materials.</div>
+                    <div>2. As the damaged materials are found to be sold at Tk. ____________, in the ratio of sale price to actual price it is instructed to make increasing adjustment of Tk. ____________ in the return for the month of ____________.</div>
+                    <div>3. Since the materials are considered completely destroyable, it is instructed to make increasing adjustment of Tk. ____________ in the return for the month of ____________.</div>
+                    <div>4. Since the materials are partially destroyable, the amount is worth Tk. ____________.</div>
+                    <div>5. Your application has been rejected for the following reasons: ...............................................................................................</div>
+                    <div className="flex items-end justify-between pt-8"><span>Date :</span><span className="w-56 border-t border-black pt-1 text-center">Signature of Divisional Officer<br />Name :<br />Seal :</span></div>
+                </div>
+            </div>
+        </>
+    );
+}
+
 /* ---------------- List ---------------- */
 export function DisposalList({ form = '4.4' }) {
     const F = FORMS[form];
@@ -234,52 +332,7 @@ export function DisposalView({ form = '4.4' }) {
             </PageHeader>
             {x.status === 'disposed' && <div className="no-print mb-3 rounded-md bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{F.done} on {dmy(x.disposal_date)} under approval {x.approval_no} ({dmy(x.approval_date)}).{F.moves ? ` Stock was written off from ${x.location?.name}.` : ''}</div>}
             <div className="overflow-x-auto"><div className="print-sheet portrait">
-                <div className="relative mb-3 text-center">
-                    <div className="absolute top-0 right-0 rounded border border-black px-2 py-0.5 font-semibold">MUSHAK-{x.form}</div>
-                    <div>Government of the People's Republic of Bangladesh</div>
-                    <div>National Board of Revenue</div>
-                    <div className="mt-1 text-lg font-bold">{F.print}</div>
-                </div>
-                <div className="mb-3 grid grid-cols-2 gap-x-10">
-                    <div>
-                        <div>Name of Registered Person: <b>{co.name}</b></div>
-                        <div>BIN: <b>{x.branch?.bin || co.bin}</b></div>
-                        <div>Address: {x.branch?.address || co.address}</div>
-                        <div>Place of storage: {x.location?.name}</div>
-                    </div>
-                    <div className="text-right">
-                        <div>No: <b>{x.number}</b></div>
-                        <div>Date: {dmy(x.date)}</div>
-                        {src && <div>{src}</div>}
-                        {x.against && <div>{x.against.vtype === 'SALES' ? 'Customer' : 'Supplier'}: {x.against.party_name}</div>}
-                    </div>
-                </div>
-                <table className="grid-tbl">
-                    <thead>
-                        <tr><th className="w-8">SL</th><th>{F.what}</th><th>Batch</th><th>Quantity</th><th>{F.valueLabel}</th><th>VAT Rate</th><th>VAT (Tk)</th><th>{x.form === '4.6' ? 'Sale Value (Tk)' : 'Recommended / Scrap Value (Tk)'}</th></tr>
-                        <tr className="text-[10px]">{[1, 2, 3, 4, 5, 6, 7, 8].map((n) => <th key={n}>({n})</th>)}</tr>
-                    </thead>
-                    <tbody>
-                        {x.lines.map((l) => (
-                            <tr key={l.id}>
-                                <td className="text-center">{l.sl}</td><td>{l.item.name}{l.description ? ` - ${l.description}` : ''}{l.item.hs_code ? ` (HS ${l.item.hs_code})` : ''}</td><td>{l.batch}</td>
-                                <td className="text-right">{qty(l.qty)} {l.item.unit?.name}</td><td className="text-right">{money(l.value)}</td><td className="text-right">{Number(l.vat_rate)}%</td>
-                                <td className="text-right">{money(l.vat_amount)}</td><td className="text-right">{money(l.recovery_amount)}</td>
-                            </tr>
-                        ))}
-                        <tr className="font-semibold"><td colSpan="3" className="text-right">Total</td><td className="text-right">{qty(x.total_qty)}</td><td className="text-right">{money(x.total_value)}</td><td></td><td className="text-right">{money(x.total_vat)}</td><td className="text-right">{money(x.total_recovery)}</td></tr>
-                    </tbody>
-                </table>
-                <div className="mt-3">{x.form === '4.6' ? 'Description of the wastage' : 'Reason the goods cannot be used'}: {x.reason}</div>
-                {x.method && <div>{x.form === '4.6' ? 'How it was settled' : 'Proposed method of disposal'}: {x.method}</div>}
-                {x.approval_no && <div className="mt-2">Approval No / Date: {x.approval_no}, {dmy(x.approval_date)} · {F.done} on: {dmy(x.disposal_date)}</div>}
-                <div className="mt-10 flex items-end justify-between">
-                    <div className="text-xs">
-                        <div>Name of the authorized person: {co.authorized_person}</div>
-                        <div>Designation: {co.authorized_designation}</div>
-                    </div>
-                    <div className="w-56 border-t border-black pt-1 text-center text-xs">Signature &amp; Seal</div>
-                </div>
+                <DisposalPrint x={x} co={co} />
             </div></div>
             {ask && (
                 <Modal title={`Record ${F.done.toLowerCase()}`} onClose={() => setAsk(null)}>
