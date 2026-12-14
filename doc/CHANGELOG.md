@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.32.0] - 2026-12-15
+### Added
+Prints matched to the official NBR forms as shown by the reference system: Mushak-9.1 (tick boxes, grouped rows, sub-form marks, account codes, Part 11 refund, Part 12 declaration), 4.4 / 4.5 / 4.6 applications with instructions and divisional office part, 6.4 invoice of contractual production, 6.5 transfer challan, 6.6 VDS certificate, T.R. Form No. 6 challan form. Same MUSHAK box style on every form.
+
 ## [0.31.0] - 2026-12-15
 ### Added
 Menus by module (Sales / Purchase / Stock / Accounts / Mushak / Tools) with Master / Transaction / Report / Mushak sections. Mushak-6.1 and 6.2 in the official 21-column register layout for all items with item sub totals. Mushak-6.3 with 13 columns incl. discount. Mushak-6.10 in the Part A / Part B layout. New reports: Sales Register, Purchase Register, Day Book, Cash Book, Bank Book.

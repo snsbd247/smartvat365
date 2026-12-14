@@ -117,6 +117,9 @@ SmartVAT365 was built in December 2026 in a series of phases. Each phase was tes
 ## Phase 31 - Menu by module, official register and invoice layouts, account books (2026-12-15)
 Rearranged the sidebar into collapsible modules with Master / Transaction / Report / Mushak sections; reworked the Mushak-6.1, 6.2, 6.3 and 6.10 prints to the official NBR layouts; added Sales / Purchase Register, Day Book and Cash / Bank Book (AccountBooksTest).
 
+## Phase 32 - Official print layouts for the remaining Mushak forms (2026-12-15)
+Compared the remaining Mushak prints with the reference system (view / PDF preview only) and reworked 9.1, 4.4-4.6, 6.4, 6.5, 6.6 and TR-6 to the official layouts; shared GovHead / InfoRows / OfficerSign parts.
+
 ## Test approach
 - Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
 - Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.

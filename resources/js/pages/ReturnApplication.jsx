@@ -197,7 +197,7 @@ export function ReturnAppView({ form }) {
             </PageHeader>
             <div className="overflow-x-auto"><div className="print-sheet portrait">
                 <div className="relative mb-3 text-center">
-                    <div className="absolute top-0 right-0 rounded border border-black px-2 py-0.5 font-semibold">MUSHAK-{x.form}</div>
+                    <div className="absolute top-0 right-0 border-2 border-black px-2 py-0.5 font-bold">MUSHAK-{x.form}</div>
                     <div>Government of the People's Republic of Bangladesh</div>
                     <div>National Board of Revenue</div>
                     <div className="mt-1 text-lg font-bold">{F.print}</div>

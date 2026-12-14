@@ -267,28 +267,27 @@ export function VdsCertificateView() {
                 <div className="print-sheet portrait">
                     {c.status === 'cancelled' && <div className="mb-2 text-center text-xs font-semibold tracking-widest text-rose-600">CANCELLED</div>}
                     <div className="relative text-center">
-                        <div className="absolute top-0 right-0 border border-black px-2 py-0.5 font-semibold">MUSHAK-6.6</div>
-                        <div>Government of the People's Republic of Bangladesh</div>
-                        <div>National Board of Revenue</div>
-                        <div className="mt-2 text-base font-bold">Certificate of VAT Deduction at Source</div>
-                        <div className="text-xs">[See clause (ch) of sub-rule (1) of rule 40]</div>
+                        <div className="absolute top-0 right-0 border-2 border-black px-2 py-0.5 font-bold">Mushak-6.6</div>
+                        <div className="font-bold">GOVERNMENT OF THE PEOPLE'S REPUBLIC OF BANGLADESH</div>
+                        <div className="font-bold">NATIONAL BOARD OF REVENUE</div>
+                        <div className="font-bold">VDS Certificate</div>
+                        <div className="text-xs font-semibold">[See clause (f) of sub-rule (1) of rule 40]</div>
                     </div>
                     <table className="mt-5 w-full text-sm">
                         <tbody>
-                            <tr><td className="w-64 py-0.5">Name of the withholding entity</td><td>: <b>{entity.name}</b></td></tr>
-                            <tr><td className="py-0.5">Address of the withholding entity</td><td>: {entity.address}</td></tr>
-                            <tr><td className="py-0.5">BIN of the withholding entity</td><td>: {entity.bin}</td></tr>
-                            <tr><td className="py-0.5">Certificate No</td><td>: <b>{c.number}</b></td></tr>
-                            <tr><td className="py-0.5">Date of issue</td><td>: {dmy(c.date)}</td></tr>
+                            <tr><td className="w-80 py-0.5">Name of Tax deduction entity at Source</td><td>: <b>{entity.name}</b></td></tr>
+                            <tr><td className="py-0.5">Address of Tax deduction entity at Source</td><td>: {entity.address}</td></tr>
+                            <tr><td className="py-0.5">BIN of Tax deduction entity at Source (if applicable)</td><td>: {entity.bin || '-'}</td></tr>
+                            <tr><td className="pt-3">VDS Certificate No.</td><td className="pt-3">: <b>{c.number}</b><span className="float-right">VDS Date : <b>{dmy(c.date)}</b></span></td></tr>
                         </tbody>
                     </table>
-                    <p className="my-3 text-sm">This is to certify that VAT has been deducted at source from the supplies below in accordance with section 49 of the Value Added Tax and Supplementary Duty Act, 2012. The deducted VAT is described below:</p>
+                    <p className="my-3 text-[12px]">It is hereby certified that, in accordance with section 49 of the Value Added Tax and Supplementary Duty Act, 2012, tax has been deducted at source from the supplies subject to deduction at source. The deducted VAT has been credited to the Government fund through book transfer / treasury challan, a copy of which is attached (where applicable).</p>
                     <table className="grid-tbl text-[12px]">
                         <thead>
-                            <tr><th rowSpan="2" className="w-8">SL</th><th colSpan="2">Supplier</th><th colSpan="2">Related Tax Invoice</th>
-                                <th rowSpan="2">Total Value of Supply (Tk)</th><th rowSpan="2">Amount of VAT (Tk)</th><th rowSpan="2">VAT Deducted at Source (Tk)</th>
+                            <tr><th rowSpan="2" className="w-10">Serial No</th><th colSpan="2">Supply</th><th colSpan="2">The Corresponding Tax Invoice</th>
+                                <th rowSpan="2">Total Supply Value⁵ (BDT)</th><th rowSpan="2">VAT Amount⁵ (BDT)</th><th rowSpan="2">VAT Amount of Deduction at Source (BDT)</th>
                                 {issued && <th rowSpan="2">Treasury Challan No &amp; Date</th>}</tr>
-                            <tr><th>Name</th><th>BIN</th><th>No</th><th>Date</th></tr>
+                            <tr><th>Name</th><th>BIN</th><th>Number</th><th>Date of Issue</th></tr>
                             <tr className="text-[10px]">{['(1)', '(2)', '(3)', '(4)', '(5)', '(6)', '(7)', '(8)', ...(issued ? ['(9)'] : [])].map((x) => <th key={x}>{x}</th>)}</tr>
                         </thead>
                         <tbody>
@@ -302,18 +301,18 @@ export function VdsCertificateView() {
                                     {issued && <td>{l.deposit ? `${l.deposit.challan_no || l.deposit.number}, ${dmy(l.deposit.date)}` : ''}</td>}
                                 </tr>
                             ))}
-                            <tr className="font-semibold"><td colSpan="5" className="text-right">Total</td><td className="text-right">{money(sum('bill_value'))}</td>
+                            <tr className="font-semibold"><td colSpan="5" className="text-right">Total :</td><td className="text-right">{money(sum('bill_value'))}</td>
                                 <td className="text-right">{money(sum('bill_vat'))}</td><td className="text-right">{money(c.total_vds)}</td>{issued && <td></td>}</tr>
                         </tbody>
                     </table>
                     <div className="mt-2 text-sm">In words: {takaInWords(c.total_vds)}</div>
                     {c.note && <div className="mt-1 text-sm">Note: {c.note}</div>}
-                    <div className="mt-16 grid grid-cols-2 text-sm">
-                        <div></div>
-                        <div>
-                            <div className="border-t border-black pt-1">Signature of the authorised person</div>
-                            <div>Name:</div><div>Designation:</div><div>Seal:</div>
-                        </div>
+                    <div className="mt-10 text-[12px] leading-7">
+                        <div>Authorized Person - {issued ? co.authorized_person : ''}</div>
+                        <div>Designation : {issued ? co.authorized_designation : ''}</div>
+                        <div>Signature :</div>
+                        <div>Name : {issued ? co.authorized_person : ''}</div>
+                        <div className="mt-2 w-72 border-t border-black pt-1 text-[10px]">⁵ Value with VAT and SD (if any).</div>
                     </div>
                 </div>
             </div>
