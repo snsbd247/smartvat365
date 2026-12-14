@@ -126,6 +126,9 @@ Compared trial balance, P&L, balance sheet, stock movement and the Mushak-9.1 PD
 ## Phase 34 - MIS reports and Mushak-4.3 (2026-12-15)
 Viewed the reference MIS statements and Mushak-4.3 (preview only); added MisController with 21 MIS statements, one generic MIS page and menus; rebuilt the Mushak-4.3 print.
 
+## Phase 34.1 - MIS reports matched to the reference (2026-12-15)
+Previewed every reference MIS report as PDF (no data entered) and rebuilt the MIS statements and menus to the same columns.
+
 ## Test approach
 - Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
 - Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.

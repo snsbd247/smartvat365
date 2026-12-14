@@ -55,9 +55,11 @@ class FinalReportsTest extends VatTestCase
 
         $this->getJson("/api/mis/local-sales?{$q}")->assertOk()->assertJsonCount(1, 'rows')->assertJsonPath('rows.0.vat', 300);
         $this->getJson("/api/mis/local-purchase?{$q}")->assertOk()->assertJsonCount(1, 'rows')->assertJsonPath('rows.0.value', 3000);
-        $this->getJson("/api/mis/comparative-sales?{$q}")->assertOk()->assertJsonPath('rows.0.value', 2000);
-        $this->getJson("/api/mis/sales-payable?{$q}")->assertOk()->assertJsonPath('rows.0.payable', 300);
-        $this->getJson("/api/mis/revenue?{$q}")->assertOk()->assertJsonPath('rows.0.output_vat', 300);
+        $this->getJson("/api/mis/comparative-sales?{$q}")->assertOk()->assertJsonPath('rows.0.p2_value', 2000)->assertJsonPath('rows.0.d_qty', 2);
+        $this->getJson("/api/mis/sales-payable?{$q}")->assertOk()->assertJsonPath('rows.0.vat', 300);
+        $rev = $this->getJson("/api/mis/revenue?{$q}")->assertOk()->json();
+        $this->assertEquals(300, $rev['rows'][0]['payable']);
+        $this->assertEquals(round($rev['opening'] - $rev['rows'][0]['net_payable'] + $rev['rows'][0]['deposit'], 2), $rev['rows'][0]['closing']);
         foreach ($this->getJson("/api/mis/reconciliation?{$q}")->assertOk()->json('rows') as $r) {
             $this->assertEquals(0, $r['difference']);
         }
@@ -65,10 +67,13 @@ class FinalReportsTest extends VatTestCase
         $this->assertEquals(5, $fg['purchase']);
         $this->assertEquals(2, $fg['sales']);
         foreach (['direct-export', 'deemed-export', 'import-purchase', 'lc-purchase', 'rebate-adjustment', 'comparative-purchase', 'group-reconciliation', 'deviation',
-            'stock-transfer', 'location-stock', 'negative-stock', 'comparative-production', 'coefficient-history', 'consumption-history',
-            'local-service', 'import-service', 'comparative-service'] as $k) {
+            'stock-transfer', 'location-stock', 'negative-stock', 'comparative-production', 'coefficient-history', 'comparative-coefficient', 'consumption-history',
+            'local-service', 'import-service', 'lc-service', 'comparative-service'] as $k) {
             $this->getJson("/api/mis/{$k}?{$q}")->assertOk()->assertJsonStructure(['rows']);
         }
+        $loc = collect($this->getJson("/api/mis/location-stock?{$q}")->json('rows'))->firstWhere('id', $this->ids['fg']);
+        $this->assertEquals(5, $loc['inward']);
+        $this->assertEquals(300, $loc['outward_vat']);
         $this->getJson("/api/mis/unknown?{$q}")->assertNotFound();
     }
 }

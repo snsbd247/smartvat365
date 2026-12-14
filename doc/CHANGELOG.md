@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.34.1] - 2026-12-15
+### Added
+MIS reports matched to the reference prints: statements of local sales, export / deemed export sales (L/C and bill of export), sales payable with summary, local purchase (supplier information), import / L/C-wise purchase (B/E, assessable value, CD, RD, SD, AIT, AT, VAT, rebate), rebate adjustment (AT and rebate dates), service purchase local / import / L/C-wise; comparative sales, service and production statements now compare two periods with the difference; revenue statement is the day-by-day VAT current account (opening, rebate, payable, AT, adjustments, treasury deposit, closing); stock transfer report; location-wise stock summary (opening, inward and outward with SD and VAT, closing by location and group); comparative co-efficient and co-efficient history (Mushak-4.3 per unit). MIS menus follow the reference dashboard.
+
 ## [0.34.0] - 2026-12-15
 ### Added
 MIS reports like the reference MIS dashboard: statements of local sales, direct / deemed export, sales payable, local / import / L/C-wise purchase, rebate adjustment, local / import service; comparative sales, purchase, service and production statements; revenue statement; item / group-wise stock reconciliation, item-wise deviation from the input-output coefficient, location-wise stock transfer and stock summary, negative stock, co-efficient history and consumption history. MIS menu under each module and a separate MIS Report module. Mushak-4.3 print in the official layout (Parts 1-4, sub-forms 3(a) and 3(c)).
