@@ -32,6 +32,7 @@ Conventions: every table has `id` (bigint PK). `created_at`/`updated_at` timesta
 - `2026_12_15_000005_vds_refunds.php`
 - `2026_12_15_000006_pos_sales.php`
 - `2026_12_16_000001_contract_challan_received.php`
+- `2026_12_16_000002_contract_manufacturing_stock.php`
 
 ## account_groups
 
@@ -133,10 +134,11 @@ Mushak-6.4 challans. `direction`: send (inputs to contract manufacturer) | retur
 | financial_year_id | bigint(20) unsigned |  | financial_years |
 | serial | int(10) unsigned |  |  |
 | number | varchar(40) |  |  |
-| direction | varchar(10) |  |  |
+| direction | varchar(20) |  |  |
 | date | date |  |  |
 | issue_time | varchar(10) | yes |  |
 | branch_id | bigint(20) unsigned |  | branches |
+| location_id | bigint(20) unsigned | yes | locations |
 | party_id | bigint(20) unsigned |  | ledgers |
 | party_name | varchar(200) |  |  |
 | party_address | varchar(300) | yes |  |
@@ -449,6 +451,8 @@ Production voucher (PR#): finished good `item_id` x `qty` made at `location_id` 
 | branch_id | bigint(20) unsigned |  | branches |
 | location_id | bigint(20) unsigned |  | locations |
 | io_declaration_id | bigint(20) unsigned | yes | io_declarations |
+| contract_party_id | bigint(20) unsigned | yes | ledgers |
+| contract_no | varchar(100) | yes |  |
 | item_id | bigint(20) unsigned |  | items |
 | qty | decimal(16,3) |  |  |
 | batch | varchar(60) | yes |  |

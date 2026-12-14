@@ -37,6 +37,8 @@ class Item extends Model
 
         // production: finished goods made (+) and raw materials consumed (-)
         $disposed -= Production::netQty($this->id, $upto, $locationId);
+        // contract manufacturing (Mushak-6.4) challans that name a store: owner's inputs in, unused inputs / goods out
+        $disposed -= ContractChallan::netQty($this->id, $upto, $locationId);
 
         if (! $locationId) {
             return (float) $this->opening_qty + (float) $q->sum('voucher_lines.stock_qty') - $disposed;

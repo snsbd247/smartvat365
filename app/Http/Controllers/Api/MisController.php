@@ -222,22 +222,26 @@ class MisController extends Controller
             ->selectRaw('pm.item_id, SUM(CASE WHEN pm.qty > 0 THEN pm.qty ELSE 0 END) made, SUM(CASE WHEN pm.qty < 0 THEN -pm.qty ELSE 0 END) used')->get()->keyBy('item_id');
         $disp = \App\Models\Disposal::outLines()->whereBetween('d.disposal_date', [$from, $to])->groupBy('disposal_lines.item_id')
             ->selectRaw('disposal_lines.item_id, SUM(disposal_lines.qty) q')->pluck('q', 'item_id');
+        $cm = \App\Models\ContractChallan::stockMovements()->whereBetween('cm.date', [$from, $to])->groupBy('cm.item_id')
+            ->selectRaw('cm.item_id, SUM(CASE WHEN cm.qty > 0 THEN cm.qty ELSE 0 END) cin, SUM(CASE WHEN cm.qty < 0 THEN -cm.qty ELSE 0 END) cout')->get()->keyBy('item_id');
 
-        $rows = $summary->map(function ($s) use ($v, $pm, $disp) {
+        $rows = $summary->map(function ($s) use ($v, $pm, $disp, $cm) {
             $q = fn ($t) => (float) (($v[$s['id']] ?? collect())->firstWhere('vtype', $t)->q ?? 0);
             $r = ['id' => $s['id'], 'name' => $s['name'], 'group' => $s['group'], 'unit' => $s['unit'], 'opening' => $s['opening'],
                 'purchase' => $q('PURCHASE') + $q('IMPORT'), 'production' => (float) ($pm[$s['id']]->made ?? 0), 'sales_return' => $q('CREDIT_NOTE'),
                 'sales' => $q('SALES'), 'consumption' => (float) ($pm[$s['id']]->used ?? 0), 'purchase_return' => $q('DEBIT_NOTE'),
-                'disposal' => (float) ($disp[$s['id']] ?? 0), 'closing' => $s['closing'], 'value' => $s['value']];
-            $r['received'] = $r['purchase'] + $r['production'] + $r['sales_return'];
-            $r['issued'] = $r['sales'] + $r['consumption'] + $r['purchase_return'] + $r['disposal'];
+                'disposal' => (float) ($disp[$s['id']] ?? 0), 'closing' => $s['closing'], 'value' => $s['value'],
+                'contract_in' => (float) ($cm[$s['id']]->cin ?? 0), 'contract_out' => (float) ($cm[$s['id']]->cout ?? 0)];
+            // contract manufacturing: owner's goods received / returned under Mushak-6.4
+            $r['received'] = $r['purchase'] + $r['production'] + $r['sales_return'] + $r['contract_in'];
+            $r['issued'] = $r['sales'] + $r['consumption'] + $r['purchase_return'] + $r['disposal'] + $r['contract_out'];
             $r['difference'] = round($r['opening'] + $r['received'] - $r['issued'] - $r['closing'], 3);
 
             return $r;
         })->filter(fn ($r) => $r['opening'] || $r['received'] || $r['issued'] || $r['closing'])->values();
 
         if ($byGroup) {
-            $keys = ['opening', 'purchase', 'production', 'sales_return', 'received', 'sales', 'consumption', 'purchase_return', 'disposal', 'issued', 'closing', 'value', 'difference'];
+            $keys = ['opening', 'purchase', 'production', 'sales_return', 'contract_in', 'received', 'sales', 'consumption', 'purchase_return', 'disposal', 'contract_out', 'issued', 'closing', 'value', 'difference'];
             $rows = $rows->groupBy('group')->map(fn ($g, $name) => ['id' => $name, 'name' => $name, 'group' => $name, 'unit' => '']
                 + collect($keys)->mapWithKeys(fn ($k) => [$k => round($g->sum($k), 3)])->all())->sortKeys()->values();
         }

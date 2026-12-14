@@ -85,13 +85,18 @@ class ReportController extends Controller
         $prBefore = $pm()->where('pm.date', '<', $from)->selectRaw('SUM(pm.qty) q')->pluck('q', 'item_id');
         $prIn = $pm()->whereBetween('pm.date', [$from, $to])->where('pm.qty', '>', 0)->selectRaw('SUM(pm.qty) q, SUM(pm.value) val')->get()->keyBy('item_id');
         $prOut = $pm()->whereBetween('pm.date', [$from, $to])->where('pm.qty', '<', 0)->selectRaw('SUM(-pm.qty) q')->pluck('q', 'item_id');
+        // contract manufacturing challans with a store: the owner's goods in / out (they do not change our average cost)
+        $cm = fn () => \App\Models\ContractChallan::stockMovements()->when($loc, fn ($q) => $q->where('cm.location_id', $loc))->groupBy('cm.item_id')->select('cm.item_id');
+        $cmBefore = $cm()->where('cm.date', '<', $from)->selectRaw('SUM(cm.qty) q')->pluck('q', 'item_id');
+        $cmIn = $cm()->whereBetween('cm.date', [$from, $to])->where('cm.qty', '>', 0)->selectRaw('SUM(cm.qty) q')->pluck('q', 'item_id');
+        $cmOut = $cm()->whereBetween('cm.date', [$from, $to])->where('cm.qty', '<', 0)->selectRaw('SUM(-cm.qty) q')->pluck('q', 'item_id');
 
         return Item::with('unit:id,name', 'group:id,name')->where('item_type', '!=', 'service')->orderBy('name')->get()
-            ->map(function ($i) use ($before, $in, $out, $trBefore, $trIn, $home, $dispBefore, $dispIn, $prBefore, $prIn, $prOut) {
+            ->map(function ($i) use ($before, $in, $out, $trBefore, $trIn, $home, $dispBefore, $dispIn, $prBefore, $prIn, $prOut, $cmBefore, $cmIn, $cmOut) {
                 $tb = $trBefore[$i->id] ?? ['in' => 0, 'out' => 0];
-                $open = ($home ? (float) $i->opening_qty : 0) + (float) ($before[$i->id] ?? 0) + $tb['in'] - $tb['out'] - (float) ($dispBefore[$i->id] ?? 0) + (float) ($prBefore[$i->id] ?? 0);
-                $inQ = (float) ($in[$i->id]->q ?? 0) + ($trIn[$i->id]['in'] ?? 0) + (float) ($prIn[$i->id]->q ?? 0);
-                $outQ = (float) ($out[$i->id] ?? 0) + ($trIn[$i->id]['out'] ?? 0) + (float) ($dispIn[$i->id] ?? 0) + (float) ($prOut[$i->id] ?? 0);
+                $open = ($home ? (float) $i->opening_qty : 0) + (float) ($before[$i->id] ?? 0) + $tb['in'] - $tb['out'] - (float) ($dispBefore[$i->id] ?? 0) + (float) ($prBefore[$i->id] ?? 0) + (float) ($cmBefore[$i->id] ?? 0);
+                $inQ = (float) ($in[$i->id]->q ?? 0) + ($trIn[$i->id]['in'] ?? 0) + (float) ($prIn[$i->id]->q ?? 0) + (float) ($cmIn[$i->id] ?? 0);
+                $outQ = (float) ($out[$i->id] ?? 0) + ($trIn[$i->id]['out'] ?? 0) + (float) ($dispIn[$i->id] ?? 0) + (float) ($prOut[$i->id] ?? 0) + (float) ($cmOut[$i->id] ?? 0);
                 $close = $open + $inQ - $outQ;
                 // weighted average cost: opening + purchases + production made (returns don't change cost)
                 $costQty = (float) $i->opening_qty + (float) ($in[$i->id]->pq ?? 0) + (float) ($prIn[$i->id]->q ?? 0);
@@ -166,8 +171,14 @@ class ReportController extends Controller
                 'party_name' => null, 'party_address' => null, 'party_bin' => null, 'supplier_challan_no' => null, 'supplier_challan_date' => null,
                 'description' => null, 'qty' => abs((float) $x->qty), 'base_amount' => (float) $x->value, 'sd_amount' => 0, 'vat_amount' => 0, 'cd_amount' => 0, 'rd_amount' => 0,
                 'rebate_amount' => 0, 'stock_qty' => (float) $x->qty]);
+        // contract manufacturing challans with a store (owner's goods in / out), moved at average cost
+        $cmr = \App\Models\ContractChallan::stockMovements()->where('cm.item_id', $item->id)->where('cm.date', '<=', $to)->get()
+            ->map(fn ($x) => (object) ['voucher_id' => $x->id, 'vtype' => 'CONTRACT', 'number' => $x->number, 'date' => $x->date,
+                'party_name' => $x->party_name, 'party_address' => null, 'party_bin' => $x->party_bin, 'supplier_challan_no' => null, 'supplier_challan_date' => null,
+                'description' => null, 'qty' => abs((float) $x->qty), 'base_amount' => 0, 'sd_amount' => 0, 'vat_amount' => 0, 'cd_amount' => 0, 'rd_amount' => 0,
+                'rebate_amount' => 0, 'stock_qty' => (float) $x->qty]);
         // same date: production after purchases (inputs bought that day), disposals last
-        $rows = $rows->concat($disp)->concat($prod)->sortBy(fn ($x) => substr($x->date, 0, 10).($x->vtype === 'DISPOSAL' ? '2' : ($x->vtype === 'PRODUCTION' ? '1' : '0')))->values();
+        $rows = $rows->concat($disp)->concat($prod)->concat($cmr)->sortBy(fn ($x) => substr($x->date, 0, 10).($x->vtype === 'DISPOSAL' ? '2' : ($x->vtype === 'PRODUCTION' ? '1' : '0')))->values();
 
         $bal = (float) $item->opening_qty;
         $val = $bal * (float) $item->opening_rate;

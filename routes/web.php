@@ -133,6 +133,7 @@ Route::prefix('api')->middleware(\App\Http\Middleware\AuditTrail::class)->group(
         });
         Route::get('contract-challans', [ContractChallanController::class, 'index']);
         Route::get('contract-challans/statement', [ContractChallanController::class, 'statement']);
+        Route::get('contract-challans/balance', [ContractChallanController::class, 'balance']);
         Route::get('contract-challans/{id}', [ContractChallanController::class, 'show'])->whereNumber('id');
         Route::middleware('role:operator')->group(function () {
             Route::post('contract-challans', [ContractChallanController::class, 'store']);

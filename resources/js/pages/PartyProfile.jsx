@@ -6,7 +6,7 @@ import { Empty, Field, PageHeader, Spinner, StatusBadge } from '../components/ui
 
 const DIR = {
     send: 'Inputs sent to contract manufacturer', receive_back: 'Produced goods received back',
-    receive: 'Inputs received from owner', return: 'Produced goods returned to owner',
+    receive: 'Inputs received from owner', return: 'Produced goods returned to owner', return_inputs: 'Unused inputs returned to owner',
 };
 const VSLUG = { SALES: 'sales', PURCHASE: 'purchase', IMPORT: 'import', CREDIT_NOTE: 'credit-note', DEBIT_NOTE: 'debit-note', RECEIPT: 'receipt', PAYMENT: 'payment', JOURNAL: 'journal', CONTRA: 'contra' };
 const itemLabel = (i) => (i ? `${i.code} - ${i.name}` : '');

@@ -73,12 +73,13 @@ export function ProductionForm() {
     useEffect(() => {
         api.get('/lookups').then(({ data: L }) => {
             setLk(L);
-            if (!id) setH({ date: today(), branch_id: me.user.branch_id || L.branches[0]?.id, location_id: Math.min(...L.locations.map((l) => l.id)), io_declaration_id: '', item_id: '', qty: '', batch: '', value_addition: '', remarks: '' });
+            if (!id) setH({ date: today(), branch_id: me.user.branch_id || L.branches[0]?.id, location_id: Math.min(...L.locations.map((l) => l.id)), io_declaration_id: '', item_id: '', qty: '', batch: '', value_addition: '', remarks: '', contract_party_id: '', contract_no: '' });
         });
         api.get('/io-declarations', { params: { status: 'submitted' } }).then((r) => setDecls(r.data));
         if (id) {
             api.get(`/productions/${id}`).then(({ data: x }) => {
-                setH({ date: x.date, branch_id: x.branch_id, location_id: x.location_id, io_declaration_id: x.io_declaration_id || '', item_id: x.item_id, qty: x.qty, batch: x.batch || '', value_addition: x.value_addition, remarks: x.remarks || '' });
+                setH({ date: x.date, branch_id: x.branch_id, location_id: x.location_id, io_declaration_id: x.io_declaration_id || '', item_id: x.item_id, qty: x.qty, batch: x.batch || '', value_addition: x.value_addition, remarks: x.remarks || '',
+                    contract_party_id: x.contract_party_id || '', contract_no: x.contract_no || '' });
                 setLines(x.lines.map((l) => ({ item_id: l.item_id, qty: l.qty, rate: l.rate })));
             });
         }
@@ -96,6 +97,7 @@ export function ProductionForm() {
     const fgOpts = useMemo(() => items.filter((i) => i.item_type === 'finished').map((i) => ({ value: i.id, label: `${i.code} - ${i.name}` })), [items]);
     const inOpts = useMemo(() => items.filter((i) => i.item_type !== 'service').map((i) => ({ value: i.id, label: `${i.code} - ${i.name}`, sub: i.item_type })), [items]);
     if (!lk || !h) return <Spinner />;
+    const owners = [{ value: '', label: 'Own production' }, ...[...(lk.customers || []), ...(lk.suppliers || [])].map((p) => ({ value: p.id, label: p.name, sub: p.kind }))];
     const itemOf = (iid) => items.find((i) => i.id === Number(iid));
     const setLine = (i, p) => setLines(lines.map((l, k) => (k === i ? { ...l, ...p } : l)));
 
@@ -148,6 +150,11 @@ export function ProductionForm() {
                 <Field label="Batch"><input className="input" value={h.batch} onChange={(e) => setH({ ...h, batch: e.target.value })} /></Field>
                 <Field label="Value addition (labour, overheads)" error={errs.value_addition}><input type="number" min="0" className="input text-right" value={h.value_addition} onChange={(e) => setH({ ...h, value_addition: e.target.value })} /></Field>
                 <Field label="Remarks" className="md:col-span-3"><input className="input" value={h.remarks} onChange={(e) => setH({ ...h, remarks: e.target.value })} /></Field>
+                <Field label="Contract manufacturing: owner of the inputs" error={errs.contract_party_id} className="md:col-span-2">
+                    <SearchSelect value={h.contract_party_id} onChange={(v) => setH({ ...h, contract_party_id: v, contract_no: v ? h.contract_no : '' })} options={owners} />
+                </Field>
+                {h.contract_party_id && <Field label="Contract No" error={errs.contract_no}><input className="input" value={h.contract_no} onChange={(e) => setH({ ...h, contract_no: e.target.value })} /></Field>}
+                {h.contract_party_id && <div className="self-end text-xs text-slate-500">The inputs below are the owner's goods received under Mushak-6.4; the statement shows what is left to return.</div>}
             </div>
             {errs.lines && <div className="mb-2 text-sm text-rose-600">{errs.lines}</div>}
             <div className="card overflow-x-auto">
@@ -235,6 +242,7 @@ export function ProductionView() {
                         <tr className="font-semibold"><td colSpan="4" className="text-right">Total cost ({money(x.total_cost / x.qty)} per {x.item.unit?.name || 'unit'})</td><td className="text-right">{money(x.total_cost)}</td></tr>
                     </tbody>
                 </table>
+                {x.contract_party && <div className="mt-2">Contract manufacturing for: <b>{x.contract_party.name}</b>{x.contract_party.bin ? ` (BIN ${x.contract_party.bin})` : ''}{x.contract_no ? `, contract ${x.contract_no}` : ''}</div>}
                 {x.remarks && <div className="mt-2">Remarks: {x.remarks}</div>}
                 <div className="mt-14 grid grid-cols-3 gap-10 text-center text-xs">
                     <div className="border-t border-black pt-1">Prepared by</div><div className="border-t border-black pt-1">Production in-charge</div><div className="border-t border-black pt-1">Approved by</div>

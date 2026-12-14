@@ -24,6 +24,8 @@ class Production extends Model
     public function location(): BelongsTo { return $this->belongsTo(Location::class); }
     public function declaration(): BelongsTo { return $this->belongsTo(IoDeclaration::class, 'io_declaration_id'); }
     public function creator(): BelongsTo { return $this->belongsTo(User::class, 'created_by'); }
+    /** Owner of the inputs when produced under contract manufacturing. */
+    public function contractParty(): BelongsTo { return $this->belongsTo(Ledger::class, 'contract_party_id'); }
 
     /**
      * Stock movements of approved productions as one query (pm.*): id, number, date, location_id, item_id,

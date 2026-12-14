@@ -29,7 +29,7 @@ class ProductionController extends Controller
 
     public function index(Request $r)
     {
-        $q = Production::with(['item:id,code,name,unit_id', 'item.unit:id,name', 'location:id,name', 'declaration:id,number'])
+        $q = Production::with(['item:id,code,name,unit_id', 'item.unit:id,name', 'location:id,name', 'declaration:id,number', 'contractParty:id,name'])
             ->where('financial_year_id', $this->yearId($r));
         if ($s = $r->query('status')) $q->where('status', $s);
         if ($t = $r->query('q')) $q->where(fn ($w) => $w->where('number', 'like', "%$t%")->orWhere('batch', 'like', "%$t%"));
@@ -39,7 +39,7 @@ class ProductionController extends Controller
 
     public function show(int $id)
     {
-        return Production::with(['item.unit:id,name', 'lines.item.unit:id,name', 'branch', 'location:id,name', 'declaration:id,number,date,output_qty', 'creator:id,name'])
+        return Production::with(['item.unit:id,name', 'lines.item.unit:id,name', 'branch', 'location:id,name', 'declaration:id,number,date,output_qty', 'creator:id,name', 'contractParty:id,name,bin'])
             ->findOrFail($id);
     }
 
@@ -57,6 +57,9 @@ class ProductionController extends Controller
             'batch' => 'nullable|string|max:60',
             'value_addition' => 'nullable|numeric|min:0',
             'remarks' => 'nullable|string|max:255',
+            // contract manufacturing: the owner whose inputs are used (its goods, received under Mushak-6.4)
+            'contract_party_id' => ['nullable', Rule::exists('ledgers', 'id')->where('company_id', $cid)->whereIn('kind', ['customer', 'supplier'])],
+            'contract_no' => 'nullable|string|max:100',
             'lines' => 'required|array|min:1|max:100',
             'lines.*.item_id' => ['required', 'distinct', $ex('items')],
             'lines.*.qty' => 'required|numeric|gt:0',
@@ -86,6 +89,8 @@ class ProductionController extends Controller
     {
         return DB::transaction(function () use ($x, $d) {
             $x->fill(collect($d)->only(['date', 'branch_id', 'location_id', 'io_declaration_id', 'item_id', 'qty', 'batch', 'remarks'])->all());
+            $x->contract_party_id = $d['contract_party_id'] ?? null;
+            $x->contract_no = $x->contract_party_id ? (($d['contract_no'] ?? null) ?: null) : null;
             $x->value_addition = round((float) ($d['value_addition'] ?? 0), 2);
             if (! $x->exists) {
                 $x->financial_year_id = $d['financial_year_id'];

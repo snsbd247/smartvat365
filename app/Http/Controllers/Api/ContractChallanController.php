@@ -13,8 +13,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Contract manufacturing (Mushak-6.4): challans we issue (inputs sent to a contract manufacturer, produced goods returned
- * to their owner) and challans we receive from the other side, plus a statement of each contract. A register: no stock or
- * ledger effect (the goods stay with their owner); the processing charge is billed with a normal sales invoice (Mushak-6.3).
+ * to their owner, unused inputs returned) and challans we receive from the other side, plus a statement of each contract.
+ * With a store (location) an approved challan moves stock there; no ledger effect. Finished goods go out on Mushak-6.3.
  */
 class ContractChallanController extends Controller
 {
@@ -39,7 +39,7 @@ class ContractChallanController extends Controller
 
     public function show(int $id)
     {
-        return ContractChallan::with(['lines.item:id,code,name,hs_code,unit_id', 'lines.item.unit:id,name', 'branch', 'creator:id,name'])->findOrFail($id);
+        return ContractChallan::with(['lines.item:id,code,name,hs_code,unit_id', 'lines.item.unit:id,name', 'branch', 'location:id,name', 'creator:id,name'])->findOrFail($id);
     }
 
     private function validated(Request $r): array
@@ -50,6 +50,7 @@ class ContractChallanController extends Controller
             'direction' => 'required|in:'.implode(',', array_keys(ContractChallan::DIRECTIONS)),
             'date' => 'required|date', 'issue_time' => 'nullable|string|max:10',
             'branch_id' => ['required', $ex('branches')],
+            'location_id' => ['nullable', $ex('locations')],
             'party_id' => ['required', Rule::exists('ledgers', 'id')->where('company_id', $cid)->whereIn('kind', ['supplier', 'customer'])],
             'party_address' => 'nullable|string|max:300',
             'contract_no' => 'nullable|string|max:100', 'contract_date' => 'nullable|date',
@@ -76,7 +77,7 @@ class ContractChallanController extends Controller
     {
         DB::transaction(function () use ($c, $d) {
             $p = Ledger::findOrFail($d['party_id']);
-            $c->fill(collect($d)->only(['direction', 'date', 'issue_time', 'branch_id', 'party_id', 'contract_no', 'contract_date', 'vehicle_no', 'note'])->all());
+            $c->fill(collect($d)->only(['direction', 'date', 'issue_time', 'branch_id', 'location_id', 'party_id', 'contract_no', 'contract_date', 'vehicle_no', 'note'])->all());
             $received = in_array($d['direction'], ContractChallan::RECEIVED, true);
             $c->party_challan_no = $received ? $d['party_challan_no'] : null;
             $c->party_challan_date = $received ? ($d['party_challan_date'] ?? null) : null;
@@ -108,44 +109,119 @@ class ContractChallanController extends Controller
     }
 
     /**
-     * Statement of contracts: for each party and contract, item-wise quantity and value of inputs and of produced goods
-     * that moved each way. As owner: inputs sent and goods received back. As manufacturer: inputs received and goods returned.
+     * Inputs of an owner held by us as contract manufacturer, item by item: received from the owner (Mushak-6.4),
+     * consumed by productions done for that owner, unused inputs returned (Mushak-6.4) and the balance still with us.
+     * Approved documents only; $contractNo null = every contract of the party.
+     */
+    public static function materialBalance(int $partyId, ?string $contractNo = null, ?string $from = null, ?string $to = null, ?int $exceptChallan = null): array
+    {
+        $cn = fn ($q, $col) => $contractNo === null ? $q : ($contractNo === '' ? $q->where(fn ($w) => $w->whereNull($col)->orWhere($col, '')) : $q->where($col, $contractNo));
+        $period = fn ($q, $col) => $q->when($from, fn ($q) => $q->where($col, '>=', $from))->when($to, fn ($q) => $q->where($col, '<=', $to));
+
+        $moved = $period($cn(DB::table('contract_challan_lines as l')->join('contract_challans as c', 'c.id', '=', 'l.contract_challan_id')
+            ->where('c.company_id', auth()->user()->company_id)->where('c.status', 'approved')->where('c.party_id', $partyId)
+            ->whereIn('c.direction', ['receive', 'return_inputs'])->when($exceptChallan, fn ($q) => $q->where('c.id', '!=', $exceptChallan)), 'c.contract_no'), 'c.date')
+            ->groupBy('l.item_id')
+            ->selectRaw("l.item_id, SUM(CASE WHEN c.direction = 'receive' THEN l.qty ELSE 0 END) received,
+                SUM(CASE WHEN c.direction = 'return_inputs' THEN l.qty ELSE 0 END) returned,
+                SUM(CASE WHEN c.direction = 'receive' THEN l.value ELSE 0 END) value")->get()->keyBy('item_id');
+        $used = $period($cn(DB::table('production_lines as l')->join('productions as p', 'p.id', '=', 'l.production_id')
+            ->where('p.company_id', auth()->user()->company_id)->where('p.status', 'approved')->where('p.contract_party_id', $partyId), 'p.contract_no'), 'p.date')
+            ->groupBy('l.item_id')->selectRaw('l.item_id, SUM(l.qty) q')->pluck('q', 'item_id');
+
+        $ids = $moved->keys()->merge($used->keys())->unique()->values();
+        $items = \App\Models\Item::with('unit:id,name')->whereIn('id', $ids)->get()->keyBy('id');
+
+        return $ids->map(function ($id) use ($moved, $used, $items) {
+            $m = $moved[$id] ?? null;
+            $rec = (float) ($m->received ?? 0);
+            $ret = (float) ($m->returned ?? 0);
+            $con = (float) ($used[$id] ?? 0);
+            $i = $items[$id];
+
+            return ['item_id' => (int) $id, 'code' => $i->code, 'name' => $i->name, 'unit' => $i->unit?->name,
+                'received' => round($rec, 3), 'consumed' => round($con, 3), 'returned' => round($ret, 3),
+                'balance' => round($rec - $con - $ret, 3), 'rate' => $rec > 0 ? round((float) ($m->value ?? 0) / $rec, 2) : 0];
+        })->sortBy('name')->values()->all();
+    }
+
+    /** Unused inputs of one owner / contract still with us: fills the "unused inputs returned" challan. */
+    public function balance(Request $r)
+    {
+        $d = $r->validate(['party_id' => 'required|integer', 'contract_no' => 'nullable|string|max:100', 'except' => 'nullable|integer']);
+        Ledger::findOrFail($d['party_id']);
+
+        return ['rows' => self::materialBalance((int) $d['party_id'], $d['contract_no'] ?? '', null, null, $d['except'] ?? null)];
+    }
+
+    /**
+     * Statement of contracts by party and contract. As contract manufacturer: inputs received, consumed in production,
+     * unused inputs returned and the balance with us, the goods produced, and produced goods returned under Mushak-6.4.
+     * As owner: inputs sent out and produced goods received back. Approved documents only.
      */
     public function statement(Request $r)
     {
         $d = $r->validate(['from' => 'nullable|date', 'to' => 'nullable|date', 'party_id' => 'nullable|integer', 'contract_no' => 'nullable|string|max:100']);
+        $from = $d['from'] ?? null;
+        $to = $d['to'] ?? null;
         $rows = ContractChallan::query()->join('contract_challan_lines as l', 'l.contract_challan_id', '=', 'contract_challans.id')
             ->join('items as i', 'i.id', '=', 'l.item_id')->leftJoin('units as u', 'u.id', '=', 'i.unit_id')
             ->where('contract_challans.status', 'approved')
-            ->when($d['from'] ?? null, fn ($q, $v) => $q->where('contract_challans.date', '>=', $v))
-            ->when($d['to'] ?? null, fn ($q, $v) => $q->where('contract_challans.date', '<=', $v))
+            ->when($from, fn ($q, $v) => $q->where('contract_challans.date', '>=', $v))
+            ->when($to, fn ($q, $v) => $q->where('contract_challans.date', '<=', $v))
             ->when($d['party_id'] ?? null, fn ($q, $v) => $q->where('contract_challans.party_id', $v))
             ->when($d['contract_no'] ?? null, fn ($q, $v) => $q->where('contract_challans.contract_no', $v))
             ->groupBy('contract_challans.party_id', 'contract_challans.party_name', 'contract_challans.contract_no', 'contract_challans.direction', 'l.item_id', 'i.code', 'i.name', 'u.name')
             ->selectRaw('contract_challans.party_id, contract_challans.party_name, contract_challans.contract_no, contract_challans.direction, l.item_id, i.code, i.name, u.name as unit,
-                SUM(l.qty) as qty, SUM(l.value) as value, COUNT(DISTINCT contract_challans.id) as challans, MIN(contract_challans.date) as first_date, MAX(contract_challans.date) as last_date')
+                SUM(l.qty) as qty, SUM(l.value) as value, MIN(contract_challans.date) as first_date, MAX(contract_challans.date) as last_date')
             ->get();
 
+        // productions done for an owner also open a contract (goods made, inputs consumed)
+        $prods = \App\Models\Production::query()->join('items as i', 'i.id', '=', 'productions.item_id')->leftJoin('units as u', 'u.id', '=', 'i.unit_id')
+            ->join('ledgers as pt', 'pt.id', '=', 'productions.contract_party_id')
+            ->where('productions.status', 'approved')->whereNotNull('productions.contract_party_id')
+            ->when($from, fn ($q, $v) => $q->where('productions.date', '>=', $v))
+            ->when($to, fn ($q, $v) => $q->where('productions.date', '<=', $v))
+            ->when($d['party_id'] ?? null, fn ($q, $v) => $q->where('productions.contract_party_id', $v))
+            ->when($d['contract_no'] ?? null, fn ($q, $v) => $q->where('productions.contract_no', $v))
+            ->groupBy('productions.contract_party_id', 'pt.name', 'productions.contract_no', 'productions.item_id', 'i.code', 'i.name', 'u.name')
+            ->selectRaw('productions.contract_party_id as party_id, pt.name as party_name, productions.contract_no, productions.item_id, i.code, i.name, u.name as unit,
+                SUM(productions.qty) as qty, MIN(productions.date) as first_date, MAX(productions.date) as last_date')->get();
+
         $out = [];
+        $group = function ($partyId, $partyName, $contractNo, bool $owner, $first, $last) use (&$out) {
+            $key = $partyId.'|'.($contractNo ?? '').'|'.($owner ? 'owner' : 'manufacturer');
+            $out[$key] ??= ['party_id' => (int) $partyId, 'party_name' => $partyName, 'contract_no' => $contractNo ?: null,
+                'role' => $owner ? 'owner' : 'manufacturer', 'first_date' => $first, 'last_date' => $last,
+                'inputs' => [], 'outputs' => [], 'produced' => [], 'materials' => []];
+            $out[$key]['first_date'] = min($out[$key]['first_date'], $first);
+            $out[$key]['last_date'] = max($out[$key]['last_date'], $last);
+
+            return $key;
+        };
         foreach ($rows as $x) {
             $owner = in_array($x->direction, ContractChallan::AS_OWNER, true);
-            $key = $x->party_id.'|'.($x->contract_no ?? '').'|'.($owner ? 'owner' : 'manufacturer');
-            $out[$key] ??= ['party_id' => $x->party_id, 'party_name' => $x->party_name, 'contract_no' => $x->contract_no,
-                'role' => $owner ? 'owner' : 'manufacturer', 'first_date' => $x->first_date, 'last_date' => $x->last_date, 'inputs' => [], 'outputs' => []];
-            $g = &$out[$key];
-            $g['first_date'] = min($g['first_date'], $x->first_date);
-            $g['last_date'] = max($g['last_date'], $x->last_date);
+            $key = $group($x->party_id, $x->party_name, $x->contract_no, $owner, $x->first_date, $x->last_date);
             $side = in_array($x->direction, ContractChallan::INPUTS, true) ? 'inputs' : 'outputs';
-            $g[$side][] = ['item_id' => $x->item_id, 'code' => $x->code, 'name' => $x->name, 'unit' => $x->unit,
-                'qty' => round((float) $x->qty, 3), 'value' => round((float) $x->value, 2), 'challans' => (int) $x->challans];
-            unset($g);
+            $out[$key][$side][] = ['direction' => $x->direction, 'item_id' => $x->item_id, 'code' => $x->code, 'name' => $x->name, 'unit' => $x->unit,
+                'qty' => round((float) $x->qty, 3), 'value' => round((float) $x->value, 2)];
+        }
+        foreach ($prods as $x) {
+            $key = $group($x->party_id, $x->party_name, $x->contract_no, false, $x->first_date, $x->last_date);
+            $out[$key]['produced'][] = ['item_id' => $x->item_id, 'code' => $x->code, 'name' => $x->name, 'unit' => $x->unit, 'qty' => round((float) $x->qty, 3)];
         }
         $out = array_values($out);
         foreach ($out as &$g) {
-            $g['input_qty'] = round(array_sum(array_column($g['inputs'], 'qty')), 3);
+            if ($g['role'] === 'manufacturer') {
+                $g['materials'] = self::materialBalance($g['party_id'], (string) $g['contract_no'], $from, $to);
+            }
+            $sum = fn ($list, $dir = null) => round(array_sum(array_column(array_filter($list, fn ($x) => ! $dir || $x['direction'] === $dir), 'qty')), 3);
+            $g['input_qty'] = $sum($g['inputs'], $g['role'] === 'owner' ? 'send' : 'receive');
             $g['input_value'] = round(array_sum(array_column($g['inputs'], 'value')), 2);
-            $g['output_qty'] = round(array_sum(array_column($g['outputs'], 'qty')), 3);
+            $g['output_qty'] = $sum($g['outputs']);
             $g['output_value'] = round(array_sum(array_column($g['outputs'], 'value')), 2);
+            $g['produced_qty'] = $sum($g['produced']);
+            $g['balance_qty'] = round(array_sum(array_column($g['materials'], 'balance')), 3);
         }
         unset($g);
         usort($out, fn ($a, $b) => [$a['party_name'], (string) $a['contract_no']] <=> [$b['party_name'], (string) $b['contract_no']]);
@@ -172,8 +248,27 @@ class ContractChallanController extends Controller
 
     public function approve(int $id)
     {
-        $c = ContractChallan::findOrFail($id);
+        $c = ContractChallan::with('lines.item', 'location')->findOrFail($id);
         abort_if($c->status !== 'draft', 422, 'Only a draft challan can be approved.');
+        // goods going out of a store must be there on the challan date
+        if ($c->location_id && ContractChallan::STOCK_SIGN[$c->direction] < 0) {
+            foreach ($c->lines->groupBy('item_id') as $lines) {
+                $item = $lines->first()->item;
+                $need = (float) $lines->sum('qty');
+                $have = $item->stockBalance($c->date->toDateString(), $c->location_id);
+                abort_if($have + 0.0005 < $need, 422, sprintf('Not enough %s at %s on %s: %s available, %s needed.', $item->name, $c->location->name,
+                    $c->date->format('d/m/Y'), rtrim(rtrim(number_format($have, 3, '.', ''), '0'), '.'), rtrim(rtrim(number_format($need, 3, '.', ''), '0'), '.')));
+            }
+        }
+        // unused inputs cannot be returned beyond what is still held for this owner and contract
+        if ($c->direction === 'return_inputs') {
+            $bal = collect(self::materialBalance($c->party_id, (string) $c->contract_no))->keyBy('item_id');
+            foreach ($c->lines->groupBy('item_id') as $iid => $lines) {
+                $left = (float) ($bal[$iid]['balance'] ?? 0);
+                abort_if($left + 0.0005 < (float) $lines->sum('qty'), 422, sprintf('%s: only %s of %s\'s inputs are left unused under this contract.',
+                    $lines->first()->item->name, rtrim(rtrim(number_format($left, 3, '.', ''), '0'), '.'), $c->party_name));
+            }
+        }
         $c->status = 'approved';
         $c->save();
 
@@ -182,8 +277,16 @@ class ContractChallanController extends Controller
 
     public function cancel(int $id)
     {
-        $c = ContractChallan::findOrFail($id);
+        $c = ContractChallan::with('lines.item')->findOrFail($id);
         abort_if($c->status === 'cancelled', 422, 'Already cancelled.');
+        // goods that came into a store cannot be taken back out of the books once they have been used or moved
+        if ($c->status === 'approved' && $c->location_id && ContractChallan::STOCK_SIGN[$c->direction] > 0) {
+            foreach ($c->lines->groupBy('item_id') as $lines) {
+                $item = $lines->first()->item;
+                abort_if($item->stockBalance(null, $c->location_id) + 0.0005 < (float) $lines->sum('qty'), 422,
+                    "Cannot cancel: {$item->name} received with this challan has already been used or moved.");
+            }
+        }
         $c->status = 'cancelled';
         $c->save();
 
