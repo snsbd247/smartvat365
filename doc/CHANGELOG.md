@@ -2,6 +2,10 @@
 
 All dates are 2026. Versions are internal milestones (no public release yet).
 
+## [0.43.0] - 2026-12-15
+### Added
+Mushak-9.1 sub-forms print (button Print Sub-forms on the return): Ka, Kha, Ga, Gha, Uma, Cha and Chha in the tables published by NBR, one for every note that has entries, plus a document list for the debit and credit note figures. Each sub-form is checked against the return and a warning names the notes that differ.
+
 ## [0.42.0] - 2026-12-14
 ### Added
 Mushak-6.10, 7.1 and 9.3 in the layout published by NBR (VAT and SD Rules, 2016). Mushak-7.1 now lists the imports with SD and the exports the adjustment is claimed for (rule 45), with a warning after six months. Mushak-9.3 has its four parts with boxed BIN and dates. Mushak-6.10 shows the National ID when a party has no BIN. Export sales label the reference as Bill of Export No.

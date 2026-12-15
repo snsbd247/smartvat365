@@ -164,6 +164,7 @@ export function VatReturnEdit() {
                 {!locked && can('manager') && <button className="btn-primary" disabled={busy} onClick={submit}>Submit Return</button>}
                 {!locked && can('manager') && <button className="btn-danger" disabled={busy} onClick={remove}>Delete</button>}
                 <Link className="btn-light" to={`/vat-return/${id}/print`} onClick={(e) => { if (dirty) { e.preventDefault(); toast('Save the draft first', 'error'); } }}>Print</Link>
+                <Link className="btn-light" to={`/vat-return/${id}/subforms`} onClick={(e) => { if (dirty) { e.preventDefault(); toast('Save the draft first', 'error'); } }}>Print Sub-forms</Link>
             </PageHeader>
 
             {calc.warnings?.length > 0 && (
@@ -483,6 +484,7 @@ export function VatReturnPrint() {
         <>
             <PageHeader title="Mushak-9.1 Print">
                 <Link className="btn-light" to={`/vat-return/${id}`}>Back</Link>
+                <Link className="btn-light" to={`/vat-return/${id}/subforms`}>Sub-forms</Link>
                 <button className="btn-primary" onClick={() => window.print()}>Print</button>
             </PageHeader>
             <div className="print-sheet portrait nbr vr91 shadow">

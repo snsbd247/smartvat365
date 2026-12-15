@@ -228,6 +228,7 @@ Route::prefix('api')->middleware(\App\Http\Middleware\AuditTrail::class)->group(
         Route::get('vat-returns', [VatReturnController::class, 'index']);
         Route::post('vat-returns/calculate', [VatReturnController::class, 'calculate']);
         Route::get('vat-returns/{id}', [VatReturnController::class, 'show'])->whereNumber('id');
+        Route::get('vat-returns/{id}/subforms', [VatReturnController::class, 'subforms'])->whereNumber('id');
         Route::get('vat-returns/{id}/subform/{note}', [VatReturnController::class, 'subform'])->whereNumber('id')->whereNumber('note');
         Route::middleware('role:operator')->group(function () {
             Route::post('vat-returns/prepare', [VatReturnController::class, 'prepare']);

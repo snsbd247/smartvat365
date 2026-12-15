@@ -34,7 +34,7 @@ class VdsService
         $ids = $vouchers->pluck('id');
 
         $deposits = TreasuryChallanItem::whereIn('voucher_id', $ids)
-            ->whereHas('challan', fn ($x) => $x->active())->with('challan:id,number,challan_no,date,voucher_id')->get()->keyBy('voucher_id');
+            ->whereHas('challan', fn ($x) => $x->active())->with('challan:id,account_code,number,challan_no,date,voucher_id')->get()->keyBy('voucher_id');
         $certs = VdsCertificateLine::whereIn('voucher_id', $ids)
             ->whereHas('certificate', fn ($x) => $x->where('status', 'active')->where('direction', $direction))
             ->with('certificate:id,number,date')->get()->keyBy('voucher_id');
@@ -61,7 +61,7 @@ class VdsService
                 'cheque_no' => $v->meta['cheque_no'] ?? null, 'cheque_date' => $v->meta['cheque_date'] ?? null,
                 'vds' => round((float) $vds, 2),
                 'deposit' => $d ? ['id' => $d->challan->id, 'number' => $d->challan->number, 'challan_no' => $d->challan->challan_no,
-                    'date' => $d->challan->date->toDateString(), 'status' => $d->challan->status] : null,
+                    'date' => $d->challan->date->toDateString(), 'status' => $d->challan->status, 'account_code' => $d->challan->account_code] : null,
                 'certificate' => $ce ? ['id' => $ce->certificate->id, 'number' => $ce->certificate->number, 'date' => $ce->certificate->date->toDateString()] : null,
             ];
         });

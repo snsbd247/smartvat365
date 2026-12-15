@@ -29,6 +29,7 @@ import { PosReceipt, PosSales, PosTerminal } from './pages/Pos';
 import { TransferForm, TransferList, TransferView } from './pages/StockTransfer';
 import { TreasuryForm, TreasuryList, TreasuryView } from './pages/Treasury';
 import { VatReturnEdit, VatReturnList, VatReturnPrint } from './pages/VatReturn';
+import VatSubforms from './pages/VatSubforms';
 import { VdsCertificateForm, VdsCertificateList, VdsCertificateView, VdsRegister } from './pages/Vds';
 import VoucherForm from './pages/VoucherForm';
 import VoucherList from './pages/VoucherList';
@@ -84,6 +85,7 @@ function App() {
                 <Route path="vat-return" element={<VatReturnList />} />
                 <Route path="vat-return/:id" element={<VatReturnEdit />} />
                 <Route path="vat-return/:id/print" element={<VatReturnPrint />} />
+                <Route path="vat-return/:id/subforms" element={<VatSubforms />} />
                 <Route path="vds/register" element={<Navigate to="/vds/register/issued" replace />} />
                 <Route path="vds/register/:dir" element={<VdsRegister />} />
                 <Route path="vds/certificates" element={<Navigate to="/vds/certificates/issued" replace />} />

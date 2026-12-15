@@ -162,6 +162,9 @@ Matched the remaining official forms with the government layout: 9.1 parts 1-12,
 ## Phase 42 - Forms 6.10, 7.1 and 9.3 from the gazette (2026-12-14)
 Layout source: nbr.gov.bd (Mushak_6.10_.pdf, VATR2016.pdf pages 102, 103 and 119, and the Authentic English Text of the Rules, 2025). The earlier 7.1 listed local purchases with SD, which rule 45 does not cover: /api/reports/sd-inputs was replaced by /api/reports/mushak-7-1. Rule 55 no longer names form 10.1 since 11 June 2020 (SRO 142/2020); the blank form is kept.
 
+## Phase 43 - Mushak-9.1 sub-forms (2026-12-15)
+Source: nbr.gov.bd Mushak_9.1_1.pdf pages 4-5. Mushak91::subforms() groups goods by item and VAT rate; GET /api/vat-returns/{id}/subforms; page VatSubforms.jsx. The published file numbers the deposit notes 52-61; the current return uses 58-64, so Chha prints for 58-64. The trader category of Kha is left blank because items hold no such field.
+
 ## Test approach
 - Each feature was checked through the real API in the browser (session + CSRF) on the demo company: expected maths against hand calculation, every validation rule returning 422, and print screenshots.
 - Demo data now contains test vouchers of December 2026 (sales, purchase, import, payments, receipt, contra, TR-6, 6.6) and an amended draft return for December.

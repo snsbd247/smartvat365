@@ -168,6 +168,17 @@ class VatReturnController extends Controller
         return response()->noContent();
     }
 
+    /** All sub-forms of the return with entries, ready to print. */
+    public function subforms(int $id)
+    {
+        $v = VatReturn::findOrFail($id);
+        $p = $this->present($v);
+        $challans = array_merge($p['treasury'], $v->challans ?? []);
+
+        return ['period_year' => $v->period_year, 'period_month' => $v->period_month, 'status' => $v->status, 'company' => $p['company'],
+            'subforms' => Mushak91::subforms($v->period_year, $v->period_month, $p['notes'] ?? [], $challans)];
+    }
+
     public function subform(int $id, int $note)
     {
         $v = VatReturn::findOrFail($id);

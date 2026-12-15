@@ -136,6 +136,7 @@ class Mushak91
             ->join('vouchers as v', 'v.id', '=', 'voucher_lines.voucher_id')
             ->join('items as i', 'i.id', '=', 'voucher_lines.item_id')
             ->leftJoin('ledgers as p', 'p.id', '=', 'v.party_id')
+            ->leftJoin('units as u', 'u.id', '=', 'i.unit_id')
             ->where('v.company_id', auth()->user()->company_id)
             ->where('v.status', 'approved')
             ->whereBetween('v.date', [$from, $to])
@@ -146,6 +147,8 @@ class Mushak91
                 'voucher_lines.base_amount', 'voucher_lines.sd_amount', 'voucher_lines.vat_amount',
                 'voucher_lines.vat_rate', 'voucher_lines.rebate_amount',
                 'voucher_lines.cd_amount', 'voucher_lines.rd_amount', 'voucher_lines.at_amount',
+                'voucher_lines.item_id', 'voucher_lines.qty', 'voucher_lines.description as line_description', 'i.description as item_description', 'i.hs_code', 'u.name as unit',
+                'v.supplier_challan_no', 'v.supplier_challan_date', 'v.meta',
             ]);
     }
 
@@ -245,7 +248,58 @@ class Mushak91
         return VdsService::register($direction, ['ids' => collect($voucherIds)->unique()->values()->all()])->keyBy('voucher_id')->all();
     }
 
-    public static function subform(int $year, int $month, int $note): array
+    /**
+     * The sub-forms filed with a return, for every note that has entries. Goods and services are one row per item and VAT rate,
+     * VDS one row per bill, advance tax one row per Bill of Entry, deposits one row per treasury challan.
+     * matches = the rows still add up to the figure in the return.
+     */
+    public static function subforms(int $year, int $month, array $notes, array $challans): array
+    {
+        $out = [];
+        $add = function (int $no, array $rows, string $key) use (&$out, $notes) {
+            if (! $rows) return;
+            $col = isset($notes[$no]['vat']) ? 'vat' : 'amount';
+            $same = abs(array_sum(array_column($rows, $key)) - (float) ($notes[$no][$col] ?? 0)) < 0.05
+                && (! isset($notes[$no]['value']) || abs(array_sum(array_column($rows, 'value')) - (float) $notes[$no]['value']) < 0.05);
+            $out[] = ['note' => $no, 'label' => self::NOTES[$no][1], 'matches' => $same, 'rows' => $rows];
+        };
+
+        $lines = self::lines($year, $month);
+        $group = $at = [];
+        foreach ($lines as $l) {
+            $no = self::noteOf($l);
+            if ($no && $no <= 22) {
+                $a = self::amounts($l, $no);
+                $k = $l->item_id.'|'.(float) $l->vat_rate;
+                $group[$no][$k] ??= ['description' => $l->item_description ?: $l->line_description, 'hs_code' => $l->hs_code, 'item' => $l->item_name, 'unit' => $l->unit,
+                    'qty' => 0.0, 'value' => 0.0, 'sd' => 0.0, 'vat' => 0.0];
+                $group[$no][$k]['qty'] += (float) $l->qty;
+                $group[$no][$k]['value'] += $a['value'];
+                $group[$no][$k]['sd'] += (float) $l->sd_amount;
+                $group[$no][$k]['vat'] += $a['vat'];
+            }
+            if ($l->vtype === Voucher::IMPORT && (float) $l->at_amount > 0) {
+                $meta = is_string($l->meta) ? json_decode($l->meta, true) : (array) $l->meta;
+                $at[$l->voucher_id] ??= ['bill_no' => $l->supplier_challan_no ?: $l->number,
+                    'bill_date' => Carbon::parse($l->supplier_challan_date ?: $l->date)->toDateString(), 'custom_house' => $meta['custom_house'] ?? null, 'vat' => 0.0];
+                $at[$l->voucher_id]['vat'] += (float) $l->at_amount;
+            }
+        }
+        foreach (array_keys(self::NOTES) as $no) {
+            if ($no <= 22) $add($no, array_values($group[$no] ?? []), 'vat');
+            elseif ($no === 30) $add($no, array_values($at), 'vat');
+            elseif (in_array($no, [24, 26, 29, 31], true)) $add($no, self::subform($year, $month, $no, $lines), 'vat');
+            elseif ($no >= 58 && $no <= 64) {
+                $rows = array_values(array_filter($challans, fn ($c) => (int) ($c['note'] ?? 0) === $no));
+                $add($no, array_map(fn ($c) => ['challan_no' => $c['challan_no'] ?? null, 'bank' => $c['bank'] ?? null, 'branch' => $c['branch'] ?? null, 'date' => $c['date'] ?? null,
+                    'account_code' => $c['account_code'] ?? null, 'amount' => (float) $c['amount']], $rows), 'amount');
+            }
+        }
+
+        return $out;
+    }
+
+    public static function subform(int $year, int $month, int $note, $lines = null): array
     {
         $rows = [];
         if ($note === 24 || $note === 29) {
@@ -257,12 +311,15 @@ class Mushak91
                     'date' => Carbon::parse($e->date)->toDateString(), 'party' => $x['party_name'] ?? $e->party_name, 'bin' => $x['party_bin'] ?? $e->party_bin,
                     'item' => $x && $x['bill_no'] ? 'VDS on '.$x['bill_no'] : 'VDS',
                     'value' => $x['bill_value'] ?? null, 'sd' => null, 'vat' => (float) $e->amount,
-                    'certificate' => $x['certificate'] ?? null, 'deposit' => $x['deposit'] ?? null];
+                    'certificate' => $x['certificate'] ?? null, 'deposit' => $x['deposit'] ?? null,
+                    'address' => $x['party_address'] ?? null, 'account_code' => $x['deposit']['account_code'] ?? null,
+                    'bill_no' => $x['bill_challan_no'] ?? $x['bill_no'] ?? null, 'bill_date' => $x['bill_challan_date'] ?? $x['bill_date'] ?? null,
+                    'remarks' => isset($x['certificate']['number']) ? '6.6: '.$x['certificate']['number'] : null];
             }
 
             return $rows;
         }
-        foreach (self::lines($year, $month) as $l) {
+        foreach ($lines ?? self::lines($year, $month) as $l) {
             $n = self::noteOf($l);
             if ($note === 30 && $l->vtype === Voucher::IMPORT && (float) $l->at_amount > 0) {
                 $rows[] = ['voucher_id' => $l->voucher_id, 'vtype' => $l->vtype, 'number' => $l->number,
